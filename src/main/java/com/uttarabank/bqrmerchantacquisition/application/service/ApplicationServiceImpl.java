@@ -1,0 +1,1248 @@
+package com.uttarabank.bqrmerchantacquisition.application.service;
+
+import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationFilterDto;
+import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationFormDto;
+import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationResponseDto;
+import com.uttarabank.bqrmerchantacquisition.application.dto.TerminalFormDto;
+import com.uttarabank.bqrmerchantacquisition.application.mapper.ApplicationMapper;
+import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationFormRepository;
+import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository;
+import com.uttarabank.bqrmerchantacquisition.application.workflow.ApplicationWorkflowService;
+import com.uttarabank.bqrmerchantacquisition.audit.service.AuditService;
+import com.uttarabank.bqrmerchantacquisition.branch.repository.BranchRepository;
+import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationFormDocument;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatus;
+import com.uttarabank.bqrmerchantacquisition.domain.application.Terminal;
+import com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus;
+import com.uttarabank.bqrmerchantacquisition.domain.branch.Branch;
+import com.uttarabank.bqrmerchantacquisition.domain.location.District;
+import com.uttarabank.bqrmerchantacquisition.domain.location.DistrictRepository;
+import com.uttarabank.bqrmerchantacquisition.domain.user.User;
+import com.uttarabank.bqrmerchantacquisition.exception.BusinessException;
+import com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException;
+import com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.core.io.Resource;
+import com.uttarabank.bqrmerchantacquisition.application.repository.BusinessTypeRepository;
+import com.uttarabank.bqrmerchantacquisition.application.repository.PaymentModeRepository;
+import com.uttarabank.bqrmerchantacquisition.application.repository.TerminalTypeRepository;
+import com.uttarabank.bqrmerchantacquisition.domain.application.BusinessType;
+import com.uttarabank.bqrmerchantacquisition.domain.application.PaymentMode;
+import com.uttarabank.bqrmerchantacquisition.domain.application.TerminalType;
+import org.springframework.core.io.UrlResource;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.MalformedURLException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.stream.Collectors;
+
+@Service
+public class ApplicationServiceImpl implements ApplicationService {
+
+    private final ApplicationRepository applicationRepository;
+    private final BranchRepository branchRepository;
+    private final DistrictRepository districtRepository;
+    private final ApplicationMapper applicationMapper;
+    private final ApplicationWorkflowService workflowService;
+    private final AuditService auditService;
+    private final ApplicationFormRepository applicationFormRepository;
+    private final TerminalRepository terminalRepository;
+    private final com.uttarabank.bqrmerchantacquisition.system.service.SystemConfigurationService systemConfigurationService;
+    private final BusinessTypeRepository businessTypeRepository;
+    private final TerminalTypeRepository terminalTypeRepository;
+    private final PaymentModeRepository paymentModeRepository;
+    private final com.uttarabank.bqrmerchantacquisition.application.repository.BqrApplicationStatusHistoryRepository statusHistoryRepository;
+
+    public ApplicationServiceImpl(ApplicationRepository applicationRepository,
+            BranchRepository branchRepository,
+            DistrictRepository districtRepository,
+            ApplicationMapper applicationMapper,
+            ApplicationWorkflowService workflowService,
+            @org.springframework.context.annotation.Lazy AuditService auditService,
+            ApplicationFormRepository applicationFormRepository,
+            TerminalRepository terminalRepository,
+            @org.springframework.context.annotation.Lazy com.uttarabank.bqrmerchantacquisition.system.service.SystemConfigurationService systemConfigurationService,
+            BusinessTypeRepository businessTypeRepository,
+            TerminalTypeRepository terminalTypeRepository,
+            PaymentModeRepository paymentModeRepository,
+            com.uttarabank.bqrmerchantacquisition.application.repository.BqrApplicationStatusHistoryRepository statusHistoryRepository) {
+        this.applicationRepository = applicationRepository;
+        this.branchRepository = branchRepository;
+        this.districtRepository = districtRepository;
+        this.applicationMapper = applicationMapper;
+        this.workflowService = workflowService;
+        this.auditService = auditService;
+        this.applicationFormRepository = applicationFormRepository;
+        this.terminalRepository = terminalRepository;
+        this.systemConfigurationService = systemConfigurationService;
+        this.businessTypeRepository = businessTypeRepository;
+        this.terminalTypeRepository = terminalTypeRepository;
+        this.paymentModeRepository = paymentModeRepository;
+        this.statusHistoryRepository = statusHistoryRepository;
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponseDto createApplication(ApplicationFormDto formDto, User currentUser) {
+        return buildAndSaveNewApplication(formDto, currentUser, ApplicationStatus.SUBMITTED);
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponseDto createDraftApplication(ApplicationFormDto formDto, User currentUser) {
+        return buildAndSaveNewApplication(formDto, currentUser, ApplicationStatus.DRAFT);
+    }
+
+    private ApplicationResponseDto buildAndSaveNewApplication(ApplicationFormDto formDto, User currentUser,
+            ApplicationStatus status) {
+        validateAndNormalizeLookupFields(formDto);
+
+        Branch branch;
+        if (currentUser.isBranchScoped()) {
+            branch = currentUser.getBranch();
+            if (branch == null) {
+                throw new BusinessException("Branch User must be assigned to an official branch.");
+            }
+        } else if (formDto.getBranchId() != null) {
+            branch = branchRepository.findById(formDto.getBranchId())
+                    .orElseThrow(
+                            () -> new ResourceNotFoundException("Branch not found with ID: " + formDto.getBranchId()));
+        } else {
+            branch = currentUser.getBranch();
+            if (branch == null) {
+                throw new BusinessException("Please select an acquiring branch for the application.");
+            }
+        }
+
+        String applicationNo = generateApplicationNumber(status);
+
+        District district = null;
+        if (formDto.getDistrictId() != null) {
+            district = districtRepository.findById(formDto.getDistrictId()).orElse(null);
+        } else if (formDto.getDistrict() != null && !formDto.getDistrict().isBlank()) {
+            district = districtRepository.findByDistrictNameIgnoreCase(formDto.getDistrict().trim()).orElse(null);
+        }
+        String districtName = district != null ? district.getDistrictName()
+                : (formDto.getDistrict() != null ? formDto.getDistrict().trim() : "DHAKA");
+
+        String settlementAccount = formDto.getSettlementAccount().trim();
+        if (applicationRepository.existsBySettlementAccount(settlementAccount)) {
+            throw new BusinessException(
+                    "This settlement account is already registered under an existing application. Duplicate merchant applications are not allowed.");
+        }
+
+        Application application = Application.builder()
+                .applicationNo(applicationNo)
+                .agreementDate(formDto.getAgreementDate() != null ? formDto.getAgreementDate() : LocalDate.now())
+                .branch(branch)
+                .createdBy(currentUser)
+                .merchantName(formDto.getMerchantName().trim())
+                .ownerName(formDto.getOwnerName().trim())
+                .businessType(formDto.getBusinessType() != null && !formDto.getBusinessType().isBlank()
+                        ? formDto.getBusinessType().trim()
+                        : "Retail")
+                .merchantType(formDto.getMerchantType() != null && !formDto.getMerchantType().isBlank()
+                        ? formDto.getMerchantType().trim()
+                        : "Physical")
+                .contactNo(formDto.getContactNo().trim())
+                .email(formDto.getEmail() != null ? formDto.getEmail().trim() : null)
+                .companyAddress(formDto.getCompanyAddress().trim())
+                .contactAddress(formDto.getContactAddress() != null && !formDto.getContactAddress().isBlank()
+                        ? formDto.getContactAddress().trim()
+                        : formDto.getCompanyAddress().trim())
+                .districtRef(district)
+                .district(districtName)
+                .postalCode(formDto.getPostalCode() != null ? formDto.getPostalCode().trim() : null)
+                .paymentMethod(formDto.getPaymentMethod() != null && !formDto.getPaymentMethod().isBlank()
+                        ? formDto.getPaymentMethod().trim()
+                        : "Own Account")
+                .settlementAccount(settlementAccount)
+                .accountName(formDto.getAccountName().trim())
+                .bankName(formDto.getBankName() != null ? formDto.getBankName().trim() : null)
+                .bankBranch(formDto.getBankBranch() != null ? formDto.getBankBranch().trim() : null)
+                .routingNo(formDto.getRoutingNo() != null ? formDto.getRoutingNo().trim() : null)
+                .onUsMdrAccount(
+                        formDto.getOnUsMdrAccount() != null ? formDto.getOnUsMdrAccount() : java.math.BigDecimal.ZERO)
+                .onUsMdrCredit(
+                        formDto.getOnUsMdrCredit() != null ? formDto.getOnUsMdrCredit() : java.math.BigDecimal.ZERO)
+                .otherMdrAccount(
+                        formDto.getOtherMdrAccount() != null ? formDto.getOtherMdrAccount() : java.math.BigDecimal.ZERO)
+                .otherMdrCredit(
+                        formDto.getOtherMdrCredit() != null ? formDto.getOtherMdrCredit() : java.math.BigDecimal.ZERO)
+                .dailyLimit(formDto.getDailyLimit() != null ? formDto.getDailyLimit()
+                        : java.math.BigDecimal.valueOf(500000))
+                .monthlyLimit(formDto.getMonthlyLimit() != null ? formDto.getMonthlyLimit()
+                        : java.math.BigDecimal.valueOf(10000000))
+                .feesType(formDto.getFeesType() != null ? formDto.getFeesType()
+                        : com.uttarabank.bqrmerchantacquisition.domain.application.FeesType.PERCENTAGE)
+                .status(status)
+                .remarks(formDto.getRemarks())
+                .build();
+
+        validateUniqueTerminalMobileNumbers(formDto.getTerminals(), settlementAccount, null);
+        for (TerminalFormDto terminalDto : formDto.getTerminals()) {
+            application.getTerminals().add(buildTerminal(terminalDto, application));
+        }
+
+        Application saved = applicationRepository.save(application);
+
+        handleFileUpload(saved, formDto, status != ApplicationStatus.DRAFT);
+
+        String action = status == ApplicationStatus.DRAFT ? "CREATE_DRAFT" : "CREATE_APPLICATION";
+        auditService.log(currentUser.getUsername(), action, "Application", saved.getApplicationNo(),
+                "Created new application for merchant: " + saved.getMerchantName() + " (Branch: "
+                        + branch.getBranchName() + ")");
+
+        return applicationMapper.toResponseDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponseDto updateApplication(Long id, ApplicationFormDto formDto, User currentUser) {
+        if (currentUser.isBranchChecker() && !currentUser.isAdmin() && !currentUser.isCdAdmin()) {
+            throw new BusinessException("Branch Checkers are not permitted to edit applications. Only Branch Makers can edit and submit applications.");
+        }
+
+        Application application = getApplicationEntity(id, currentUser);
+
+        if (currentUser.isBranchScoped()) {
+            if (application.getStatus() != ApplicationStatus.SUBMITTED &&
+                    application.getStatus() != ApplicationStatus.REJECTED &&
+                    application.getStatus() != ApplicationStatus.DRAFT) {
+                throw new BusinessException(
+                        "Access Denied: Application cannot be edited once it is approved or processed.");
+            }
+        }
+
+        boolean wasDraft = application.getStatus() == ApplicationStatus.DRAFT;
+
+        applyFormFields(application, formDto, currentUser);
+
+        if (wasDraft) {
+            workflowService.submitDraft(application, currentUser);
+            if (application.getApplicationNo() != null && application.getApplicationNo().startsWith("DRAFT_")) {
+                String newAppNo = generateApplicationNumber(ApplicationStatus.SUBMITTED);
+                renameDraftDocumentIfExists(application, newAppNo);
+                application.setApplicationNo(newAppNo);
+            }
+        }
+
+        Application updated = applicationRepository.save(application);
+        String action = wasDraft ? "SUBMIT_DRAFT" : "UPDATE_APPLICATION";
+        String detail = wasDraft ? "Draft submitted for approval" : "Updated application details";
+        auditService.log(currentUser.getUsername(), action, "Application", updated.getApplicationNo(), detail);
+
+        return applicationMapper.toResponseDto(updated);
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponseDto updateDraftApplication(Long id, ApplicationFormDto formDto, User currentUser) {
+        if (currentUser.isBranchChecker() && !currentUser.isAdmin() && !currentUser.isCdAdmin()) {
+            throw new BusinessException("Branch Checkers are not permitted to edit draft applications.");
+        }
+
+        Application application = getApplicationEntity(id, currentUser);
+
+        if (application.getStatus() != ApplicationStatus.DRAFT) {
+            throw new BusinessException("Only DRAFT applications can be saved as draft.");
+        }
+
+        applyFormFields(application, formDto, currentUser);
+
+        Application updated = applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "UPDATE_DRAFT", "Application", updated.getApplicationNo(),
+                "Updated draft application");
+
+        return applicationMapper.toResponseDto(updated);
+    }
+
+    @Override
+    @Transactional
+    public void submitDraftApplication(Long id, User currentUser) {
+        if (currentUser.isBranchChecker() && !currentUser.isAdmin() && !currentUser.isCdAdmin()) {
+            throw new BusinessException("Branch Checkers are not permitted to submit draft applications.");
+        }
+
+        Application application = getApplicationEntity(id, currentUser);
+
+        workflowService.submitDraft(application, currentUser);
+        if (application.getApplicationNo() != null && application.getApplicationNo().startsWith("DRAFT_")) {
+            String newAppNo = generateApplicationNumber(ApplicationStatus.SUBMITTED);
+            renameDraftDocumentIfExists(application, newAppNo);
+            application.setApplicationNo(newAppNo);
+        }
+        applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "SUBMIT_DRAFT", "Application", application.getApplicationNo(),
+                "Draft submitted for approval");
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponseDto addTerminal(Long id, TerminalFormDto formDto, User currentUser) {
+        if (currentUser.isBranchChecker() && !currentUser.isAdmin() && !currentUser.isCdAdmin()) {
+            throw new BusinessException("Branch Checkers are not permitted to add terminals. Only Branch Makers can add terminals.");
+        }
+
+        Application application = getApplicationEntity(id, currentUser);
+
+        // Draft/Rejected applications still go through the regular edit form
+        // (which already supports adding terminals via reconcileTerminals);
+        // this dedicated action is for adding a terminal to an application
+        // that's already submitted or further along.
+        if (application.getStatus() == ApplicationStatus.DRAFT
+                || application.getStatus() == ApplicationStatus.REJECTED) {
+            throw new BusinessException(
+                    "Use the regular edit form to add terminals while the application is still a Draft or Rejected.");
+        }
+
+        validateTerminalMobileNotAlreadyUsed(application, formDto.getTerminalMobileNo());
+
+        Terminal terminal = buildTerminal(formDto, application);
+        application.getTerminals().add(terminal);
+        application.setUpdatedBy(currentUser);
+        workflowService.recomputeApplicationStatus(application);
+
+        Application saved = applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "ADD_TERMINAL", "Application", saved.getApplicationNo(),
+                "Added new terminal '" + terminal.getTerminalName() + "' - pending approval");
+
+        return applicationMapper.toResponseDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponseDto updateTerminal(Long applicationId, Long terminalId, TerminalFormDto formDto, User currentUser) {
+        if (currentUser.isBranchChecker() && !currentUser.isAdmin() && !currentUser.isCdAdmin()) {
+            throw new BusinessException("Branch Checkers are not permitted to edit terminals.");
+        }
+
+        Application application = getApplicationEntity(applicationId, currentUser);
+        Terminal terminal = application.getTerminals().stream()
+                .filter(t -> t.getId().equals(terminalId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Terminal not found with ID: " + terminalId));
+
+        if (terminal.getStatus() != TerminalStatus.PENDING_APPROVAL && terminal.getStatus() != TerminalStatus.REJECTED) {
+            throw new BusinessException("Only terminals in 'Pending Approval' or 'Rejected' status can be edited/resubmitted.");
+        }
+
+        // Validate terminal mobile format and uniqueness under this settlement account
+        String newMobile = formDto.getTerminalMobileNo() != null ? formDto.getTerminalMobileNo().trim() : null;
+        if (newMobile != null && !newMobile.isBlank()) {
+            if (terminalRepository.existsByTerminalMobileNoAndApplication_SettlementAccountAndIdNot(
+                    newMobile, application.getSettlementAccount(), terminalId)) {
+                throw new BusinessException("Mobile number " + newMobile + " is already used under settlement account " + application.getSettlementAccount() + ".");
+            }
+            boolean duplicateInApp = application.getTerminals().stream()
+                    .anyMatch(t -> !t.getId().equals(terminalId) && newMobile.equalsIgnoreCase(t.getTerminalMobileNo()));
+            if (duplicateInApp) {
+                throw new BusinessException("Mobile number " + newMobile + " is already used by another terminal in this application.");
+            }
+        }
+
+        terminal.setTerminalName(formDto.getTerminalName() != null ? formDto.getTerminalName().trim().toUpperCase() : terminal.getTerminalName());
+        terminal.setLocation(formDto.getLocation() != null ? formDto.getLocation().trim().toUpperCase() : terminal.getLocation());
+        terminal.setTerminalMobileNo(newMobile);
+        if (formDto.getMcc() != null && !formDto.getMcc().isBlank()) {
+            terminal.setMcc(formDto.getMcc().trim());
+        }
+
+        // Resubmit terminal: set back to PENDING_APPROVAL and clear rejection reason
+        terminal.setStatus(TerminalStatus.PENDING_APPROVAL);
+        terminal.setRejectionReason(null);
+
+        application.setUpdatedBy(currentUser);
+        workflowService.recomputeApplicationStatus(application);
+        Application saved = applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "UPDATE_TERMINAL", "Application", saved.getApplicationNo(),
+                "Updated and resubmitted terminal '" + terminal.getTerminalName() + "' for approval");
+
+        return applicationMapper.toResponseDto(saved);
+    }
+
+    @Override
+    @Transactional
+    public void deleteTerminal(Long applicationId, Long terminalId, User currentUser) {
+        if (currentUser.isBranchChecker() && !currentUser.isAdmin() && !currentUser.isCdAdmin()) {
+            throw new BusinessException("Branch Checkers are not permitted to delete terminals.");
+        }
+
+        Application application = getApplicationEntity(applicationId, currentUser);
+        Terminal terminal = application.getTerminals().stream()
+                .filter(t -> t.getId().equals(terminalId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Terminal not found with ID: " + terminalId));
+
+        if (terminal.getStatus() != TerminalStatus.PENDING_APPROVAL
+                && terminal.getStatus() != TerminalStatus.AUTHORIZED_BY_BRANCH
+                && terminal.getStatus() != TerminalStatus.REJECTED) {
+            throw new BusinessException("Only pending, unauthorized, or rejected additional terminals can be deleted/canceled.");
+        }
+
+        if (application.getTerminals().size() <= 1) {
+            throw new BusinessException("Cannot delete the only terminal of an application. An application must have at least one terminal.");
+        }
+
+        String termName = terminal.getTerminalName();
+        application.getTerminals().remove(terminal);
+        application.setUpdatedBy(currentUser);
+        workflowService.recomputeApplicationStatus(application);
+
+        Application saved = applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "DELETE_TERMINAL", "Application", saved.getApplicationNo(),
+                "Deleted pending terminal '" + termName + "'");
+    }
+
+    @Override
+    @Transactional
+    public void rejectTerminal(Long applicationId, Long terminalId, String reason, User currentUser) {
+        Application application = getApplicationEntity(applicationId, currentUser);
+        Terminal terminal = application.getTerminals().stream()
+                .filter(t -> t.getId().equals(terminalId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Terminal not found with ID: " + terminalId));
+
+        if (terminal.getStatus() != TerminalStatus.PENDING_APPROVAL && terminal.getStatus() != TerminalStatus.AUTHORIZED_BY_BRANCH) {
+            throw new BusinessException("Only pending or branch-authorized terminals can be rejected.");
+        }
+
+        if (application.getTerminals().size() <= 1) {
+            throw new BusinessException("Cannot reject individual terminal when it is the only terminal in the application. Use Application Reject instead.");
+        }
+
+        if (reason == null || reason.trim().isBlank()) {
+            throw new BusinessException("A rejection reason is required.");
+        }
+
+        String termName = terminal.getTerminalName();
+        String termMobile = terminal.getTerminalMobileNo();
+
+        // Mark terminal as REJECTED with rejection reason so it can be edited & resubmitted
+        terminal.setStatus(TerminalStatus.REJECTED);
+        terminal.setRejectionReason(reason.trim());
+        application.setUpdatedBy(currentUser);
+        workflowService.recomputeApplicationStatus(application);
+
+        Application saved = applicationRepository.save(application);
+
+        auditService.log(currentUser.getUsername(), "REJECT_TERMINAL", "Application", saved.getApplicationNo(),
+                "Rejected terminal '" + termName + "' (" + (termMobile != null ? termMobile : "No mobile") + "). Reason: " + reason.trim());
+    }
+
+    private void applyFormFields(Application application, ApplicationFormDto formDto, User currentUser) {
+        validateAndNormalizeLookupFields(formDto);
+        application.setUpdatedBy(currentUser);
+        if (formDto.getAgreementDate() != null) {
+            application.setAgreementDate(formDto.getAgreementDate());
+        }
+        application.setMerchantName(formDto.getMerchantName().trim());
+        application.setOwnerName(formDto.getOwnerName().trim());
+        if (formDto.getBusinessType() != null) {
+            application.setBusinessType(formDto.getBusinessType().trim());
+        }
+        if (formDto.getMerchantType() != null) {
+            application.setMerchantType(formDto.getMerchantType().trim());
+        }
+        application.setContactNo(formDto.getContactNo().trim());
+        application.setEmail(formDto.getEmail() != null ? formDto.getEmail().trim() : null);
+        application.setCompanyAddress(formDto.getCompanyAddress().trim());
+        if (formDto.getContactAddress() != null) {
+            application.setContactAddress(formDto.getContactAddress().trim());
+        }
+        if (formDto.getDistrictId() != null) {
+            District dist = districtRepository.findById(formDto.getDistrictId()).orElse(null);
+            if (dist != null) {
+                application.setDistrictRef(dist);
+                application.setDistrict(dist.getDistrictName());
+            }
+        } else if (formDto.getDistrict() != null) {
+            District dist = districtRepository.findByDistrictNameIgnoreCase(formDto.getDistrict().trim()).orElse(null);
+            application.setDistrictRef(dist);
+            application.setDistrict(formDto.getDistrict().trim());
+        }
+        application.setPostalCode(formDto.getPostalCode() != null ? formDto.getPostalCode().trim() : null);
+        if (formDto.getPaymentMethod() != null) {
+            application.setPaymentMethod(formDto.getPaymentMethod().trim());
+        }
+
+        String settlementAccount = formDto.getSettlementAccount().trim();
+        if (!settlementAccount.equalsIgnoreCase(application.getSettlementAccount()) &&
+                applicationRepository.existsBySettlementAccountAndIdNot(settlementAccount, application.getId())) {
+            throw new BusinessException(
+                    "This settlement account is already registered under another existing application.");
+        }
+        application.setSettlementAccount(settlementAccount);
+        application.setAccountName(formDto.getAccountName().trim());
+        application.setBankName(formDto.getBankName() != null ? formDto.getBankName().trim() : null);
+        application.setBankBranch(formDto.getBankBranch() != null ? formDto.getBankBranch().trim() : null);
+        application.setRoutingNo(formDto.getRoutingNo() != null ? formDto.getRoutingNo().trim() : null);
+
+        reconcileTerminals(application, formDto.getTerminals());
+
+        if (formDto.getOnUsMdrAccount() != null)
+            application.setOnUsMdrAccount(formDto.getOnUsMdrAccount());
+        if (formDto.getOnUsMdrCredit() != null)
+            application.setOnUsMdrCredit(formDto.getOnUsMdrCredit());
+        if (formDto.getOtherMdrAccount() != null)
+            application.setOtherMdrAccount(formDto.getOtherMdrAccount());
+        if (formDto.getOtherMdrCredit() != null)
+            application.setOtherMdrCredit(formDto.getOtherMdrCredit());
+        if (formDto.getDailyLimit() != null)
+            application.setDailyLimit(formDto.getDailyLimit());
+        if (formDto.getMonthlyLimit() != null)
+            application.setMonthlyLimit(formDto.getMonthlyLimit());
+        if (formDto.getFeesType() != null)
+            application.setFeesType(formDto.getFeesType());
+        application.setRemarks(formDto.getRemarks());
+
+        // Reassign acquiring branch if user is Admin, CD Maker, or has BRANCH_SELECT
+        // permission
+        if (currentUser != null
+                && (currentUser.isAdmin() || currentUser.canSelectAcquiringBranch()
+                        || currentUser.hasPermission("BRANCH_SELECT") || currentUser.hasPermission("APP_BRANCH_SELECT"))
+                && formDto.getBranchId() != null) {
+            Branch newBranch = branchRepository.findById(formDto.getBranchId())
+                    .orElseThrow(
+                            () -> new ResourceNotFoundException("Branch not found with ID: " + formDto.getBranchId()));
+            application.setBranch(newBranch);
+        }
+
+        handleFileUpload(application, formDto, false);
+    }
+
+    private void validateAndNormalizeLookupFields(ApplicationFormDto formDto) {
+        if (formDto == null) {
+            return;
+        }
+
+        if (formDto.getBusinessType() != null && !formDto.getBusinessType().isBlank()) {
+            String cleanBT = formDto.getBusinessType().trim();
+            businessTypeRepository.findByDescriptionIgnoreCase(cleanBT)
+                    .ifPresent(bt -> formDto.setBusinessType(bt.getDescription()));
+        }
+
+        if (formDto.getMerchantType() != null && !formDto.getMerchantType().isBlank()) {
+            String cleanMT = formDto.getMerchantType().trim();
+            terminalTypeRepository.findByMerchantTypeIgnoreCase(cleanMT)
+                    .ifPresent(tt -> formDto.setMerchantType(tt.getMerchantType()));
+        }
+
+        if (formDto.getPaymentMethod() != null && !formDto.getPaymentMethod().isBlank()) {
+            String cleanPM = formDto.getPaymentMethod().trim();
+            paymentModeRepository.findByPaymentModeIgnoreCase(cleanPM)
+                    .ifPresent(pm -> formDto.setPaymentMethod(pm.getPaymentMode()));
+        }
+    }
+
+    private Terminal buildTerminal(TerminalFormDto dto, Application application) {
+        return Terminal.builder()
+                .application(application)
+                .terminalName(dto.getTerminalName() != null ? dto.getTerminalName().trim().toUpperCase() : "")
+                .location(dto.getLocation() != null ? dto.getLocation().trim().toUpperCase() : "")
+                .terminalMobileNo(dto.getTerminalMobileNo() != null && !dto.getTerminalMobileNo().isBlank()
+                        ? dto.getTerminalMobileNo().trim()
+                        : null)
+                .mcc(dto.getMcc().trim())
+                .build();
+    }
+
+    private void validateUniqueTerminalMobileNumbers(List<TerminalFormDto> terminalDtos) {
+        validateUniqueTerminalMobileNumbers(terminalDtos, null, null);
+    }
+
+    private void validateUniqueTerminalMobileNumbers(List<TerminalFormDto> terminalDtos, Long applicationId) {
+        validateUniqueTerminalMobileNumbers(terminalDtos, null, applicationId);
+    }
+
+    private void validateUniqueTerminalMobileNumbers(List<TerminalFormDto> terminalDtos, String settlementAccount, Long applicationId) {
+        if (terminalDtos == null || terminalDtos.isEmpty()) {
+            return;
+        }
+
+        String targetSettlement = settlementAccount != null && !settlementAccount.isBlank() ? settlementAccount.trim() : null;
+        if (targetSettlement == null && applicationId != null) {
+            targetSettlement = applicationRepository.findById(applicationId)
+                    .map(Application::getSettlementAccount)
+                    .orElse(null);
+        }
+
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (TerminalFormDto dto : terminalDtos) {
+            String mobile = dto.getTerminalMobileNo();
+            if (mobile == null || mobile.isBlank()) {
+                continue;
+            }
+            String normalized = mobile.trim();
+            // 1. Check duplicate within the submitted list
+            if (!seen.add(normalized)) {
+                throw new BusinessException("Terminal Mobile No. '" + normalized
+                        + "' is used by more than one terminal on this form. Each terminal under this settlement account must have a different mobile number.");
+            }
+            // 2. Check duplicate scoped to settlement account across the database
+            boolean exists = false;
+            if (targetSettlement != null && !targetSettlement.isBlank()) {
+                if (dto.getId() != null) {
+                    exists = terminalRepository.existsByTerminalMobileNoAndApplication_SettlementAccountAndIdNot(normalized, targetSettlement, dto.getId());
+                } else {
+                    exists = terminalRepository.existsByTerminalMobileNoAndApplication_SettlementAccount(normalized, targetSettlement);
+                }
+            } else if (applicationId != null) {
+                if (dto.getId() != null) {
+                    exists = terminalRepository.existsByTerminalMobileNoAndApplication_IdAndIdNot(normalized, applicationId, dto.getId());
+                } else {
+                    exists = terminalRepository.existsByTerminalMobileNoAndApplication_Id(normalized, applicationId);
+                }
+            }
+
+            if (exists) {
+                throw new BusinessException("Terminal Mobile No. '" + normalized
+                        + "' is already registered with another terminal under settlement account " + (targetSettlement != null ? targetSettlement : "") + ".");
+            }
+        }
+    }
+
+    private void validateTerminalMobileNotAlreadyUsed(Application application, String mobileNo) {
+        if (mobileNo == null || mobileNo.isBlank()) {
+            return;
+        }
+        String normalized = mobileNo.trim();
+        String settlementAccount = application != null ? application.getSettlementAccount() : null;
+        boolean alreadyUsed = false;
+        if (settlementAccount != null && !settlementAccount.isBlank()) {
+            alreadyUsed = terminalRepository.existsByTerminalMobileNoAndApplication_SettlementAccount(normalized, settlementAccount.trim());
+        } else if (application != null && application.getId() != null) {
+            alreadyUsed = terminalRepository.existsByTerminalMobileNoAndApplication_Id(normalized, application.getId());
+        }
+
+        if (!alreadyUsed && application != null && application.getTerminals() != null) {
+            alreadyUsed = application.getTerminals().stream()
+                    .map(Terminal::getTerminalMobileNo)
+                    .filter(java.util.Objects::nonNull)
+                    .anyMatch(m -> m.trim().equalsIgnoreCase(normalized));
+        }
+
+        if (alreadyUsed) {
+            throw new BusinessException("Terminal Mobile No. '" + normalized
+                    + "' is already registered with another terminal under settlement account "
+                    + (settlementAccount != null ? settlementAccount : "") + ".");
+        }
+    }
+
+    // Reconciles the submitted terminal list against the application's existing
+    // terminals in place, preserving already-managed Terminal instances (and
+    // therefore their QR code links) rather than deleting and recreating everyone.
+    private void reconcileTerminals(Application application, List<TerminalFormDto> terminalDtos) {
+        validateUniqueTerminalMobileNumbers(terminalDtos,
+                application != null ? application.getSettlementAccount() : null,
+                application != null ? application.getId() : null);
+
+        Map<Long, Terminal> existingById = new HashMap<>();
+        for (Terminal terminal : application.getTerminals()) {
+            if (terminal.getId() != null) {
+                existingById.put(terminal.getId(), terminal);
+            }
+        }
+
+        List<Terminal> kept = new java.util.ArrayList<>();
+        for (TerminalFormDto dto : terminalDtos) {
+            Terminal terminal = dto.getId() != null ? existingById.get(dto.getId()) : null;
+            if (terminal == null) {
+                terminal = buildTerminal(dto, application);
+            } else {
+                terminal.setTerminalName(
+                        dto.getTerminalName() != null ? dto.getTerminalName().trim().toUpperCase() : "");
+                terminal.setLocation(dto.getLocation() != null ? dto.getLocation().trim().toUpperCase() : "");
+                terminal.setTerminalMobileNo(dto.getTerminalMobileNo() != null && !dto.getTerminalMobileNo().isBlank()
+                        ? dto.getTerminalMobileNo().trim()
+                        : null);
+                terminal.setMcc(dto.getMcc().trim());
+            }
+            kept.add(terminal);
+        }
+
+        // Clearing then re-adding the surviving (same-instance) entities lets
+        // orphanRemoval delete only the terminals that were actually dropped.
+        application.getTerminals().clear();
+        application.getTerminals().addAll(kept);
+    }
+
+    @Override
+    @Transactional
+    public void deleteApplication(Long id, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+
+        if (currentUser.isAdmin()) {
+            // Admin can delete regardless of status
+        } else if (currentUser.hasPermission("APP_DELETE") || currentUser.isBranchMaker()) {
+            // Users with delete permission may clean up DRAFT or REJECTED applications
+            if (application.getStatus() != ApplicationStatus.DRAFT
+                    && application.getStatus() != ApplicationStatus.REJECTED) {
+                throw new BusinessException("Only DRAFT or REJECTED applications can be deleted.");
+            }
+        } else {
+            throw new BusinessException("You do not have permission to delete applications.");
+        }
+
+        applicationRepository.delete(application);
+        auditService.log(currentUser.getUsername(), "DELETE_APPLICATION", "Application", application.getApplicationNo(),
+                "Deleted application");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApplicationResponseDto getApplicationById(Long id, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+        ApplicationResponseDto dto = applicationMapper.toResponseDto(application);
+
+        com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory authorization =
+                statusHistoryRepository.findFirstByApplicationIdAndActionOrderByChangedAtDesc(id, "AUTHORIZE_BRANCH");
+        if (authorization != null && authorization.getChangedBy() != null) {
+            dto.setAuthorizedByFullName(authorization.getChangedBy().getFullName());
+        }
+
+        com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory approval =
+                statusHistoryRepository.findFirstByApplicationIdAndActionOrderByChangedAtDesc(id, "APPROVE");
+        if (approval != null && approval.getChangedBy() != null) {
+            dto.setApprovedByFullName(approval.getChangedBy().getFullName());
+        }
+
+        return dto;
+    }
+
+    @Override
+    public Application getApplicationEntity(Long id, User currentUser) {
+        Application application = applicationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found with ID: " + id));
+
+        // Strict Multi-Branch Data Isolation / IDOR Protection
+        if (currentUser != null && currentUser.isBranchScoped()) {
+            if (currentUser.getBranch() == null || application.getBranch() == null ||
+                    !application.getBranch().getId().equals(currentUser.getBranch().getId())) {
+                throw new BusinessException(
+                        "Access Denied: You are not authorized to view or access applications belonging to another branch.");
+            }
+        }
+
+        // Head Office / Card Division Stage Isolation:
+        // Applications still in DRAFT or SUBMITTED are pending branch-level preparation
+        // and branch checker authorization.
+        // Card Division can only access applications after they are authorized by the
+        // branch checker.
+        if (currentUser != null && !currentUser.isAdmin() && !currentUser.isBranchScoped()
+                && !currentUser.isSuperMaker() && !currentUser.isSuperChecker()) {
+            if (application.getStatus() == ApplicationStatus.DRAFT
+                    || application.getStatus() == ApplicationStatus.SUBMITTED) {
+                throw new BusinessException(
+                        "Access Denied: This application is currently pending branch-level review and authorization. It will be available to Card Division once authorized by the branch checker.");
+            }
+        }
+
+        return application;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ApplicationResponseDto> getApplications(ApplicationFilterDto filter, Pageable pageable,
+            User currentUser) {
+        Specification<Application> spec = buildApplicationSpecification(filter, currentUser);
+        return applicationRepository.findAll(spec, pageable).map(applicationMapper::toResponseDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ApplicationResponseDto> getApplications(ApplicationFilterDto filter, User currentUser) {
+        Specification<Application> spec = buildApplicationSpecification(filter, currentUser);
+        return applicationRepository.findAll(spec).stream()
+                .map(applicationMapper::toResponseDto)
+                .collect(Collectors.toList());
+    }
+
+    private Specification<Application> buildApplicationSpecification(ApplicationFilterDto filter, User currentUser) {
+        return (root, query, cb) -> {
+            List<jakarta.persistence.criteria.Predicate> predicates = new java.util.ArrayList<>();
+
+            // 1. Multi-branch Data Isolation
+            if (currentUser != null && currentUser.isBranchScoped() && currentUser.getBranch() != null) {
+                predicates.add(cb.equal(root.get("branch").get("id"), currentUser.getBranch().getId()));
+            } else if (filter != null && filter.getBranchId() != null) {
+                predicates.add(cb.equal(root.get("branch").get("id"), filter.getBranchId()));
+            }
+
+            // 2. Head Office / Card Division Workflow Stage Isolation:
+            // Non-branch users can view all formal applications starting from AUTHORIZED_BY_BRANCH onwards (excluding private drafts & branch pending submissions)
+            if (currentUser != null && !currentUser.isAdmin() && !currentUser.isBranchScoped()
+                    && !currentUser.isSuperMaker() && !currentUser.isSuperChecker()) {
+                predicates.add(root.get("status").in(
+                        ApplicationStatus.AUTHORIZED_BY_BRANCH,
+                        ApplicationStatus.APPROVED,
+                        ApplicationStatus.SENT_TO_VENDOR,
+                        ApplicationStatus.QR_CODE_UPLOADED,
+                        ApplicationStatus.QR_CODE_DOWNLOADED,
+                        ApplicationStatus.REJECTED));
+            }
+
+            if (filter == null) {
+                return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+            }
+
+            if (filter.getStatus() != null) {
+                predicates.add(cb.equal(root.get("status"), filter.getStatus()));
+            }
+
+            if (filter.getSearch() != null && !filter.getSearch().trim().isBlank()) {
+                String search = "%" + filter.getSearch().trim().toLowerCase() + "%";
+                jakarta.persistence.criteria.Predicate appNo = cb.like(cb.lower(root.get("applicationNo")), search);
+                jakarta.persistence.criteria.Predicate merchantName = cb.like(cb.lower(root.get("merchantName")),
+                        search);
+                jakarta.persistence.criteria.Predicate ownerName = cb.like(cb.lower(root.get("ownerName")), search);
+                jakarta.persistence.criteria.Predicate contactNo = cb.like(cb.lower(root.get("contactNo")), search);
+                jakarta.persistence.criteria.Predicate settlement = cb.like(cb.lower(root.get("settlementAccount")),
+                        search);
+                predicates.add(cb.or(appNo, merchantName, ownerName, contactNo, settlement));
+            }
+
+            if (filter.getDate() != null && !filter.getDate().trim().isBlank()) {
+                try {
+                    LocalDate parsedDate = LocalDate.parse(filter.getDate().trim());
+                    predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), parsedDate.atStartOfDay()));
+                    predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), parsedDate.atTime(23, 59, 59)));
+                } catch (Exception ignored) {
+                }
+            } else if (filter.getMonth() != null && !filter.getMonth().trim().isBlank()) {
+                try {
+                    java.time.YearMonth ym = java.time.YearMonth.parse(filter.getMonth().trim());
+                    LocalDate startOfMonth = ym.atDay(1);
+                    LocalDate endOfMonth = ym.atEndOfMonth();
+                    predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), startOfMonth.atStartOfDay()));
+                    predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), endOfMonth.atTime(23, 59, 59)));
+                } catch (Exception ignored) {
+                }
+            } else {
+                if (filter.getFromDate() != null && !filter.getFromDate().isBlank()) {
+                    try {
+                        LocalDate parsedFrom = LocalDate.parse(filter.getFromDate().trim());
+                        predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), parsedFrom.atStartOfDay()));
+                    } catch (Exception ignored) {
+                    }
+                }
+
+                if (filter.getToDate() != null && !filter.getToDate().isBlank()) {
+                    try {
+                        LocalDate parsedTo = LocalDate.parse(filter.getToDate().trim());
+                        predicates.add(cb.lessThanOrEqualTo(root.get("createdAt"), parsedTo.atTime(23, 59, 59)));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+
+            return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
+        };
+    }
+
+    @Override
+    @Transactional
+    public void authorizeByBranch(Long id, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+
+        // Role Restriction: CD Admin cannot perform Branch Authorization
+        if (currentUser.isCdAdmin() && !currentUser.isAdmin()) {
+            throw new BusinessException(
+                    "Role Restriction: Card Division cannot authorize at the branch stage. Authorization is for Branch Checkers only.");
+        }
+
+        // Maker-Checker Separation Rule (Dual Control)
+        if (application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
+            throw new BusinessException(
+                    "Maker-Checker Violation: You cannot authorize an application created by yourself.");
+        }
+
+        workflowService.authorizeByBranch(application, currentUser);
+        applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "BRANCH_AUTHORIZE_APPLICATION", "Application",
+                application.getApplicationNo(), "Branch checker authorized application (pending CD final approval)");
+    }
+
+    @Override
+    @Transactional
+    public void approveApplication(Long id, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+
+        // Maker-Checker Separation Rule (Dual Control)
+        if (application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
+            throw new BusinessException(
+                    "Maker-Checker Violation: You cannot approve an application created by yourself.");
+        }
+
+        workflowService.approve(application, currentUser);
+        applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "APPROVE_APPLICATION", "Application",
+                application.getApplicationNo(), "Approved all pending terminals");
+    }
+
+    @Override
+    @Transactional
+    public void rejectApplication(Long id, String reason, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+
+        // Maker-Checker Separation Rule (Dual Control)
+        if (application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
+            throw new BusinessException(
+                    "Maker-Checker Violation: You cannot reject an application created by yourself.");
+        }
+
+        workflowService.reject(application, reason, currentUser);
+        applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "REJECT_APPLICATION", "Application", application.getApplicationNo(),
+                "Rejected application: " + reason);
+    }
+
+    @Override
+    @Transactional
+    public void resubmitApplication(Long id, ApplicationFormDto formDto, User currentUser) {
+        if (currentUser.isBranchChecker() && !currentUser.isAdmin() && !currentUser.isCdAdmin()) {
+            throw new BusinessException("Branch Checkers are not permitted to resubmit applications. Only Branch Makers can edit and resubmit returned applications.");
+        }
+
+        Application application = getApplicationEntity(id, currentUser);
+
+        if (application.getStatus() != ApplicationStatus.REJECTED) {
+            throw new BusinessException("Only REJECTED applications can be edited and resubmitted.");
+        }
+
+        applyFormFields(application, formDto, currentUser);
+        workflowService.resubmit(application, currentUser);
+        Application updated = applicationRepository.save(application);
+        auditService.log(currentUser.getUsername(), "RESUBMIT_APPLICATION", "Application",
+                updated.getApplicationNo(), "Application edited and resubmitted by maker");
+    }
+
+    private static final Map<ApplicationStatus, String> STATUS_STAT_KEYS = Map.of(
+            ApplicationStatus.DRAFT, "draft",
+            ApplicationStatus.SUBMITTED, "submitted",
+            ApplicationStatus.AUTHORIZED_BY_BRANCH, "authorizedByBranch",
+            ApplicationStatus.APPROVED, "approved",
+            ApplicationStatus.REJECTED, "rejected",
+            ApplicationStatus.SENT_TO_VENDOR, "sentToVendor",
+            ApplicationStatus.QR_CODE_UPLOADED, "qrUploaded",
+            ApplicationStatus.QR_CODE_DOWNLOADED, "qrDownloaded"
+    );
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Long> getStatistics(User currentUser) {
+        Long branchId = (currentUser != null && currentUser.isBranchScoped() && currentUser.getBranch() != null)
+                ? currentUser.getBranch().getId()
+                : null;
+
+        // One GROUP BY query replaces what used to be 8 separate COUNT(*)...WHERE status=?
+        // queries here (one per status value, on every single page load of the applications list).
+        List<Object[]> grouped = branchId != null
+                ? applicationRepository.countGroupedByStatusAndBranchId(branchId)
+                : applicationRepository.countGroupedByStatus();
+
+        Map<String, Long> stats = new HashMap<>();
+        STATUS_STAT_KEYS.values().forEach(key -> stats.put(key, 0L));
+        long total = 0;
+        for (Object[] row : grouped) {
+            ApplicationStatus status = (ApplicationStatus) row[0];
+            long count = (Long) row[1];
+            total += count;
+            String key = STATUS_STAT_KEYS.get(status);
+            if (key != null) {
+                stats.put(key, count);
+            }
+        }
+
+        boolean isCentralOperations = branchId == null && currentUser != null
+                && !currentUser.isSuperMaker() && !currentUser.isSuperChecker() && !currentUser.isAdmin();
+        if (isCentralOperations) {
+            // Card Division / Central Operations: drafts and branch-pending submissions aren't
+            // their concern yet, so "total" excludes those two statuses and they're zeroed out
+            // rather than shown - same behavior as before, just computed from the one grouped
+            // query instead of two more separate COUNT queries.
+            total -= stats.getOrDefault("draft", 0L) + stats.getOrDefault("submitted", 0L);
+            stats.put("draft", 0L);
+            stats.put("submitted", 0L);
+        }
+
+        stats.put("total", total);
+        return stats;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ApplicationResponseDto> getRecentApplications(User currentUser, int limit) {
+        List<Application> applications;
+        if (currentUser != null && currentUser.isBranchScoped() && currentUser.getBranch() != null) {
+            applications = applicationRepository
+                    .findTop10ByBranchIdOrderByCreatedAtDesc(currentUser.getBranch().getId());
+        } else if (currentUser != null && (currentUser.isSuperMaker() || currentUser.isSuperChecker() || currentUser.isAdmin())) {
+            applications = applicationRepository.findTop10ByStatusNotOrderByCreatedAtDesc(ApplicationStatus.DRAFT);
+        } else if (currentUser != null && !currentUser.isAdmin()) {
+            // Card Division only sees applications that reached authorized/approved/beyond
+            applications = applicationRepository.findTop10ByStatusNotInOrderByCreatedAtDesc(
+                    List.of(ApplicationStatus.DRAFT, ApplicationStatus.SUBMITTED));
+        } else {
+            applications = applicationRepository.findTop10ByStatusNotOrderByCreatedAtDesc(ApplicationStatus.DRAFT);
+        }
+        return applications.stream()
+                .limit(limit)
+                .map(applicationMapper::toResponseDto)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Resource getApplicationDocument(Long id, User currentUser) {
+        // Enforce strict multi-branch data isolation check
+        Application application = getApplicationEntity(id, currentUser);
+
+        ApplicationFormDocument document = applicationFormRepository.findByApplicationId(application.getId())
+                .orElseThrow(() -> new com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException("No document found for this application"));
+        try {
+            Path file = Paths.get(document.getFilePath()).toAbsolutePath().normalize();
+            Resource resource = new UrlResource(file.toUri());
+            if (resource.exists() || resource.isReadable()) {
+                return resource;
+            } else {
+                throw new com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException("Could not read document file. The file may have been deleted or moved from the server.");
+            }
+        } catch (MalformedURLException e) {
+            throw new com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException("Error reading document file: " + e.getMessage());
+        }
+    }
+
+    private synchronized String generateApplicationNumber(ApplicationStatus status) {
+        String datePart = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String typePrefix = (status == ApplicationStatus.DRAFT) ? "DRAFT_" : "BQR_";
+        String prefix = typePrefix + datePart + "_";
+
+        int nextSerial = 1;
+        Optional<String> latestAppNoOpt = applicationRepository.findLatestApplicationNoByPrefix(prefix);
+        if (latestAppNoOpt.isPresent()) {
+            String latestAppNo = latestAppNoOpt.get();
+            try {
+                int lastUnderscore = latestAppNo.lastIndexOf("_");
+                if (lastUnderscore != -1) {
+                    String serialStr = latestAppNo.substring(lastUnderscore + 1);
+                    nextSerial = Integer.parseInt(serialStr) + 1;
+                }
+            } catch (NumberFormatException ignored) {
+                nextSerial = 1;
+            }
+        }
+
+        String appNo = String.format("%s%02d", prefix, nextSerial);
+        while (applicationRepository.existsByApplicationNo(appNo)) {
+            nextSerial++;
+            appNo = String.format("%s%02d", prefix, nextSerial);
+        }
+        return appNo;
+    }
+
+    private void renameDraftDocumentIfExists(Application application, String newAppNo) {
+        applicationFormRepository.findByApplicationId(application.getId()).ifPresent(document -> {
+            try {
+                if (document.getFilePath() != null) {
+                    Path oldPath = Paths.get(document.getFilePath());
+                    if (Files.exists(oldPath)) {
+                        String ext = "";
+                        String fileName = oldPath.getFileName().toString();
+                        if (fileName.contains(".")) {
+                            ext = fileName.substring(fileName.lastIndexOf("."));
+                        }
+                        Path newPath = oldPath.getParent().resolve(newAppNo + ext);
+                        Files.move(oldPath, newPath, StandardCopyOption.REPLACE_EXISTING);
+                        document.setFilePath(newPath.toString());
+                        applicationFormRepository.save(document);
+                    }
+                }
+            } catch (IOException ignored) {
+            }
+        });
+    }
+
+    private void handleFileUpload(Application application, ApplicationFormDto formDto, boolean isRequired) {
+        MultipartFile file = formDto.getApplicationFormFile();
+        if (file != null && !file.isEmpty()) {
+            // Validate file size dynamically from System Configuration
+            long maxSizeBytes = systemConfigurationService.getAppFormMaxFileSizeBytes();
+            String maxFormatted = systemConfigurationService.getAppFormMaxFileSizeFormatted();
+            if (file.getSize() > maxSizeBytes) {
+                throw new BusinessException("Application form file size exceeds the maximum limit of " + maxFormatted + ".");
+            }
+
+            String originalFileName = file.getOriginalFilename();
+            String ext = "";
+            if (originalFileName != null && originalFileName.contains(".")) {
+                ext = originalFileName.substring(originalFileName.lastIndexOf(".")).toLowerCase();
+            }
+
+            // Validate file format (PDF only)
+            if (!".pdf".equals(ext)) {
+                throw new BusinessException("Only PDF format (.pdf) is allowed for Application Form upload.");
+            }
+
+            // Validate PDF Magic Bytes (Ensures the file is genuinely a PDF document,
+            // preventing renamed executables/scripts)
+            if (!isValidPdfMagicBytes(file)) {
+                throw new BusinessException("Invalid file content. The uploaded file is not a valid PDF document.");
+            }
+
+            try {
+                Path uploadDir = Paths.get("uploads/form").toAbsolutePath().normalize();
+                Files.createDirectories(uploadDir);
+                String storedFileName = application.getApplicationNo() + ext;
+                Path targetPath = uploadDir.resolve(storedFileName);
+
+                byte[] compressedBytes = com.uttarabank.bqrmerchantacquisition.util.PdfCompressionUtil.compress(file.getBytes());
+                Files.write(targetPath, compressedBytes,
+                        java.nio.file.StandardOpenOption.CREATE,
+                        java.nio.file.StandardOpenOption.TRUNCATE_EXISTING,
+                        java.nio.file.StandardOpenOption.WRITE);
+
+                ApplicationFormDocument document = applicationFormRepository.findByApplicationId(application.getId())
+                        .orElse(ApplicationFormDocument.builder().application(application).build());
+                document.setFilePath(targetPath.toString());
+                document.setUploadedAt(java.time.LocalDateTime.now());
+                applicationFormRepository.save(document);
+            } catch (IOException e) {
+                throw new BusinessException("Failed to save application form document: " + e.getMessage());
+            }
+        } else if (isRequired) {
+            throw new BusinessException("Application form document is required.");
+        }
+    }
+
+    /**
+     * Checks if the uploaded file contains the standard PDF magic bytes (%PDF)
+     * within the first 1024 bytes (ISO 32000-1).
+     */
+    private boolean isValidPdfMagicBytes(MultipartFile file) {
+        try (InputStream is = file.getInputStream()) {
+            byte[] buffer = new byte[1024];
+            int bytesRead = is.read(buffer, 0, buffer.length);
+            if (bytesRead < 4) {
+                return false;
+            }
+            // Standard PDF magic bytes: 0x25 ('%'), 0x50 ('P'), 0x44 ('D'), 0x46 ('F')
+            // anywhere in first 1024 bytes
+            for (int i = 0; i <= bytesRead - 4; i++) {
+                if (buffer[i] == 0x25 && buffer[i + 1] == 0x50 && buffer[i + 2] == 0x44 && buffer[i + 3] == 0x46) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.io.ByteArrayInputStream exportApplicationsToExcel(ApplicationFilterDto filter, User currentUser) {
+        List<ApplicationResponseDto> applications = getApplications(filter, currentUser);
+
+        try (org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+
+            org.apache.poi.xssf.usermodel.XSSFSheet sheet = workbook.createSheet("Applications");
+            sheet.setDisplayGridlines(true);
+
+            org.apache.poi.xssf.usermodel.XSSFFont headerFont = workbook.createFont();
+            headerFont.setFontName("Arial");
+            headerFont.setFontHeightInPoints((short) 10);
+            headerFont.setBold(true);
+            headerFont.setColor(new org.apache.poi.xssf.usermodel.XSSFColor(new byte[]{(byte) 255, (byte) 255, (byte) 255}, null));
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle headerStyle = workbook.createCellStyle();
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(new org.apache.poi.xssf.usermodel.XSSFColor(new byte[]{(byte) 0, (byte) 106, (byte) 78}, null));
+            headerStyle.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
+            headerStyle.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
+            headerStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            headerStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+
+            org.apache.poi.xssf.usermodel.XSSFCellStyle dataStyle = workbook.createCellStyle();
+            dataStyle.setBorderTop(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            dataStyle.setBorderBottom(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            dataStyle.setBorderLeft(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+            dataStyle.setBorderRight(org.apache.poi.ss.usermodel.BorderStyle.THIN);
+
+            String[] headers = {"Application No", "Merchant Name", "Owner Name", "Settlement Account", "Mobile No", "Branch", "Status", "Created At"};
+            org.apache.poi.xssf.usermodel.XSSFRow headerRow = sheet.createRow(0);
+            for (int i = 0; i < headers.length; i++) {
+                org.apache.poi.xssf.usermodel.XSSFCell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowIdx = 1;
+            for (ApplicationResponseDto app : applications) {
+                org.apache.poi.xssf.usermodel.XSSFRow row = sheet.createRow(rowIdx++);
+                
+                org.apache.poi.xssf.usermodel.XSSFCell c0 = row.createCell(0);
+                c0.setCellValue(app.getApplicationNo());
+                c0.setCellStyle(dataStyle);
+
+                org.apache.poi.xssf.usermodel.XSSFCell c1 = row.createCell(1);
+                c1.setCellValue(app.getMerchantName());
+                c1.setCellStyle(dataStyle);
+
+                org.apache.poi.xssf.usermodel.XSSFCell c2 = row.createCell(2);
+                c2.setCellValue(app.getOwnerName());
+                c2.setCellStyle(dataStyle);
+
+                org.apache.poi.xssf.usermodel.XSSFCell c3 = row.createCell(3);
+                c3.setCellValue(app.getSettlementAccount());
+                c3.setCellStyle(dataStyle);
+
+                org.apache.poi.xssf.usermodel.XSSFCell c4 = row.createCell(4);
+                c4.setCellValue(app.getContactNo());
+                c4.setCellStyle(dataStyle);
+
+                org.apache.poi.xssf.usermodel.XSSFCell c5 = row.createCell(5);
+                c5.setCellValue(app.getBranchName());
+                c5.setCellStyle(dataStyle);
+
+                org.apache.poi.xssf.usermodel.XSSFCell c6 = row.createCell(6);
+                c6.setCellValue(app.getStatus() != null ? app.getStatus().name() : "");
+                c6.setCellStyle(dataStyle);
+
+                org.apache.poi.xssf.usermodel.XSSFCell c7 = row.createCell(7);
+                c7.setCellValue(app.getCreatedAt() != null ? app.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) : "");
+                c7.setCellStyle(dataStyle);
+            }
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+            }
+
+            workbook.write(out);
+            return new java.io.ByteArrayInputStream(out.toByteArray());
+        } catch (Exception e) {
+            throw new BusinessException("Failed to generate applications Excel export: " + e.getMessage());
+        }
+    }
+}

@@ -1,0 +1,240 @@
+<div th:fragment="scheduleTable"
+     class="table-responsive">
+
+    <!-- =========================================================
+         TABLE TYPE 1
+         J/O-4, J, RFCR-1, MCR-1, RPFCR-1
+         ========================================================= -->
+    <table th:if="${reportTypeName == 'J/O-4'
+                or reportTypeName == 'J'
+                or reportTypeName == 'RFCR-1'
+                or reportTypeName == 'MCR-1'
+                or reportTypeName == 'RPFCR-1'}"
+           class="table table-hover table-bordered align-middle mb-0">
+
+        <thead class="table-light text-muted fs-7 text-center fw-bold text-uppercase">
+        <tr>
+            <th class="align-middle">Type</th>
+            <th class="align-middle">Serial No.</th>
+            <th class="align-middle">FC Amount</th>
+            <th class="align-middle">Purpose</th>
+            <th class="align-middle">Country</th>
+        </tr>
+        </thead>
+
+        <tbody class="text-center align-middle bg-white">
+
+        <tr th:each="item, stat : ${scheduleList}">
+
+            <!-- Type -->
+            <td class="text-start ps-4"
+                th:text="${item.getScheduleValidType() != null
+                    ? item.getScheduleValidType()
+                    : 1}">
+                1
+            </td>
+
+            <!-- Serial No. -->
+            <td class="text-start ps-4"
+                th:text="${item.serialNo != null
+                    ? item.serialNo
+                    : stat.count}">
+                1
+            </td>
+
+            <!-- FC Amount -->
+            <td th:text="${item.amountInCurrency}">
+                5644
+            </td>
+
+            <!-- Purpose -->
+            <td th:text="${item.purpose}">
+                Purpose
+            </td>
+
+            <!-- Country -->
+            <td th:text="${item.country}">
+                Bangladesh
+            </td>
+
+        </tr>
+
+        <!-- Empty -->
+        <tr th:if="${scheduleList == null or #lists.isEmpty(scheduleList)}">
+            <td colspan="5" class="py-4 text-muted">
+                No records found for this submission.
+            </td>
+        </tr>
+
+        </tbody>
+
+        <!-- Total -->
+        <tfoot class="table-light border-top"
+               th:if="${scheduleList != null and not #lists.isEmpty(scheduleList)}">
+
+        <tr class="fw-bold text-dark text-center">
+
+            <td colspan="2"
+                class="ps-4 text-start text-uppercase fs-7"
+                th:text="'Total Summary (' + totalRecords + ' Rows)'">
+                Total Summary
+            </td>
+
+            <td th:text="${totalAmount}">
+                Total Amount
+            </td>
+
+            <td colspan="2"></td>
+
+        </tr>
+
+        </tfoot>
+
+    </table>
+
+
+    <!-- =========================================================
+         TABLE TYPE 2
+         All other report types
+         ========================================================= -->
+    <table th:unless="${reportTypeName == 'J/O-4'
+                    or reportTypeName == 'J'
+                    or reportTypeName == 'RFCR-1'
+                    or reportTypeName == 'MCR-1'
+                    or reportTypeName == 'RPFCR-1'}"
+           class="table table-hover table-bordered align-middle mb-0">
+
+        <thead class="table-light text-muted fs-7 text-center fw-bold text-uppercase">
+
+        <tr>
+
+            <th class="align-middle">Type</th>
+
+            <th class="align-middle">Serial No.</th>
+
+            <th class="text-center">Unit Code</th>
+
+            <th class="text-center">QUANTITY</th>
+
+            <th class="align-middle">FC Amount</th>
+
+            <th class="text-center">Country</th>
+
+            <th class="text-center">Commodity</th>
+
+            <!-- Category only for these report types -->
+            <th th:if="${reportTypeName == 'E-1/P-1'
+                        or reportTypeName == 'E-2/P-2'
+                        or reportTypeName == 'FCP-1'
+                        or reportTypeName == 'EFCP-1'
+                        or reportTypeName == 'E-1 and E-2'
+                        or reportTypeName == 'RFCP-1'
+                        or reportTypeName == 'RPFCP-3'
+                        or reportTypeName == 'EL-1/2/3'}"
+                class="text-center">
+                Category
+            </th>
+
+        </tr>
+
+        </thead>
+
+
+        <tbody class="text-center align-middle bg-white">
+
+        <tr th:each="item, stat : ${scheduleList}">
+
+            <!-- Type -->
+            <td class="text-start ps-4"
+                th:text="${item.getScheduleValidType() != null
+                    ? item.getScheduleValidType()
+                    : 1}">
+                1
+            </td>
+
+            <!-- Serial No. -->
+            <td class="text-start ps-4"
+                th:text="${item.serialNo != null
+                    ? item.serialNo
+                    : stat.count}">
+                1
+            </td>
+
+            <!-- Unit Code -->
+            <td th:text="${item.unitCode}">
+                UC-12
+            </td>
+
+            <!-- Quantity -->
+            <td th:text="${item.quantityVolume}">
+                1,500
+            </td>
+
+            <!-- FC Amount -->
+            <td th:text="${item.amountInCurrency}">
+                5644
+            </td>
+
+            <!-- Country -->
+            <td th:text="${item.country}">
+                Bangladesh
+            </td>
+
+            <!-- Commodity -->
+            <td th:text="${item.commodity}">
+                Commodity
+            </td>
+
+            <!-- Category -->
+            <td th:if="${reportTypeName == 'E-1/P-1'
+                        or reportTypeName == 'E-2/P-2'
+                        or reportTypeName == 'FCP-1'
+                        or reportTypeName == 'EFCP-1'
+                        or reportTypeName == 'E-1 and E-2'
+                        or reportTypeName == 'RFCP-1'
+                        or reportTypeName == 'RPFCP-3'
+                        or reportTypeName == 'EL-1/2/3'}"
+                th:text="${item.category}">
+                01
+            </td>
+
+        </tr>
+
+
+        <!-- Empty -->
+        <tr th:if="${scheduleList == null or #lists.isEmpty(scheduleList)}">
+
+            <td colspan="8" class="py-4 text-muted">
+                No records found for this submission.
+            </td>
+
+        </tr>
+
+        </tbody>
+
+
+        <!-- Total -->
+        <tfoot class="table-light border-top"
+               th:if="${scheduleList != null and not #lists.isEmpty(scheduleList)}">
+
+        <tr class="fw-bold text-dark text-center">
+
+            <td colspan="4"
+                class="ps-4 text-start text-uppercase fs-7"
+                th:text="'Total Summary (' + totalRecords + ' Rows)'">
+                Total Summary
+            </td>
+
+            <td th:text="${totalAmount}">
+                Total Amount
+            </td>
+
+            <td colspan="3"></td>
+
+        </tr>
+
+        </tfoot>
+
+    </table>
+
+</div>

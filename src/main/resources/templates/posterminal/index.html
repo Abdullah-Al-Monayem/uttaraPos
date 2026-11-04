@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Active POS Terminals - POS Management System</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler & Bootstrap Icons -->
+    <link th:href="@{/vendor/tabler/css/tabler.min.css}" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <link th:href="@{/css/custom.css}" rel="stylesheet" />
+    <style>
+        .pos-stat-card {
+            border: none;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+        .pos-stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+        }
+        .nav-tabs .nav-link {
+            font-weight: 600;
+            color: #64748b;
+            border: none;
+            border-bottom: 3px solid transparent;
+            padding: 0.75rem 1.25rem;
+        }
+        .nav-tabs .nav-link.active {
+            color: #004D3A;
+            border-bottom: 3px solid #006A4E;
+            background: transparent;
+        }
+        .nav-tabs .nav-link:hover {
+            color: #004D3A;
+        }
+        .badge-active {
+            background-color: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .badge-configured {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+    </style>
+</head>
+
+<body class="layout-fluid">
+    <div class="page">
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <div class="page-body">
+                <div class="container-fluid px-3 px-xl-4">
+
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                        <div>
+                            <h2 class="fw-bold text-dark mb-1 fs-1">
+                                <i class="bi bi-display me-2" style="color: #006A4E;"></i> Active POS Terminals &amp; Outlets
+                            </h2>
+                            <p class="text-muted mb-0 fs-5">
+                                Real-time tracking of deployed POS terminals across merchants and branch networks.
+                            </p>
+                        </div>
+                        <div>
+                            <span th:if="${isBranchUser}" class="badge bg-light text-dark border px-3 py-2 rounded-pill fs-5 shadow-sm">
+                                <i class="bi bi-building me-1 text-success"></i> Branch Scope: <strong class="text-primary" th:text="${userBranchName}">Branch Name</strong>
+                            </span>
+                            <span th:unless="${isBranchUser}" class="badge text-white px-3 py-2 rounded-pill fs-5 shadow-sm" style="background-color: #004D3A;">
+                                <i class="bi bi-globe me-1 text-warning"></i> Scope: All Branches (Central View)
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Metric Cards -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card pos-stat-card bg-white p-3 border-start border-4 border-success">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted small text-uppercase fw-bold">Active POS Deployed</div>
+                                        <div class="h1 fw-bold text-success mb-0 mt-1" th:text="${stats.activeTerminals}">0</div>
+                                    </div>
+                                    <div class="avatar bg-success-subtle text-success rounded-3">
+                                        <i class="bi bi-check2-circle fs-2"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card pos-stat-card bg-white p-3 border-start border-4 border-primary">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted small text-uppercase fw-bold">Merchants with POS</div>
+                                        <div class="h1 fw-bold text-primary mb-0 mt-1" th:text="${stats.totalMerchantsWithPos}">0</div>
+                                    </div>
+                                    <div class="avatar bg-primary-subtle text-primary rounded-3">
+                                        <i class="bi bi-shop fs-2"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card pos-stat-card bg-white p-3 border-start border-4 border-warning">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted small text-uppercase fw-bold">Configured / In-Transit</div>
+                                        <div class="h1 fw-bold text-warning mb-0 mt-1" th:text="${stats.configuredTerminals}">0</div>
+                                    </div>
+                                    <div class="avatar bg-warning-subtle text-warning rounded-3">
+                                        <i class="bi bi-truck fs-2"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card pos-stat-card bg-white p-3 border-start border-4 border-teal" style="border-left-color: #006A4E !important;">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted small text-uppercase fw-bold">Total Terminals</div>
+                                        <div class="h1 fw-bold text-dark mb-0 mt-1" th:text="${stats.totalTerminals}">0</div>
+                                    </div>
+                                    <div class="avatar rounded-3" style="background-color: #d1fae5; color: #006A4E;">
+                                        <i class="bi bi-terminal fs-2"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Content Card with Tabs -->
+                    <div class="card shadow-sm border-0 rounded-3">
+                        <div class="card-header bg-white border-bottom pt-3 pb-0 px-4">
+                            <ul class="nav nav-tabs card-header-tabs" id="posTabs" role="tablist">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" th:classappend="${activeTab != 'merchants' ? 'active' : ''}" id="terminals-tab" data-bs-toggle="tab" data-bs-target="#terminals-pane" type="button" role="tab">
+                                        <i class="bi bi-list-columns me-1"></i> Individual POS Terminals (<span th:text="${terminals.totalElements}">0</span>)
+                                    </button>
+                                </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" th:classappend="${activeTab == 'merchants' ? 'active' : ''}" id="merchants-tab" data-bs-toggle="tab" data-bs-target="#merchants-pane" type="button" role="tab">
+                                        <i class="bi bi-shop me-1"></i> Merchant-wise POS Count (<span th:text="${#lists.size(merchantSummaries)}">0</span>)
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Filter Form -->
+                        <div class="card-body bg-light-subtle py-3 px-4 border-bottom">
+                            <form method="get" th:action="@{/pos-terminals}" class="row g-2 align-items-center">
+                                <input type="hidden" name="tab" th:value="${activeTab}" id="activeTabInput">
+
+                                <div class="col-md-4">
+                                    <div class="input-icon">
+                                        <span class="input-icon-addon"><i class="bi bi-search"></i></span>
+                                        <input type="text" name="search" th:value="${search}" class="form-control" placeholder="Search merchant, terminal name, serial no...">
+                                    </div>
+                                </div>
+
+                                <div class="col-md-3" th:unless="${isBranchUser}">
+                                    <select name="branchId" class="form-select">
+                                        <option value="">All Branches (All Locations)</option>
+                                        <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName + ' (' + b.branchCode + ')'}" th:selected="${selectedBranchId != null and selectedBranchId == b.id}"></option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <select name="status" class="form-select">
+                                        <option value="">All Statuses</option>
+                                        <option value="QR_CODE_DOWNLOADED" th:selected="${selectedStatus != null and selectedStatus.name() == 'QR_CODE_DOWNLOADED'}">Delivered / Active</option>
+                                        <option value="QR_CODE_UPLOADED" th:selected="${selectedStatus != null and selectedStatus.name() == 'QR_CODE_UPLOADED'}">Configured / In-Transit</option>
+                                        <option value="APPROVED" th:selected="${selectedStatus != null and selectedStatus.name() == 'APPROVED'}">Approved</option>
+                                        <option value="PENDING_APPROVAL" th:selected="${selectedStatus != null and selectedStatus.name() == 'PENDING_APPROVAL'}">Pending Authorize</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-2 d-flex gap-2">
+                                    <button type="submit" class="btn text-white fw-semibold rounded-pill px-3 shadow-sm flex-fill" style="background-color: #006A4E;">
+                                        <i class="bi bi-funnel me-1"></i> Filter
+                                    </button>
+                                    <a th:href="@{/pos-terminals}" class="btn btn-outline-secondary rounded-pill" title="Reset filter">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Tab Content -->
+                        <div class="tab-content" id="posTabsContent">
+
+                            <!-- TAB 1: INDIVIDUAL POS TERMINALS -->
+                            <div class="tab-pane fade" th:classappend="${activeTab != 'merchants' ? 'show active' : ''}" id="terminals-pane" role="tabpanel">
+                                <div class="table-responsive">
+                                    <table class="table table-vcenter table-hover card-table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 50px;">#</th>
+                                                <th>Merchant &amp; Location</th>
+                                                <th>Terminal / Outlet</th>
+                                                <th>Branch</th>
+                                                <th>POS Machine Details</th>
+                                                <th>SIM &amp; Connectivity</th>
+                                                <th>Status</th>
+                                                <th>Active?</th>
+                                                <th class="text-end">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:if="${terminals == null or terminals.isEmpty()}">
+                                                <td colspan="9" class="text-center py-5 text-muted">
+                                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i> No POS terminals match the filter criteria.
+                                                </td>
+                                            </tr>
+                                            <tr th:each="t, stat : ${terminals}">
+                                                <td class="text-muted fw-bold" th:text="${stat.count + (terminals.number * terminals.size)}">1</td>
+                                                <td>
+                                                    <div class="fw-bold text-dark" th:text="${t.merchantName}">Apex Footwear</div>
+                                                    <div class="small text-muted d-flex align-items-center mt-0.5">
+                                                        <i class="bi bi-geo-alt me-1 text-danger"></i> <span th:text="${t.location}">Motijheel Outlet</span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div class="fw-semibold text-primary d-flex align-items-center gap-1">
+                                                        <i class="bi bi-display"></i> <span th:text="${t.terminalName}">Counter-01</span>
+                                                    </div>
+                                                    <div class="small text-muted font-monospace" th:if="${t.terminalMobileNo}" th:text="${t.terminalMobileNo}">01711000000</div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-light text-dark border" th:text="${t.branchName}">Local Office</span>
+                                                </td>
+                                                <td>
+                                                    <div th:if="${t.posSerialNumber}">
+                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace" th:text="${t.posSerialNumber}">POS-SN-001</span>
+                                                        <div class="small text-muted mt-0.5" th:text="${t.posModel != null ? t.posModel : 'Android POS'}">Pax A920 Pro</div>
+                                                    </div>
+                                                    <div th:unless="${t.posSerialNumber}" class="text-muted small fst-italic">
+                                                        <i class="bi bi-clock me-1"></i> Stock pending allocation
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div th:if="${t.simNumber}">
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace" th:text="${t.simNumber}">01711223344</span>
+                                                        <div class="small text-muted mt-0.5" th:text="${t.simOperator}">Grameenphone</div>
+                                                    </div>
+                                                    <div th:unless="${t.simNumber}" class="text-muted small fst-italic">
+                                                        <i class="bi bi-dash"></i>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge" th:classappend="'bg-' + ${t.status.badgeClass} + '-subtle text-' + ${t.status.badgeClass}" th:text="${t.status.displayName}">Delivered</span>
+                                                </td>
+                                                <td>
+                                                    <span th:if="${t.active}" class="badge badge-active rounded-pill px-2.5 py-1 fw-bold">
+                                                        <i class="bi bi-check-circle-fill me-1 text-success"></i> Active
+                                                    </span>
+                                                    <span th:unless="${t.active}" class="badge bg-light text-secondary border rounded-pill px-2.5 py-1">
+                                                        <i class="bi bi-hourglass-split me-1"></i> Pending
+                                                    </span>
+                                                </td>
+                                                <td class="text-end">
+                                                    <a th:href="@{/applications/{id}(id=${t.applicationId})}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1" title="View Application Details">
+                                                        <i class="bi bi-eye me-1"></i> View App
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Pagination -->
+                                <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3" th:if="${terminals.totalPages > 1}">
+                                    <div class="text-muted small">
+                                        Showing Page <strong th:text="${terminals.number + 1}">1</strong> of <strong th:text="${terminals.totalPages}">1</strong> (<span th:text="${terminals.totalElements}">0</span> total POS terminals)
+                                    </div>
+                                    <ul class="pagination m-0">
+                                        <li class="page-item" th:classappend="${terminals.first ? 'disabled' : ''}">
+                                            <a class="page-link" th:href="@{/pos-terminals(page=${terminals.number - 1}, search=${search}, branchId=${selectedBranchId}, status=${selectedStatus}, tab='terminals')}">&laquo;</a>
+                                        </li>
+                                        <li class="page-item" th:each="i : ${#numbers.sequence(0, terminals.totalPages - 1)}" th:classappend="${terminals.number == i ? 'active' : ''}">
+                                            <a class="page-link" th:href="@{/pos-terminals(page=${i}, search=${search}, branchId=${selectedBranchId}, status=${selectedStatus}, tab='terminals')}" th:text="${i + 1}">1</a>
+                                        </li>
+                                        <li class="page-item" th:classappend="${terminals.last ? 'disabled' : ''}">
+                                            <a class="page-link" th:href="@{/pos-terminals(page=${terminals.number + 1}, search=${search}, branchId=${selectedBranchId}, status=${selectedStatus}, tab='terminals')}">&raquo;</a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- TAB 2: MERCHANT-WISE POS SUMMARY -->
+                            <div class="tab-pane fade" th:classappend="${activeTab == 'merchants' ? 'show active' : ''}" id="merchants-pane" role="tabpanel">
+                                <div class="table-responsive">
+                                    <table class="table table-vcenter table-hover card-table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th style="width: 50px;">#</th>
+                                                <th>Merchant Name</th>
+                                                <th>Application No</th>
+                                                <th>Branch</th>
+                                                <th>Owner / Contact</th>
+                                                <th>Location / District</th>
+                                                <th class="text-center">Total POS</th>
+                                                <th class="text-center">Active POS</th>
+                                                <th class="text-center">Pending POS</th>
+                                                <th class="text-end">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:if="${merchantSummaries == null or merchantSummaries.isEmpty()}">
+                                                <td colspan="10" class="text-center py-5 text-muted">
+                                                    <i class="bi bi-inbox fs-1 d-block mb-2"></i> No merchants found matching criteria.
+                                                </td>
+                                            </tr>
+                                            <tr th:each="m, stat : ${merchantSummaries}">
+                                                <td class="text-muted fw-bold" th:text="${stat.count}">1</td>
+                                                <td>
+                                                    <div class="fw-bold text-dark fs-4" th:text="${m.merchantName}">Apex Footwear</div>
+                                                    <div class="small text-muted" th:text="${m.companyAddress}">Address</div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-light text-secondary border font-monospace" th:text="${m.applicationNo}">APP-20261104-001</span>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-light text-dark border" th:text="${m.branchName}">Local Office</span>
+                                                </td>
+                                                <td>
+                                                    <div class="fw-semibold text-dark" th:text="${m.ownerName}">Owner Name</div>
+                                                    <div class="small text-muted font-monospace" th:text="${m.contactNo}">01711000000</div>
+                                                </td>
+                                                <td th:text="${m.district}">Dhaka</td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-light text-dark border fs-5 px-3 py-1 rounded-pill fw-bold" th:text="${m.totalPosCount}">2</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge badge-active fs-5 px-3 py-1 rounded-pill fw-bold" th:text="${m.activePosCount}">2</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle fs-5 px-3 py-1 rounded-pill fw-bold" th:text="${m.pendingPosCount}">0</span>
+                                                </td>
+                                                <td class="text-end">
+                                                    <div class="btn-group">
+                                                        <a th:href="@{/pos-terminals(search=${m.merchantName}, tab='terminals')}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 me-1" title="View Terminals for this Merchant">
+                                                            <i class="bi bi-display me-1"></i> View POS
+                                                        </a>
+                                                        <a th:href="@{/applications/{id}(id=${m.applicationId})}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1" title="View Full Application">
+                                                            <i class="bi bi-file-text"></i>
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const terminalsTab = document.getElementById('terminals-tab');
+            const merchantsTab = document.getElementById('merchants-tab');
+            const activeTabInput = document.getElementById('activeTabInput');
+
+            if (terminalsTab && merchantsTab && activeTabInput) {
+                terminalsTab.addEventListener('shown.bs.tab', function() {
+                    activeTabInput.value = 'terminals';
+                });
+                merchantsTab.addEventListener('shown.bs.tab', function() {
+                    activeTabInput.value = 'merchants';
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>
+

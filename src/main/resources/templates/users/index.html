@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+    <title>User Management - Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --tblr-primary: #006A4E;
+            --ub-deep-green: #004D3A;
+            --ub-gold: #C9A227;
+        }
+        body {
+            background-color: #F5F7FA;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .fs-7 { font-size: 0.75rem; }
+        .fs-8 { font-size: 0.68rem; }
+        .cursor-pointer { cursor: pointer; }
+        .shadow-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+
+        /* High-visibility Checkboxes */
+        .form-check-input {
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #64748b !important;
+            border-radius: 4px !important;
+            background-color: #ffffff;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+        }
+
+        .form-check-input:hover {
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.15);
+        }
+
+        .form-check-input:checked {
+            background-color: #006A4E !important;
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 1px #006A4E;
+        }
+
+        .form-check-input:focus {
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.25) !important;
+        }
+
+        .form-switch .form-check-input {
+            width: 2.2em;
+            height: 1.2em;
+            border-radius: 2em !important;
+        }
+
+        /* Bulk Actions Toolbar Buttons with Perfect Contrast & No Hover Glitch */
+        .btn-bulk-act {
+            background-color: #ffffff !important;
+            color: #15803d !important;
+            border: 1.5px solid #86efac !important;
+            transition: all 0.18s ease-in-out !important;
+        }
+        .btn-bulk-act:hover {
+            background-color: #16a34a !important;
+            color: #ffffff !important;
+            border-color: #16a34a !important;
+        }
+        .btn-bulk-act:hover i {
+            color: #ffffff !important;
+        }
+
+        .btn-bulk-deact {
+            background-color: #ffffff !important;
+            color: #b45309 !important;
+            border: 1.5px solid #fde68a !important;
+            transition: all 0.18s ease-in-out !important;
+        }
+        .btn-bulk-deact:hover {
+            background-color: #d97706 !important;
+            color: #ffffff !important;
+            border-color: #d97706 !important;
+        }
+        .btn-bulk-deact:hover i {
+            color: #ffffff !important;
+        }
+
+        .btn-bulk-del {
+            background-color: #dc2626 !important;
+            color: #ffffff !important;
+            border: 1.5px solid #dc2626 !important;
+            transition: all 0.18s ease-in-out !important;
+        }
+        .btn-bulk-del:hover {
+            background-color: #b91c1c !important;
+            color: #ffffff !important;
+            border-color: #b91c1c !important;
+        }
+
+        /* Action Buttons with Proper Spacing and Size */
+        .btn-action-icon, .btn-icon {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 8px !important;
+            transition: all 0.15s ease-in-out !important;
+        }
+        .btn-action-icon:hover, .btn-icon:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .stat-card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08) !important;
+        }
+
+        .avatar-initials {
+            width: 40px;
+            height: 40px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .badge-role-admin {
+            background-color: #F8FAFC !important;
+            color: #0F172A !important;
+            border: 1px solid #CBD5E1 !important;
+        }
+        .badge-role-maker {
+            background-color: #F0FDF4 !important;
+            color: #166534 !important;
+            border: 1px solid #BBF7D0 !important;
+        }
+        .badge-role-checker {
+            background-color: #EFF6FF !important;
+            color: #1E40AF !important;
+            border: 1px solid #BFDBFE !important;
+        }
+        .badge-role-ho {
+            background-color: #FEFCE8 !important;
+            color: #854D0E !important;
+            border: 1px solid #FEF08A !important;
+        }
+
+        /* Nav filter chips for preview modal */
+        .preview-filter-btn {
+            border: 1px solid #dee2e6;
+            background-color: #f8f9fa;
+            color: #495057;
+            font-size: 0.8rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            transition: all 0.15s ease-in-out;
+            font-weight: 600;
+        }
+        .preview-filter-btn:hover {
+            background-color: #e9ecef;
+        }
+        .preview-filter-btn.active {
+            background-color: #006A4E;
+            color: #ffffff;
+            border-color: #006A4E;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Sidebar -->
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <!-- Header -->
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <div class="page-body">
+                <div class="container-fluid px-4">
+                    
+                    <!-- Alert Banners -->
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+                        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                        <span th:text="${successMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                        <span th:text="${errorMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Page Header Bar -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                        <div>
+                            <h2 class="page-title text-dark fw-bold mb-1">
+                                <i class="bi bi-people-fill me-2" style="color: #006A4E;"></i>User Management
+                            </h2>
+                            <p class="text-muted mb-0 fs-7">Manage system users, employee IDs, branch assignments, role permissions, and bulk import</p>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <!-- Bulk Import Button -->
+                            <button type="button" class="btn btn-outline-success bg-white px-3 py-2 shadow-sm rounded-3 fw-semibold border-success-subtle"
+                                data-bs-toggle="modal" data-bs-target="#bulkImportUserModal">
+                                <i class="bi bi-file-earmark-excel-fill text-success me-1"></i>Bulk Import Users
+                            </button>
+
+                            <!-- Add New User Button -->
+                            <button type="button" class="btn text-white px-3 py-2 shadow-sm border-0 rounded-3 fw-semibold"
+                                style="background-color: #006A4E;" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                                <i class="bi bi-person-plus-fill me-1"></i>Add New User
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Stat KPI Cards -->
+                    <div class="row g-3 mb-4">
+                        <!-- Total Users -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card shadow-sm border-0 rounded-3 h-100 stat-card-hover">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-3 rounded-3 me-3 text-white" style="background-color: #006A4E;">
+                                            <i class="bi bi-people-fill fs-2"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold fs-7 tracking-wide">Total Users</div>
+                                            <div class="fs-2 fw-bold text-dark mb-0" th:text="${#lists.size(users)}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Users -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card shadow-sm border-0 rounded-3 h-100 stat-card-hover">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-3 rounded-3 me-3 text-white bg-success">
+                                            <i class="bi bi-person-check-fill fs-2"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold fs-7 tracking-wide">Active Users</div>
+                                            <div class="fs-2 fw-bold text-dark mb-0" th:text="${#lists.size(users.?[enabled == true])}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Inactive Users -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card shadow-sm border-0 rounded-3 h-100 stat-card-hover">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-3 rounded-3 me-3 text-white bg-secondary">
+                                            <i class="bi bi-person-x-fill fs-2"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold fs-7 tracking-wide">Deactivated</div>
+                                            <div class="fs-2 fw-bold text-dark mb-0" th:text="${#lists.size(users.?[enabled == false])}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Total Roles -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card shadow-sm border-0 rounded-3 h-100 stat-card-hover">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-3 rounded-3 me-3 text-white" style="background-color: #C9A227;">
+                                            <i class="bi bi-shield-lock-fill fs-2"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold fs-7 tracking-wide">System Roles</div>
+                                            <div class="fs-2 fw-bold text-dark mb-0" th:text="${#lists.size(roles)}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filter Card -->
+                    <div class="card shadow-sm border-0 rounded-3 mb-4">
+                        <div class="card-body p-3">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-5">
+                                    <div class="input-icon">
+                                        <span class="input-icon-addon">
+                                            <i class="bi bi-search text-muted"></i>
+                                        </span>
+                                        <input type="text" id="userSearchInput" class="form-control rounded-3" placeholder="Search by Employee ID, name, branch, or role...">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="userRoleFilter" class="form-select rounded-3">
+                                        <option value="">-- All Roles --</option>
+                                        <option th:each="role : ${roles}" th:value="${role.name}" th:text="${role.name}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <select id="userStatusFilter" class="form-select rounded-3">
+                                        <option value="">-- All Statuses --</option>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <button type="button" id="userResetFilterBtn" class="btn btn-outline-secondary w-100 rounded-3">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bulk Actions Toolbar (Visible when 1 or more users are selected) -->
+                    <div id="userBulkActionsToolbar" class="card border border-success-subtle rounded-3 p-3 mb-3 d-none shadow-sm"
+                        style="background-color: #F0FDF4; border-color: #86EFAC !important;">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-success fs-6 px-3 py-2 rounded-pill shadow-xs">
+                                    <i class="bi bi-check2-square me-1"></i><span id="userSelectedCountBadge">0</span> Selected
+                                </span>
+                                <span class="text-dark fw-semibold small">user(s) selected for batch action</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <button type="button" id="btnUserBulkActivate" class="btn btn-sm btn-bulk-act rounded-3 shadow-xs fw-semibold px-3 py-1.5">
+                                    <i class="bi bi-check-circle-fill text-success me-1"></i>Activate Selected
+                                </button>
+                                <button type="button" id="btnUserBulkDeactivate" class="btn btn-sm btn-bulk-deact rounded-3 shadow-xs fw-semibold px-3 py-1.5">
+                                    <i class="bi bi-pause-circle-fill text-warning me-1"></i>Deactivate Selected
+                                </button>
+                                <button type="button" id="btnUserBulkDeleteTrigger" class="btn btn-sm btn-bulk-del rounded-3 shadow-xs fw-semibold px-3 py-1.5"
+                                    data-bs-toggle="modal" data-bs-target="#bulkDeleteUsersModal">
+                                    <i class="bi bi-trash3-fill me-1"></i>Delete Selected
+                                </button>
+                                <button type="button" id="btnUserBulkDeselectAll" class="btn btn-sm btn-link text-secondary text-decoration-none small">
+                                    <i class="bi bi-x-lg me-1"></i>Clear Selection
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Users Table Card -->
+                    <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white overflow-hidden">
+                        <!-- Top Table Controls Bar -->
+                        <div class="card-header bg-white border-bottom p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted fw-semibold fs-5">Show</span>
+                                <select id="userPageSizeSelect" class="form-select form-select-md rounded-pill shadow-sm fs-5" style="width: 105px;">
+                                    <option value="15" selected>15</option>
+                                    <option value="30">30</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                    <option value="all">All</option>
+                                </select>
+                                <span class="text-muted fw-semibold fs-5">entries</span>
+                            </div>
+
+                            <div class="d-flex align-items-center">
+                                <span class="text-muted fs-5" id="userPaginationInfoTop">Showing 1 to 15 of 0 users</span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover table-vcenter align-middle mb-0" id="usersTable">
+                                <thead class="bg-light text-muted fs-7 text-uppercase border-bottom">
+                                    <tr>
+                                        <th style="width: 44px;" class="ps-4 pe-0">
+                                            <input class="form-check-input cursor-pointer" type="checkbox" id="selectAllUsers" title="Select / Deselect all on current page">
+                                        </th>
+                                        <th style="width: 140px;">Employee ID</th>
+                                        <th>Full Name</th>
+                                        <th>Role</th>
+                                        <th>Branch / Department</th>
+                                        <th class="text-center" style="width: 130px;">Status</th>
+                                        <th class="pe-4 text-end" style="width: 220px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody">
+                                    <tr th:each="user : ${users}"
+                                        class="user-table-row"
+                                        th:data-id="${user.id}"
+                                        th:data-empid="${user.employeeId}"
+                                        th:data-name="${user.fullName}"
+                                        th:data-role="${user.roleName}"
+                                        th:data-branch="${user.branchName}"
+                                        th:data-branchcode="${user.branchCode}"
+                                        th:data-status="${user.enabled ? 'Active' : 'Inactive'}">
+                                        
+                                        <!-- Selection Checkbox -->
+                                        <td class="ps-4 pe-0">
+                                            <input th:if="${!user.systemAdmin and !'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                class="form-check-input user-row-checkbox cursor-pointer" type="checkbox"
+                                                th:value="${user.id}"
+                                                th:data-id="${user.id}"
+                                                th:data-empid="${user.employeeId}"
+                                                th:data-name="${user.fullName}"
+                                                th:data-role="${user.roleName}">
+                                            <span th:if="${user.systemAdmin or 'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                data-bs-toggle="tooltip" data-bs-placement="top" title="System Admin is protected from bulk actions">
+                                                <input class="form-check-input" type="checkbox" disabled style="opacity: 0.35; cursor: not-allowed;">
+                                            </span>
+                                        </td>
+
+                                        <!-- Employee ID -->
+                                        <td>
+                                            <span class="badge bg-light text-dark border font-monospace px-2.5 py-1.5 rounded-2 fs-6 fw-bold"
+                                                  th:text="${user.employeeId}">EMP000</span>
+                                        </td>
+
+                                        <!-- User Info -->
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar avatar-initials rounded-circle me-3 text-white shadow-sm flex-shrink-0"
+                                                     th:style="${user.roleName.contains('ADMIN') ? 'background-color: #1a252f;' : (user.roleName.contains('MAKER') ? 'background-color: #006A4E;' : (user.roleName.contains('CHECKER') ? 'background-color: #004D3A;' : 'background-color: #C9A227;'))}"
+                                                     th:text="${#strings.substring(user.fullName, 0, 1)}">U</div>
+                                                <div>
+                                                    <div class="fw-bold text-dark fs-5" th:text="${user.fullName}">User Name</div>
+                                                    <div class="text-muted fs-7">
+                                                        <i class="bi bi-hash me-0.5"></i>ID: <span class="font-monospace fw-semibold" th:text="${user.employeeId}">ID</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <!-- Role -->
+                                        <td>
+                                            <span class="badge py-2 px-3 rounded-pill fw-semibold"
+                                                  th:classappend="${user.roleName.contains('ADMIN') ? 'badge-role-admin' : (user.roleName.contains('MAKER') ? 'badge-role-maker' : (user.roleName.contains('CHECKER') ? 'badge-role-checker' : 'badge-role-ho'))}">
+                                                <i class="bi bi-shield-check me-1"></i>
+                                                <span th:text="${user.roleName}">ROLE</span>
+                                            </span>
+                                        </td>
+
+                                        <!-- Branch -->
+                                        <td>
+                                            <div th:if="${user.branchId != null}">
+                                                <div class="fw-semibold text-dark fs-6" th:text="${user.branchName}">Branch Name</div>
+                                                <div class="text-muted fs-7">
+                                                    <span class="badge bg-light text-dark border font-monospace" th:text="${user.branchCode}">Code</span>
+                                                </div>
+                                            </div>
+                                            <div th:unless="${user.branchId != null}">
+                                                <span class="badge bg-secondary-subtle text-secondary border px-2.5 py-1">Head Office / System</span>
+                                            </div>
+                                        </td>
+
+                                        <!-- Status Badge -->
+                                        <td class="text-center">
+                                            <span th:if="${user.locked}" class="badge bg-warning-subtle text-warning-emphasis border border-warning px-2.5 py-1 rounded-pill fs-7 fw-bold" title="Account locked due to consecutive failed login attempts">
+                                                <i class="bi bi-lock-fill me-1 text-danger"></i>Locked
+                                            </span>
+                                            <span th:if="${!user.locked and user.enabled}" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill fs-7 fw-semibold">
+                                                <i class="bi bi-check-circle-fill me-1"></i>Active
+                                            </span>
+                                            <span th:if="${!user.locked and !user.enabled}" class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 rounded-pill fs-7 fw-semibold">
+                                                <i class="bi bi-x-circle-fill me-1"></i>Deactivated
+                                            </span>
+                                            <div th:if="${user.passwordChangeRequired}" class="mt-1">
+                                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-0.5 rounded-pill fs-8 fw-medium" title="User must change password on first login">
+                                                    <i class="bi bi-shield-lock me-1"></i>1st Login Setup
+                                                </span>
+                                            </div>
+                                        </td>
+
+                                        <!-- Actions -->
+                                        <td class="pe-4 text-end">
+                                            <div class="d-inline-flex align-items-center gap-2">
+                                                <!-- Unlock Button (Visible when locked) -->
+                                                <form th:if="${user.locked}" th:action="@{/users/{id}/unlock(id=${user.id})}" method="post" class="d-inline-flex m-0 p-0">
+                                                    <button type="submit" class="btn btn-sm btn-icon btn-outline-warning rounded-2 shadow-sm"
+                                                            title="Unlock Account immediately">
+                                                        <i class="bi bi-unlock-fill fs-6 text-dark"></i>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Edit / View Details Button -->
+                                                <button th:if="${!user.systemAdmin and !'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                        type="button" class="btn btn-sm btn-icon btn-outline-primary rounded-2 btn-edit-user"
+                                                        th:data-id="${user.id}"
+                                                        data-bs-toggle="modal" data-bs-target="#editUserModal" title="Edit User">
+                                                    <i class="bi bi-pencil-square fs-6"></i>
+                                                </button>
+                                                <button th:if="${user.systemAdmin or 'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                        type="button" class="btn btn-sm btn-icon btn-outline-info rounded-2 btn-view-user"
+                                                        th:data-id="${user.id}"
+                                                        data-bs-toggle="modal" data-bs-target="#viewUserModal" title="View Details (Read-Only)">
+                                                    <i class="bi bi-eye-fill fs-6 text-info"></i>
+                                                </button>
+
+                                                <!-- Activate/Deactivate Toggle Button -->
+                                                <form th:if="${!user.systemAdmin and !'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                      th:action="@{/users/{id}/toggle-status(id=${user.id})}" method="post" class="d-inline-flex m-0 p-0">
+                                                    <button type="submit" class="btn btn-sm btn-icon rounded-2"
+                                                            th:classappend="${user.enabled ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                                            th:title="${user.enabled ? 'Deactivate User' : 'Activate User'}">
+                                                        <i class="bi fs-6" th:classappend="${user.enabled ? 'bi-pause-circle-fill' : 'bi-play-circle-fill'}"></i>
+                                                    </button>
+                                                </form>
+                                                <button th:if="${user.systemAdmin or 'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                        type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2" disabled
+                                                        style="opacity: 0.35; cursor: not-allowed;" title="System Admin account cannot be deactivated">
+                                                    <i class="bi bi-shield-lock-fill fs-6 text-muted"></i>
+                                                </button>
+
+                                                <!-- Delete Button -->
+                                                <button th:if="${!user.systemAdmin and !'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                        type="button" class="btn btn-sm btn-icon btn-outline-danger rounded-2 btn-delete-user"
+                                                        th:data-id="${user.id}"
+                                                        th:data-name="${user.fullName}"
+                                                        th:data-empid="${user.employeeId}"
+                                                        data-bs-toggle="modal" data-bs-target="#deleteUserModal" title="Delete User">
+                                                    <i class="bi bi-trash3-fill fs-6"></i>
+                                                </button>
+                                                <button th:if="${user.systemAdmin or 'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                        type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2" disabled
+                                                        style="opacity: 0.35; cursor: not-allowed;" title="System Admin account cannot be deleted">
+                                                    <i class="bi bi-trash3-fill fs-6 text-muted"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr id="noUserResultsRow" class="d-none">
+                                        <td colspan="7" class="text-center py-5 text-muted">
+                                            <i class="bi bi-search fs-1 d-block mb-2 text-secondary"></i>
+                                            No users match your search and filter criteria.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bottom Table Pagination Controls Bar -->
+                        <div class="card-footer bg-white border-top p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <span class="text-muted fs-5" id="userPaginationInfo">Showing 1 to 15 of 0 users</span>
+                            <nav aria-label="User Pagination Bottom">
+                                <ul class="pagination pagination-md m-0 gap-1" id="userPaginationList">
+                                    <!-- Rendered dynamically -->
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <!-- ================= VIEW USER DETAILS MODAL (READ ONLY) ================= -->
+    <div class="modal fade" id="viewUserModal" tabindex="-1" aria-labelledby="viewUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+                <div class="modal-header text-white rounded-top-4" style="background-color: #1a252f;">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="viewUserModalLabel">
+                        <i class="bi bi-shield-lock-fill me-2 text-warning"></i>User Profile (Read-Only)
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <!-- User Header Banner -->
+                    <div class="d-flex align-items-center p-3 rounded-3 mb-4" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                        <div id="viewUserAvatar" class="avatar avatar-lg rounded-circle text-white shadow-sm flex-shrink-0 me-3 d-flex align-items-center justify-content-center fw-bold fs-4"
+                             style="background-color: #1a252f; width: 48px; height: 48px;">A</div>
+                        <div class="flex-grow-1">
+                            <h5 id="viewFullName" class="fw-bold text-dark mb-0">System Admin</h5>
+                            <div class="text-muted fs-7 mt-0.5">
+                                <i class="bi bi-person-badge me-1"></i>Employee ID: <span id="viewEmployeeId" class="font-monospace fw-bold text-primary">admin</span>
+                            </div>
+                        </div>
+                        <div id="viewStatusBadge">
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 rounded-pill fs-7 fw-semibold">
+                                <i class="bi bi-check-circle-fill me-1"></i>Active
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- User Detail Fields -->
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label text-muted fs-8 text-uppercase fw-bold mb-1">Assigned Role</label>
+                            <div class="p-2.5 rounded-2 bg-light border">
+                                <span id="viewRoleName" class="badge bg-dark text-white fw-semibold px-2.5 py-1">ADMIN</span>
+                                <div id="viewRoleDesc" class="fs-8 text-muted mt-1">System Administrator</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label text-muted fs-8 text-uppercase fw-bold mb-1">Branch / Department</label>
+                            <div class="p-2.5 rounded-2 bg-light border">
+                                <span id="viewBranchName" class="fw-semibold text-dark fs-7">Head Office / System</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Protection Note -->
+                    <div class="alert alert-info border-0 rounded-3 mt-4 mb-0 d-flex align-items-center">
+                        <i class="bi bi-shield-check fs-3 me-3 text-info flex-shrink-0"></i>
+                        <div class="fs-7 text-dark">
+                            <strong>Protected Profile:</strong> System Administrator accounts cannot be modified or deleted directly through this panel.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light px-4 py-3">
+                    <button type="button" class="btn btn-secondary px-4 rounded-3 fw-semibold" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ADD USER MODAL ================= -->
+    <div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header text-white rounded-top-4" style="background-color: #006A4E;">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="addUserModalLabel">
+                        <i class="bi bi-person-plus-fill me-2"></i>Add New System User
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form th:action="@{/users/create}" th:object="${userForm}" method="post">
+                    <div class="modal-body p-4">
+                        <!-- Employee ID -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Employee ID <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-person-badge-fill"></i></span>
+                                <input type="text" th:field="*{employeeId}" class="form-control font-monospace" placeholder="e.g. 10245 or EMP00123" required autocomplete="off">
+                            </div>
+                            <div class="form-text fs-8 text-muted">This Employee ID will be used to login to the system.</div>
+                        </div>
+
+                        <!-- Full Name -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" th:field="*{fullName}" class="form-control" placeholder="e.g. Rahim Ahmed" required>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Initial Password <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="password" th:field="*{password}" id="addPasswordInput" class="form-control" placeholder="Enter temporary password" minlength="8" required>
+                                <button class="btn btn-outline-secondary" type="button" id="toggleAddPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text fs-8 text-muted"><i class="bi bi-shield-lock me-1 text-success"></i>Initial temporary password. User will be required to change this on 1st login.</div>
+
+                            <!-- Mini Segmented Strength Bar -->
+                            <div class="d-flex align-items-center justify-content-between mt-2 mb-1">
+                                <div class="d-flex gap-1 flex-grow-1 me-2" style="height: 4px;">
+                                    <div id="add-seg-1" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                    <div id="add-seg-2" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                    <div id="add-seg-3" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                    <div id="add-seg-4" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                    <div id="add-seg-5" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                </div>
+                                <span id="addStrengthBadge" class="badge" style="font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; background-color: #f1f5f9; color: #64748b; letter-spacing: 0.3px;">WEAK</span>
+                            </div>
+
+                            <!-- Single-Line Aesthetic Requirement Badges for Add User -->
+                            <div class="user-policy-chip-container mt-2" id="addPasswordChecklist">
+                                <span class="user-policy-chip" id="add-rule-length">
+                                    <i class="bi bi-circle policy-icon"></i> 8+ chars
+                                </span>
+                                <span class="user-policy-chip" id="add-rule-upper">
+                                    <i class="bi bi-circle policy-icon"></i> Uppercase (A-Z)
+                                </span>
+                                <span class="user-policy-chip" id="add-rule-lower">
+                                    <i class="bi bi-circle policy-icon"></i> Lowercase (a-z)
+                                </span>
+                                <span class="user-policy-chip" id="add-rule-number">
+                                    <i class="bi bi-circle policy-icon"></i> Number (0-9)
+                                </span>
+                                <span class="user-policy-chip" id="add-rule-special">
+                                    <i class="bi bi-circle policy-icon"></i> Symbol (@#$)
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Role -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">User Role <span class="text-danger">*</span></label>
+                            <select id="addRoleId" th:field="*{roleId}" class="form-select" required>
+                                <option value="">-- Select Role --</option>
+                                <option th:each="role : ${roles}" th:value="${role.id}" th:text="${role.name + ' - ' + role.description}"></option>
+                            </select>
+                        </div>
+
+                        <!-- Branch -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Branch / Department <span class="text-danger" id="addBranchRequiredStar">*</span></label>
+                            <select id="addBranchId" th:field="*{branchId}" class="form-select">
+                                <option value="">-- Select Branch (Not applicable for Admin) --</option>
+                                <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${'[' + branch.branchCode + '] ' + branch.branchName}"></option>
+                            </select>
+                        </div>
+
+                        <!-- Enabled Status -->
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" th:field="*{enabled}" id="addEnabledSwitch" checked>
+                            <label class="form-check-label fw-semibold text-dark" for="addEnabledSwitch">Account Active</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white px-4 rounded-3 shadow-sm border-0 fw-bold" style="background-color: #006A4E;">
+                            <i class="bi bi-check2-circle me-1"></i>Save User
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= EDIT USER MODAL ================= -->
+    <div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header text-white rounded-top-4" style="background-color: #004D3A;">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="editUserModalLabel">
+                        <i class="bi bi-pencil-square me-2"></i>Update User Details
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form th:action="@{/users/update}" method="post">
+                    <input type="hidden" id="editUserId" name="id">
+
+                    <div class="modal-body p-4">
+                        <!-- Employee ID (Read Only) -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Employee ID</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-person-badge-fill"></i></span>
+                                <input type="text" id="editEmployeeId" class="form-control bg-light font-monospace fw-bold" readonly>
+                            </div>
+                        </div>
+
+                        <!-- Full Name -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" id="editFullName" name="fullName" class="form-control" required>
+                        </div>
+
+                        <!-- Password (Optional) -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">New Password <span class="text-muted font-normal fs-7">(Leave blank to keep unchanged)</span></label>
+                            <div class="input-group">
+                                <input type="password" id="editPassword" name="password" class="form-control" placeholder="Enter new password if updating" minlength="8">
+                                <button class="btn btn-outline-secondary" type="button" id="toggleEditPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+
+                            <!-- Real-time Password Policy for Edit User -->
+                            <div id="editPasswordContainer" class="d-none mt-2">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <div class="d-flex gap-1 flex-grow-1 me-2" style="height: 4px;">
+                                        <div id="edit-seg-1" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                        <div id="edit-seg-2" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                        <div id="edit-seg-3" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                        <div id="edit-seg-4" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                        <div id="edit-seg-5" class="flex-fill rounded-pill" style="background: #e2e8f0; transition: background-color 0.25s ease;"></div>
+                                    </div>
+                                    <span id="editStrengthBadge" class="badge" style="font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 4px; background-color: #f1f5f9; color: #64748b; letter-spacing: 0.3px;">WEAK</span>
+                                </div>
+
+                                <div class="user-policy-chip-container mt-2" id="editPasswordChecklist">
+                                    <span class="user-policy-chip" id="edit-rule-length">
+                                        <i class="bi bi-circle policy-icon"></i> 8+ chars
+                                    </span>
+                                    <span class="user-policy-chip" id="edit-rule-upper">
+                                        <i class="bi bi-circle policy-icon"></i> Uppercase (A-Z)
+                                    </span>
+                                    <span class="user-policy-chip" id="edit-rule-lower">
+                                        <i class="bi bi-circle policy-icon"></i> Lowercase (a-z)
+                                    </span>
+                                    <span class="user-policy-chip" id="edit-rule-number">
+                                        <i class="bi bi-circle policy-icon"></i> Number (0-9)
+                                    </span>
+                                    <span class="user-policy-chip" id="edit-rule-special">
+                                        <i class="bi bi-circle policy-icon"></i> Symbol (@#$)
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Role -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">User Role <span class="text-danger">*</span></label>
+                            <select id="editRoleId" name="roleId" class="form-select" required>
+                                <option value="">-- Select Role --</option>
+                                <option th:each="role : ${roles}" th:value="${role.id}" th:text="${role.name + ' - ' + role.description}"></option>
+                            </select>
+                        </div>
+
+                        <!-- Branch -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Branch / Department <span class="text-danger" id="editBranchRequiredStar">*</span></label>
+                            <select id="editBranchId" name="branchId" class="form-select">
+                                <option value="">-- Select Branch (Not applicable for Admin) --</option>
+                                <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${'[' + branch.branchCode + '] ' + branch.branchName}"></option>
+                            </select>
+                        </div>
+
+                        <!-- Enabled Status -->
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="editEnabledSwitch" name="enabled" value="true">
+                            <label class="form-check-label fw-semibold text-dark" for="editEnabledSwitch">Account Active</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white px-4 rounded-3 shadow-sm border-0 fw-bold" style="background-color: #004D3A;">
+                            <i class="bi bi-check2-circle me-1"></i>Update User
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DELETE SINGLE USER MODAL ================= -->
+    <div class="modal fade" id="deleteUserModal" tabindex="-1" aria-labelledby="deleteUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header bg-danger text-white rounded-top-4">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="deleteUserModalLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm User Deletion
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="deleteUserForm" method="post" action="">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-body p-4">
+                        <div class="alert alert-danger border-0 rounded-3 mb-3 d-flex align-items-start">
+                            <i class="bi bi-person-x-fill fs-1 me-3 flex-shrink-0"></i>
+                            <div>
+                                <div class="fw-bold fs-5">Warning: Permanent Action!</div>
+                                <div class="fs-7">You are about to delete user <strong id="modalDeleteUserName" class="font-monospace text-decoration-underline text-danger fw-bold">USER_NAME</strong>. This action cannot be undone.</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">
+                                To confirm, please type <code class="text-danger fw-bold fs-6">DELETE</code> in uppercase below:
+                            </label>
+                            <input type="text" id="confirmUserDeleteInput"
+                                class="form-control form-control-lg font-monospace text-center rounded-3 border-danger shadow-sm"
+                                placeholder="Type DELETE to confirm" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="confirmUserDeleteBtn" class="btn btn-danger px-4 rounded-3 shadow-sm fw-bold" disabled>
+                            <i class="bi bi-trash3-fill me-1"></i>Permanently Delete User
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= BULK DELETE USERS MODAL ================= -->
+    <div class="modal fade" id="bulkDeleteUsersModal" tabindex="-1" aria-labelledby="bulkDeleteUsersModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header bg-danger text-white rounded-top-4">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="bulkDeleteUsersModalLabel">
+                        <i class="bi bi-trash3-fill me-2"></i>Confirm Bulk User Deletion
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-danger border-0 rounded-3 mb-3 d-flex align-items-start">
+                        <i class="bi bi-exclamation-triangle-fill fs-1 me-3 flex-shrink-0"></i>
+                        <div>
+                            <div class="fw-bold fs-5">Warning: Bulk Permanent Delete!</div>
+                            <div class="fs-7">You are about to delete <strong id="bulkDeleteUserCountText" class="fw-bold text-danger">0</strong> selected user(s). This action cannot be undone.</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">
+                            To confirm, please type <code class="text-danger fw-bold fs-6">DELETE</code> in uppercase below:
+                        </label>
+                        <input type="text" id="confirmBulkUserDeleteInput"
+                            class="form-control form-control-lg font-monospace text-center rounded-3 border-danger shadow-sm"
+                            placeholder="Type DELETE to confirm" autocomplete="off">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                    <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="confirmBulkUserDeleteBtn" class="btn btn-danger px-4 rounded-3 shadow-sm fw-bold" disabled>
+                        <i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= BULK IMPORT USER MODAL ================= -->
+    <div class="modal fade" id="bulkImportUserModal" tabindex="-1" aria-labelledby="bulkImportUserModalLabel"
+        aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" style="max-width: 1140px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header px-4 py-3 text-white" style="background: linear-gradient(135deg, #004D3A 0%, #006A4E 100%);">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 rounded-3 bg-white bg-opacity-10 text-white fs-3 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                            <i class="bi bi-file-earmark-excel-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-header-title text-white fw-bold mb-0" id="bulkImportUserModalLabel">
+                                Bulk Import Users
+                            </h5>
+                            <span class="fs-7 text-white text-opacity-75">Upload Excel sheet (.xlsx, .xls) to batch create or update system users</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4 position-relative">
+                    <!-- Loading Overlay -->
+                    <div id="bulkUserLoadingOverlay" class="position-absolute top-0 start-0 w-100 h-100 bg-white bg-opacity-75 d-none d-flex flex-column align-items-center justify-content-center z-3" style="min-height: 250px;">
+                        <div class="spinner-border text-success mb-2" role="status" style="width: 3rem; height: 3rem;"></div>
+                        <div class="fw-bold text-dark" id="bulkUserLoadingText">Validating file and comparing with database...</div>
+                    </div>
+
+                    <!-- Error Alert -->
+                    <div id="bulkUserUploadErrorAlert" class="alert alert-danger border-0 rounded-3 d-none mb-3" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-exclamation-octagon-fill me-2 fs-5"></i>
+                            <div id="bulkUserUploadErrorText">Error message here</div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 1: UPLOAD FILE -->
+                    <div id="bulkUserStepUpload">
+                        <!-- Sample File Guide Card -->
+                        <div class="card border-0 rounded-3 mb-4 p-3 shadow-xs" style="background-color: #F0FDF4; border-left: 4px solid #006A4E !important;">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div>
+                                    <div class="fw-bold text-dark fs-6 mb-1">
+                                        <i class="bi bi-info-circle-fill text-success me-1"></i>Official Excel Template
+                                    </div>
+                                    <div class="text-muted fs-7">
+                                        Download the sample Excel template containing required headers: <code>employee_id</code>, <code>full_name</code>, <code>role_name</code>, <code>branch_code</code>, <code>password</code>.
+                                    </div>
+                                </div>
+                                <a th:href="@{/users/sample-template}" class="btn btn-sm btn-outline-success bg-white shadow-xs fw-semibold px-3 py-2 rounded-3 text-nowrap">
+                                    <i class="bi bi-download me-1"></i>Download Sample Template (.xlsx)
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- File Drop / Select Area -->
+                        <div class="p-4 border-2 border-dashed rounded-4 text-center bg-light mb-3" style="border-color: #C9A227 !important;">
+                            <i class="bi bi-cloud-arrow-up-fill fs-1 text-success d-block mb-2"></i>
+                            <h6 class="fw-bold text-dark mb-1">Select User Excel File</h6>
+                            <p class="text-muted fs-7 mb-3">Supported formats: <strong>.xlsx</strong> or <strong>.xls</strong></p>
+                            
+                            <div class="d-inline-block" style="max-width: 400px; width: 100%;">
+                                <input type="file" id="bulkUserFileInput" class="form-control shadow-sm rounded-3" accept=".xlsx, .xls">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: PREVIEW & COMPARE -->
+                    <div id="bulkUserStepPreview" class="d-none">
+                        <!-- Overview Chips & Compare Option -->
+                        <div class="card border-0 bg-light rounded-3 p-3 mb-3 shadow-xs">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-lg-7">
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="badge bg-white text-dark border px-3 py-2 rounded-pill shadow-xs">
+                                            Total: <strong id="previewUserTotalRows" class="ms-1 fs-6">0</strong>
+                                        </span>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill shadow-xs">
+                                            <i class="bi bi-check-circle-fill me-1"></i>New Users: <strong id="previewUserNewCount" class="ms-1 fs-6">0</strong>
+                                        </span>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2 rounded-pill shadow-xs">
+                                            <i class="bi bi-arrow-repeat me-1"></i>Exists in DB: <strong id="previewUserExistingCount" class="ms-1 fs-6">0</strong>
+                                            (<span id="previewUserChangedCount">0</span> Changed, <span id="previewUserIdenticalCount">0</span> Same)
+                                        </span>
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 rounded-pill shadow-xs">
+                                            <i class="bi bi-x-circle-fill me-1"></i>Invalid: <strong id="previewUserInvalidCount" class="ms-1 fs-6">0</strong>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="col-lg-5">
+                                    <!-- Compare & Replace Overwrite Toggle -->
+                                    <div class="p-2 bg-white rounded-3 border shadow-xs">
+                                        <div class="fw-bold text-dark fs-7 mb-1">Conflict Handling Strategy:</div>
+                                        <div class="d-flex gap-3">
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input" type="radio" name="userOverwriteOption" id="optUserSkipExisting" value="false" checked>
+                                                <label class="form-check-label fs-7 fw-semibold" for="optUserSkipExisting">
+                                                    Skip Existing
+                                                </label>
+                                            </div>
+                                            <div class="form-check mb-0">
+                                                <input class="form-check-input" type="radio" name="userOverwriteOption" id="optUserOverwriteExisting" value="true">
+                                                <label class="form-check-label fs-7 fw-bold text-primary" for="optUserOverwriteExisting">
+                                                    <i class="bi bi-arrow-left-right me-1"></i>Compare & Replace
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Filter Tabs -->
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <span class="text-muted fs-7 fw-bold me-1">Filter View:</span>
+                            <button type="button" class="btn-filter-user-preview preview-filter-btn active" data-filter="ALL">
+                                All (<span id="filterUserAllCount">0</span>)
+                            </button>
+                            <button type="button" class="btn-filter-user-preview preview-filter-btn" data-filter="NEW">
+                                🟢 New Users (<span id="filterUserNewCount">0</span>)
+                            </button>
+                            <button type="button" class="btn-filter-user-preview preview-filter-btn" data-filter="CHANGED">
+                                🟡 Exists (Modified) (<span id="filterUserChangedCount">0</span>)
+                            </button>
+                            <button type="button" class="btn-filter-user-preview preview-filter-btn" data-filter="IDENTICAL">
+                                ⚪ Exists (Identical) (<span id="filterUserIdenticalCount">0</span>)
+                            </button>
+                            <button type="button" class="btn-filter-user-preview preview-filter-btn" data-filter="INVALID">
+                                🔴 Invalid (<span id="filterUserInvalidCount">0</span>)
+                            </button>
+                        </div>
+
+                        <!-- Preview Table -->
+                        <div class="table-responsive border rounded-3" style="max-height: 380px;">
+                            <table class="table table-sm table-hover table-vcenter align-middle mb-0" id="bulkUserPreviewTable">
+                                <thead class="bg-light sticky-top fs-7 text-uppercase text-muted border-bottom">
+                                    <tr>
+                                        <th style="width: 50px;" class="text-center">#</th>
+                                        <th style="width: 120px;">Status</th>
+                                        <th style="width: 130px;">Employee ID</th>
+                                        <th>Full Name</th>
+                                        <th>Role</th>
+                                        <th>Branch</th>
+                                        <th>Validation Note</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="previewUserTableBody">
+                                    <!-- Populated dynamically via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Summary Approval Notice -->
+                        <div class="alert alert-info border-0 rounded-3 mt-3 py-2 px-3 mb-0 small d-flex align-items-center shadow-xs">
+                            <i class="bi bi-info-circle-fill me-2 fs-5 text-info flex-shrink-0"></i>
+                            <span id="bulkUserApprovalSummaryText">Review the results above before confirming.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                    <div id="footerUserStepUpload" class="w-100 d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" id="btnPreviewUserBulkImport" class="btn text-white px-4 py-2 rounded-3 shadow-sm border-0 fw-bold"
+                            style="background-color: #006A4E;">
+                            <i class="bi bi-search me-2"></i>Validate & Preview
+                        </button>
+                    </div>
+                    <div id="footerUserStepPreview" class="w-100 d-none d-flex justify-content-between">
+                        <button type="button" id="btnUserBackToUpload" class="btn btn-outline-secondary px-3 py-2 rounded-3">
+                            <i class="bi bi-arrow-left me-1"></i> Choose Another File
+                        </button>
+                        <button type="button" id="btnConfirmUserBulkImport" class="btn text-white px-4 py-2 rounded-3 shadow-sm border-0 fw-bold"
+                            style="background-color: #004D3A;">
+                            <i class="bi bi-check2-circle me-1"></i> <span id="lblBtnUserActionText">Approve & Import Users</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+
+    <style>
+        .user-policy-chip-container {
+            display: flex;
+            flex-wrap: wrap;
+            row-gap: 8px;
+            column-gap: 6px;
+            align-items: center;
+        }
+        .user-policy-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 9px;
+            border-radius: 20px;
+            font-size: 0.73rem;
+            font-weight: 500;
+            line-height: 1.2;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .user-policy-chip .policy-icon {
+            font-size: 0.65rem;
+            color: #94a3b8;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+        }
+        .user-policy-chip.valid {
+            background-color: #f0fdf4;
+            border-color: #86efac;
+            color: #15803d;
+            font-weight: 600;
+        }
+        .user-policy-chip.valid .policy-icon {
+            color: #16a34a;
+        }
+        .user-policy-chip.invalid {
+            background-color: #fef2f2;
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+        .user-policy-chip.invalid .policy-icon {
+            color: #dc2626;
+        }
+    </style>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // ================= TOGGLE PASSWORD VISIBILITY =================
+            const toggleAddPassword = document.getElementById('toggleAddPassword');
+            const addPasswordInput = document.getElementById('addPasswordInput');
+            if (toggleAddPassword && addPasswordInput) {
+                toggleAddPassword.addEventListener('click', function () {
+                    const type = addPasswordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                    addPasswordInput.setAttribute('type', type);
+                    this.innerHTML = type === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+                });
+            }
+
+            const toggleEditPassword = document.getElementById('toggleEditPassword');
+            const editPasswordInput = document.getElementById('editPassword');
+            if (toggleEditPassword && editPasswordInput) {
+                toggleEditPassword.addEventListener('click', function () {
+                    const type = editPasswordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                    editPasswordInput.setAttribute('type', type);
+                    this.innerHTML = type === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+                });
+            }
+
+            // ================= REAL-TIME PASSWORD POLICY CHECKERS =================
+            function setupPasswordPolicyChecker(inputEl, containerId, rulePrefix) {
+                if (!inputEl) return () => true;
+                const container = document.getElementById(containerId);
+                const strengthBadge = document.getElementById(`${rulePrefix}StrengthBadge`);
+                const segs = [
+                    document.getElementById(`${rulePrefix}-seg-1`),
+                    document.getElementById(`${rulePrefix}-seg-2`),
+                    document.getElementById(`${rulePrefix}-seg-3`),
+                    document.getElementById(`${rulePrefix}-seg-4`),
+                    document.getElementById(`${rulePrefix}-seg-5`)
+                ];
+
+                const rules = {
+                    length: { el: document.getElementById(`${rulePrefix}-rule-length`), test: val => val.length >= 8, label: '8+ chars' },
+                    upper: { el: document.getElementById(`${rulePrefix}-rule-upper`), test: val => /[A-Z]/.test(val), label: 'Uppercase (A-Z)' },
+                    lower: { el: document.getElementById(`${rulePrefix}-rule-lower`), test: val => /[a-z]/.test(val), label: 'Lowercase (a-z)' },
+                    number: { el: document.getElementById(`${rulePrefix}-rule-number`), test: val => /[0-9]/.test(val), label: 'Number (0-9)' },
+                    special: { el: document.getElementById(`${rulePrefix}-rule-special`), test: val => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(val), label: 'Symbol (@#$)' }
+                };
+
+                function evaluate() {
+                    const val = inputEl.value;
+                    const isDirty = val.length > 0;
+                    let passedCount = 0;
+
+                    if (container && containerId === 'editPasswordContainer') {
+                        if (isDirty) {
+                            container.classList.remove('d-none');
+                        } else {
+                            container.classList.add('d-none');
+                        }
+                    }
+
+                    for (const key in rules) {
+                        const pass = rules[key].test(val);
+                        if (pass) passedCount++;
+                        const item = rules[key];
+                        if (!item.el) continue;
+
+                        if (pass) {
+                            item.el.className = 'user-policy-chip valid';
+                            item.el.innerHTML = '<i class="bi bi-check2 policy-icon"></i> ' + item.label;
+                        } else if (isDirty) {
+                            item.el.className = 'user-policy-chip invalid';
+                            item.el.innerHTML = '<i class="bi bi-x policy-icon"></i> ' + item.label;
+                        } else {
+                            item.el.className = 'user-policy-chip';
+                            item.el.innerHTML = '<i class="bi bi-circle policy-icon"></i> ' + item.label;
+                        }
+                    }
+
+                    // Update Segmented Strength Bar
+                    let color = '#e2e8f0';
+                    if (isDirty) {
+                        if (passedCount <= 2) color = '#ef4444';
+                        else if (passedCount <= 4) color = '#f59e0b';
+                        else color = '#10b981';
+                    }
+
+                    segs.forEach((seg, idx) => {
+                        if (seg) {
+                            if (isDirty && idx < passedCount) {
+                                seg.style.backgroundColor = color;
+                            } else {
+                                seg.style.backgroundColor = '#e2e8f0';
+                            }
+                        }
+                    });
+
+                    if (strengthBadge) {
+                        if (!isDirty) {
+                            strengthBadge.textContent = 'WEAK';
+                            strengthBadge.style.backgroundColor = '#f1f5f9';
+                            strengthBadge.style.color = '#64748b';
+                        } else if (passedCount <= 2) {
+                            strengthBadge.textContent = 'WEAK';
+                            strengthBadge.style.backgroundColor = '#fee2e2';
+                            strengthBadge.style.color = '#b91c1c';
+                        } else if (passedCount <= 4) {
+                            strengthBadge.textContent = 'MEDIUM';
+                            strengthBadge.style.backgroundColor = '#fef3c7';
+                            strengthBadge.style.color = '#b45309';
+                        } else {
+                            strengthBadge.textContent = 'STRONG';
+                            strengthBadge.style.backgroundColor = '#dcfce7';
+                            strengthBadge.style.color = '#15803d';
+                        }
+                    }
+
+                    return passedCount === 5;
+                }
+
+                inputEl.addEventListener('input', evaluate);
+                return evaluate;
+            }
+
+            const checkAddUserPassword = setupPasswordPolicyChecker(addPasswordInput, 'addPasswordChecklist', 'add');
+            const checkEditUserPassword = setupPasswordPolicyChecker(editPasswordInput, 'editPasswordContainer', 'edit');
+
+            // Hook Add User Form Submit
+            const addUserForm = document.querySelector('#addUserModal form');
+            if (addUserForm) {
+                addUserForm.addEventListener('submit', function (e) {
+                    if (!checkAddUserPassword()) {
+                        e.preventDefault();
+                        alert('Initial password does not satisfy the security policy requirements.');
+                        if (addPasswordInput) addPasswordInput.focus();
+                    }
+                });
+            }
+
+            // Hook Edit User Form Submit
+            const editUserForm = document.querySelector('#editUserModal form');
+            if (editUserForm) {
+                editUserForm.addEventListener('submit', function (e) {
+                    if (editPasswordInput && editPasswordInput.value.trim().length > 0) {
+                        if (!checkEditUserPassword()) {
+                            e.preventDefault();
+                            alert('New password does not satisfy the security policy requirements.');
+                            editPasswordInput.focus();
+                        }
+                    }
+                });
+            }
+
+            // ================= POPULATE VIEW USER MODAL (READ ONLY) =================
+            document.querySelectorAll('.btn-view-user').forEach(button => {
+                button.addEventListener('click', function () {
+                    const userId = this.getAttribute('data-id');
+                    fetch(`/users/${userId}`)
+                        .then(response => response.json())
+                        .then(user => {
+                            document.getElementById('viewEmployeeId').textContent = user.employeeId || user.username || '-';
+                            document.getElementById('viewFullName').textContent = user.fullName || '-';
+                            document.getElementById('viewRoleName').textContent = user.roleName || '-';
+                            document.getElementById('viewRoleDesc').textContent = user.roleDescription || '';
+                            document.getElementById('viewBranchName').textContent = (user.branchName && user.branchName !== 'N/A') ? `[${user.branchCode}] ${user.branchName}` : 'Head Office / System';
+                            const statusBadge = document.getElementById('viewStatusBadge');
+                            if (user.enabled) {
+                                statusBadge.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 rounded-pill fs-7 fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Active</span>';
+                            } else {
+                                statusBadge.innerHTML = '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1 rounded-pill fs-7 fw-semibold"><i class="bi bi-x-circle-fill me-1"></i>Deactivated</span>';
+                            }
+                            const initial = (user.fullName || 'A').trim().substring(0, 1).toUpperCase();
+                            document.getElementById('viewUserAvatar').textContent = initial;
+                        })
+                        .catch(err => console.error("Error loading user details for view:", err));
+                });
+            });
+
+            // ================= POPULATE EDIT USER MODAL =================
+            document.querySelectorAll('.btn-edit-user').forEach(button => {
+                button.addEventListener('click', function () {
+                    const userId = this.getAttribute('data-id');
+                    fetch(`/users/${userId}`)
+                        .then(response => response.json())
+                        .then(user => {
+                            document.getElementById('editUserId').value = user.id;
+                            document.getElementById('editEmployeeId').value = user.employeeId || user.username;
+                            document.getElementById('editFullName').value = user.fullName;
+                            document.getElementById('editRoleId').value = user.roleId;
+                            document.getElementById('editBranchId').value = user.branchId || '';
+                            document.getElementById('editEnabledSwitch').checked = user.enabled;
+                            document.getElementById('editPassword').value = '';
+                            checkEditUserPassword();
+                        })
+                        .catch(err => console.error("Error loading user details:", err));
+                });
+            });
+
+            // ================= SINGLE DELETE MODAL & 'DELETE' CONFIRMATION =================
+            const deleteUserForm = document.getElementById('deleteUserForm');
+            const confirmUserDeleteInput = document.getElementById('confirmUserDeleteInput');
+            const confirmUserDeleteBtn = document.getElementById('confirmUserDeleteBtn');
+            const modalDeleteUserName = document.getElementById('modalDeleteUserName');
+
+            document.querySelectorAll('.btn-delete-user').forEach(button => {
+                button.addEventListener('click', function () {
+                    const userId = this.getAttribute('data-id');
+                    const userName = this.getAttribute('data-name');
+                    const empId = this.getAttribute('data-empid');
+
+                    deleteUserForm.action = `/users/${userId}/delete`;
+                    modalDeleteUserName.textContent = `${userName} [${empId}]`;
+                    confirmUserDeleteInput.value = '';
+                    confirmUserDeleteBtn.disabled = true;
+                });
+            });
+
+            if (confirmUserDeleteInput) {
+                confirmUserDeleteInput.addEventListener('input', function () {
+                    confirmUserDeleteBtn.disabled = (this.value.trim() !== 'DELETE');
+                });
+            }
+
+            // ================= PAGINATION, SEARCH, FILTER & ROW SELECTION =================
+            const allUserTableRows = Array.from(document.querySelectorAll('#usersTableBody tr.user-table-row'));
+            const noUserResultsRow = document.getElementById('noUserResultsRow');
+            const userSearchInput = document.getElementById('userSearchInput');
+            const userRoleFilter = document.getElementById('userRoleFilter');
+            const userStatusFilter = document.getElementById('userStatusFilter');
+            const userResetFilterBtn = document.getElementById('userResetFilterBtn');
+            const userPageSizeSelect = document.getElementById('userPageSizeSelect');
+            const userPaginationInfo = document.getElementById('userPaginationInfo');
+            const userPaginationList = document.getElementById('userPaginationList');
+
+            const selectAllUsers = document.getElementById('selectAllUsers');
+            const userBulkActionsToolbar = document.getElementById('userBulkActionsToolbar');
+            const userSelectedCountBadge = document.getElementById('userSelectedCountBadge');
+            const btnUserBulkActivate = document.getElementById('btnUserBulkActivate');
+            const btnUserBulkDeactivate = document.getElementById('btnUserBulkDeactivate');
+            const btnUserBulkDeleteTrigger = document.getElementById('btnUserBulkDeleteTrigger');
+            const btnUserBulkDeselectAll = document.getElementById('btnUserBulkDeselectAll');
+
+            let currentUserPage = 1;
+            let userPageSize = parseInt(userPageSizeSelect.value, 10) || 15;
+            let filteredUserRows = [...allUserTableRows];
+            const selectedUserIds = new Set();
+
+            function filterUsers() {
+                const searchTerm = userSearchInput.value.toLowerCase().trim();
+                const selectedRole = userRoleFilter.value.toLowerCase();
+                const selectedStatus = userStatusFilter.value.toLowerCase();
+
+                filteredUserRows = allUserTableRows.filter(row => {
+                    const textContent = row.textContent.toLowerCase();
+                    const roleAttr = (row.getAttribute('data-role') || '').toLowerCase();
+                    const statusAttr = (row.getAttribute('data-status') || '').toLowerCase();
+
+                    const matchesSearch = !searchTerm || textContent.includes(searchTerm);
+                    const matchesRole = !selectedRole || roleAttr === selectedRole;
+                    const matchesStatus = !selectedStatus || statusAttr === selectedStatus;
+                    return matchesSearch && matchesRole && matchesStatus;
+                });
+
+                currentUserPage = 1;
+                renderUsersPage();
+            }
+
+            function renderUsersPage() {
+                const totalFiltered = filteredUserRows.length;
+                const userPaginationInfoTop = document.getElementById('userPaginationInfoTop');
+
+                // Hide all rows
+                allUserTableRows.forEach(row => row.classList.add('d-none'));
+
+                if (totalFiltered === 0) {
+                    if (noUserResultsRow) noUserResultsRow.classList.remove('d-none');
+                    if (userPaginationInfo) userPaginationInfo.textContent = 'Showing 0 of 0 users';
+                    if (userPaginationInfoTop) userPaginationInfoTop.textContent = 'Showing 0 of 0 users';
+                    if (userPaginationList) userPaginationList.innerHTML = '';
+                    updateUserSelectionUI();
+                    return;
+                }
+
+                if (noUserResultsRow) noUserResultsRow.classList.add('d-none');
+
+                const currentLimit = userPageSizeSelect.value === 'all' ? totalFiltered : (parseInt(userPageSizeSelect.value, 10) || 15);
+                const totalPages = Math.ceil(totalFiltered / currentLimit) || 1;
+
+                if (currentUserPage > totalPages) currentUserPage = totalPages;
+                if (currentUserPage < 1) currentUserPage = 1;
+
+                const startIndex = (currentUserPage - 1) * currentLimit;
+                const endIndex = Math.min(startIndex + currentLimit, totalFiltered);
+
+                for (let i = startIndex; i < endIndex; i++) {
+                    filteredUserRows[i].classList.remove('d-none');
+                }
+
+                const infoHtml = `Showing <strong>${startIndex + 1}</strong> to <strong>${endIndex}</strong> of <strong>${totalFiltered}</strong> users`;
+                if (userPaginationInfo) userPaginationInfo.innerHTML = infoHtml;
+                if (userPaginationInfoTop) userPaginationInfoTop.innerHTML = infoHtml;
+
+                renderUserPaginationControls(totalPages);
+                updateUserSelectionUI();
+            }
+
+            function renderUserPaginationControls(totalPages) {
+                if (!userPaginationList) return;
+                userPaginationList.innerHTML = '';
+
+                if (totalPages <= 1) return;
+
+                function createPageItem(page, text, isActive = false, isDisabled = false) {
+                    const li = document.createElement('li');
+                    li.className = `page-item ${isActive ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`;
+                    const a = document.createElement('a');
+                    a.className = 'page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-6';
+                    a.style.width = '36px';
+                    a.style.height = '36px';
+                    if (isActive) {
+                        a.style.backgroundColor = '#006A4E';
+                        a.style.borderColor = '#006A4E';
+                        a.style.color = '#ffffff';
+                    }
+                    a.innerHTML = text;
+                    a.href = '#';
+                    if (!isDisabled && !isActive) {
+                        a.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            currentUserPage = page;
+                            renderUsersPage();
+                        });
+                    }
+                    li.appendChild(a);
+                    return li;
+                }
+
+                // Prev
+                const prevLi = document.createElement('li');
+                prevLi.className = `page-item ${currentUserPage === 1 ? 'disabled' : ''}`;
+                const prevA = document.createElement('a');
+                prevA.className = 'page-link rounded-pill px-3 fw-semibold fs-6';
+                prevA.innerHTML = '<i class="bi bi-chevron-left me-1"></i> Prev';
+                prevA.href = '#';
+                if (currentUserPage > 1) {
+                    prevA.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        currentUserPage--;
+                        renderUsersPage();
+                    });
+                }
+                prevLi.appendChild(prevA);
+                userPaginationList.appendChild(prevLi);
+
+                const blockIndex = Math.floor((currentUserPage - 1) / 4);
+                const startPage = 1 + blockIndex * 4;
+                const endPage = Math.min(totalPages, startPage + 4);
+
+                // First Page: 1 (if start of block is > 1)
+                if (startPage > 1) {
+                    userPaginationList.appendChild(createPageItem(1, '1', currentUserPage === 1));
+                    if (startPage > 2) {
+                        const liEllipsis = document.createElement('li');
+                        liEllipsis.className = 'page-item disabled';
+                        liEllipsis.innerHTML = '<span class="page-link rounded-circle d-inline-flex align-items-center justify-content-center border-0 text-muted" style="width:36px;height:36px;">&hellip;</span>';
+                        userPaginationList.appendChild(liEllipsis);
+                    }
+                }
+
+                // 5 Page Numbers in Current Block
+                for (let p = startPage; p <= endPage; p++) {
+                    userPaginationList.appendChild(createPageItem(p, p.toString(), currentUserPage === p));
+                }
+
+                // Right Ellipsis (if end of block < last page - 1)
+                if (endPage < totalPages - 1) {
+                    const liEllipsis = document.createElement('li');
+                    liEllipsis.className = 'page-item disabled';
+                    liEllipsis.innerHTML = '<span class="page-link rounded-circle d-inline-flex align-items-center justify-content-center border-0 text-muted" style="width:36px;height:36px;">&hellip;</span>';
+                    userPaginationList.appendChild(liEllipsis);
+                }
+
+                // Last Page: totalPages (if end of block < last page)
+                if (endPage < totalPages) {
+                    userPaginationList.appendChild(createPageItem(totalPages, totalPages.toString(), currentUserPage === totalPages));
+                }
+
+                // Next
+                const nextLi = document.createElement('li');
+                nextLi.className = `page-item ${currentUserPage === totalPages ? 'disabled' : ''}`;
+                const nextA = document.createElement('a');
+                nextA.className = 'page-link rounded-pill px-3 fw-semibold fs-6';
+                nextA.innerHTML = 'Next <i class="bi bi-chevron-right ms-1"></i>';
+                nextA.href = '#';
+                if (currentUserPage < totalPages) {
+                    nextA.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        currentUserPage++;
+                        renderUsersPage();
+                    });
+                }
+                nextLi.appendChild(nextA);
+                userPaginationList.appendChild(nextLi);
+            }
+
+            function updateUserSelectionUI() {
+                const visibleCheckboxes = Array.from(document.querySelectorAll('#usersTableBody tr:not(.d-none) .user-row-checkbox'));
+
+                document.querySelectorAll('.user-row-checkbox').forEach(cb => {
+                    const id = parseInt(cb.getAttribute('data-id'), 10);
+                    cb.checked = selectedUserIds.has(id);
+                });
+
+                if (visibleCheckboxes.length > 0) {
+                    const allVisibleSelected = visibleCheckboxes.every(cb => cb.checked);
+                    const someVisibleSelected = visibleCheckboxes.some(cb => cb.checked);
+                    selectAllUsers.checked = allVisibleSelected;
+                    selectAllUsers.indeterminate = !allVisibleSelected && someVisibleSelected;
+                } else {
+                    selectAllUsers.checked = false;
+                    selectAllUsers.indeterminate = false;
+                }
+
+                const count = selectedUserIds.size;
+                if (count > 0) {
+                    userSelectedCountBadge.textContent = count;
+                    userBulkActionsToolbar.classList.remove('d-none');
+                } else {
+                    userBulkActionsToolbar.classList.add('d-none');
+                }
+            }
+
+            // Select All Event
+            if (selectAllUsers) {
+                selectAllUsers.addEventListener('change', function () {
+                    const isChecked = this.checked;
+                    const visibleCheckboxes = document.querySelectorAll('#usersTableBody tr:not(.d-none) .user-row-checkbox');
+                    visibleCheckboxes.forEach(cb => {
+                        const id = parseInt(cb.getAttribute('data-id'), 10);
+                        if (isChecked) {
+                            selectedUserIds.add(id);
+                        } else {
+                            selectedUserIds.delete(id);
+                        }
+                    });
+                    updateUserSelectionUI();
+                });
+            }
+
+            // Individual Row Checkbox Event
+            document.getElementById('usersTableBody').addEventListener('change', function (e) {
+                if (e.target.classList.contains('user-row-checkbox')) {
+                    const id = parseInt(e.target.getAttribute('data-id'), 10);
+                    if (e.target.checked) {
+                        selectedUserIds.add(id);
+                    } else {
+                        selectedUserIds.delete(id);
+                    }
+                    updateUserSelectionUI();
+                }
+            });
+
+            // Clear Selection
+            if (btnUserBulkDeselectAll) {
+                btnUserBulkDeselectAll.addEventListener('click', function () {
+                    selectedUserIds.clear();
+                    updateUserSelectionUI();
+                });
+            }
+
+            // Filter & Search Events
+            if (userSearchInput) userSearchInput.addEventListener('input', filterUsers);
+            if (userRoleFilter) userRoleFilter.addEventListener('change', filterUsers);
+            if (userStatusFilter) userStatusFilter.addEventListener('change', filterUsers);
+            if (userPageSizeSelect) userPageSizeSelect.addEventListener('change', () => {
+                currentUserPage = 1;
+                renderUsersPage();
+            });
+
+            if (userResetFilterBtn) {
+                userResetFilterBtn.addEventListener('click', function () {
+                    userSearchInput.value = '';
+                    userRoleFilter.value = '';
+                    userStatusFilter.value = '';
+                    userPageSizeSelect.value = '15';
+                    filterUsers();
+                });
+            }
+
+            // ================= BULK STATUS CHANGE =================
+            function executeUserBulkStatus(status) {
+                const ids = Array.from(selectedUserIds);
+                if (ids.length === 0) return;
+
+                const statusStr = status ? "activate" : "deactivate";
+                if (!confirm(`Are you sure you want to ${statusStr} ${ids.length} selected user(s)?`)) {
+                    return;
+                }
+
+                fetch(`/users/bulk-status?status=${status}`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(ids)
+                })
+                .then(async res => {
+                    const contentType = res.headers.get("content-type");
+                    if (contentType && contentType.includes("application/json")) {
+                        return res.json();
+                    }
+                    const text = await res.text();
+                    throw new Error(text.substring(0, 120));
+                })
+                .then(data => {
+                    if (data.success) {
+                        window.location.reload();
+                    } else {
+                        alert("Bulk update failed: " + (data.message || "Unknown error"));
+                    }
+                })
+                .catch(err => alert("Bulk update failed: " + err.message));
+            }
+
+            if (btnUserBulkActivate) btnUserBulkActivate.addEventListener('click', () => executeUserBulkStatus(true));
+            if (btnUserBulkDeactivate) btnUserBulkDeactivate.addEventListener('click', () => executeUserBulkStatus(false));
+
+            // ================= BULK DELETE USERS MODAL =================
+            const confirmBulkUserDeleteInput = document.getElementById('confirmBulkUserDeleteInput');
+            const confirmBulkUserDeleteBtn = document.getElementById('confirmBulkUserDeleteBtn');
+            const bulkDeleteUserCountText = document.getElementById('bulkDeleteUserCountText');
+
+            if (btnUserBulkDeleteTrigger) {
+                btnUserBulkDeleteTrigger.addEventListener('click', function () {
+                    const ids = Array.from(selectedUserIds);
+                    bulkDeleteUserCountText.textContent = ids.length;
+                    confirmBulkUserDeleteInput.value = '';
+                    confirmBulkUserDeleteBtn.disabled = true;
+                });
+            }
+
+            if (confirmBulkUserDeleteInput) {
+                confirmBulkUserDeleteInput.addEventListener('input', function () {
+                    confirmBulkUserDeleteBtn.disabled = (this.value.trim() !== 'DELETE');
+                });
+            }
+
+            if (confirmBulkUserDeleteBtn) {
+                confirmBulkUserDeleteBtn.addEventListener('click', function () {
+                    const ids = Array.from(selectedUserIds);
+                    if (ids.length === 0) return;
+
+                    confirmBulkUserDeleteBtn.disabled = true;
+                    confirmBulkUserDeleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Deleting...';
+
+                    fetch('/users/bulk-delete', {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(ids)
+                    })
+                    .then(async res => {
+                        const contentType = res.headers.get("content-type");
+                        if (contentType && contentType.includes("application/json")) {
+                            return res.json();
+                        }
+                        const text = await res.text();
+                        throw new Error(text.substring(0, 120));
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            window.location.reload();
+                        } else {
+                            alert("Bulk delete result: " + (data.message || "Unknown error"));
+                            confirmBulkUserDeleteBtn.disabled = false;
+                            confirmBulkUserDeleteBtn.innerHTML = '<i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected';
+                        }
+                    })
+                    .catch(err => {
+                        alert("Bulk delete failed: " + err.message);
+                        confirmBulkUserDeleteBtn.disabled = false;
+                        confirmBulkUserDeleteBtn.innerHTML = '<i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected';
+                    });
+                });
+            }
+
+            // Initial Render
+            renderUsersPage();
+
+            // ================= BULK IMPORT USER WORKFLOW =================
+            const bulkUserFileInput = document.getElementById('bulkUserFileInput');
+            const btnPreviewUserBulk = document.getElementById('btnPreviewUserBulkImport');
+            const btnUserBackToUpload = document.getElementById('btnUserBackToUpload');
+            const btnConfirmUserBulk = document.getElementById('btnConfirmUserBulkImport');
+            const bulkUserStepUpload = document.getElementById('bulkUserStepUpload');
+            const bulkUserStepPreview = document.getElementById('bulkUserStepPreview');
+            const footerUserStepUpload = document.getElementById('footerUserStepUpload');
+            const footerUserStepPreview = document.getElementById('footerUserStepPreview');
+            const bulkUserLoadingOverlay = document.getElementById('bulkUserLoadingOverlay');
+            const bulkUserLoadingText = document.getElementById('bulkUserLoadingText');
+            const bulkUserUploadErrorAlert = document.getElementById('bulkUserUploadErrorAlert');
+            const bulkUserUploadErrorText = document.getElementById('bulkUserUploadErrorText');
+
+            let parsedUserBulkData = null;
+            let parsedUserBulkItems = [];
+
+            function showUserBulkLoading(text) {
+                bulkUserLoadingText.textContent = text || 'Processing...';
+                bulkUserLoadingOverlay.classList.remove('d-none');
+            }
+
+            function hideUserBulkLoading() {
+                bulkUserLoadingOverlay.classList.add('d-none');
+            }
+
+            function showUserBulkError(msg) {
+                bulkUserUploadErrorText.textContent = msg;
+                bulkUserUploadErrorAlert.classList.remove('d-none');
+            }
+
+            function hideUserBulkError() {
+                bulkUserUploadErrorAlert.classList.add('d-none');
+            }
+
+            if (btnPreviewUserBulk) {
+                btnPreviewUserBulk.addEventListener('click', function () {
+                    hideUserBulkError();
+                    const file = bulkUserFileInput.files[0];
+                    if (!file) {
+                        showUserBulkError("Please choose an Excel file (.xlsx or .xls) first.");
+                        return;
+                    }
+
+                    const formData = new FormData();
+                    formData.append("file", file);
+
+                    showUserBulkLoading("Checking headers, resolving roles/branches, and comparing with database...");
+
+                    fetch('/users/bulk-preview', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        hideUserBulkLoading();
+                        if (!data.success) {
+                            showUserBulkError(data.message || "Failed to validate file.");
+                            return;
+                        }
+
+                        parsedUserBulkData = data;
+                        parsedUserBulkItems = data.items || [];
+                        renderUserBulkPreview(data);
+                    })
+                    .catch(err => {
+                        hideUserBulkLoading();
+                        showUserBulkError("Failed to upload and validate file: " + err.message);
+                    });
+                });
+            }
+
+            function updateUserActionBtnText() {
+                if (!parsedUserBulkData) return;
+                const isOverwrite = document.getElementById('optUserOverwriteExisting').checked;
+                const newCount = parsedUserBulkData.newCount || 0;
+                const existingCount = parsedUserBulkData.existingCount || 0;
+                const btnActionLabel = document.getElementById('lblBtnUserActionText');
+                const summaryEl = document.getElementById('bulkUserApprovalSummaryText');
+
+                if (isOverwrite) {
+                    const totalToProcess = newCount + existingCount;
+                    if (totalToProcess > 0) {
+                        btnActionLabel.textContent = `Approve & Import ${newCount} New + Update ${existingCount} Existing`;
+                        btnConfirmUserBulk.disabled = false;
+                        summaryEl.innerHTML = `Will create <strong>${newCount} new users</strong> and update <strong>${existingCount} existing users</strong> with the data in this file.`;
+                    } else {
+                        btnActionLabel.textContent = `No Users to Process`;
+                        btnConfirmUserBulk.disabled = true;
+                    }
+                } else {
+                    if (newCount > 0) {
+                        btnActionLabel.textContent = `Approve & Import ${newCount} New Users`;
+                        btnConfirmUserBulk.disabled = false;
+                        summaryEl.innerHTML = `Will create <strong>${newCount} new users</strong>. Existing <strong>${existingCount} users</strong> will be safely skipped.`;
+                    } else {
+                        btnActionLabel.textContent = `No New Users to Import`;
+                        btnConfirmUserBulk.disabled = true;
+                        summaryEl.innerHTML = `<strong>No new users found.</strong> All ${parsedUserBulkData.totalRows} user(s) already exist in the database. Choose 'Compare & Replace' option above if you want to update them.`;
+                    }
+                }
+            }
+
+            document.querySelectorAll('input[name="userOverwriteOption"]').forEach(r => {
+                r.addEventListener('change', updateUserActionBtnText);
+            });
+
+            function renderUserBulkPreview(data) {
+                document.getElementById('previewUserNewCount').textContent = data.newCount;
+                document.getElementById('previewUserExistingCount').textContent = data.existingCount;
+                document.getElementById('previewUserChangedCount').textContent = data.existingChangedCount || 0;
+                document.getElementById('previewUserIdenticalCount').textContent = data.existingIdenticalCount || 0;
+                document.getElementById('previewUserInvalidCount').textContent = data.invalidCount;
+                document.getElementById('previewUserTotalRows').textContent = data.totalRows;
+
+                document.getElementById('filterUserAllCount').textContent = data.totalRows;
+                document.getElementById('filterUserNewCount').textContent = data.newCount;
+                document.getElementById('filterUserChangedCount').textContent = data.existingChangedCount || 0;
+                document.getElementById('filterUserIdenticalCount').textContent = data.existingIdenticalCount || 0;
+                document.getElementById('filterUserInvalidCount').textContent = data.invalidCount;
+
+                updateUserActionBtnText();
+
+                const tbody = document.getElementById('previewUserTableBody');
+                tbody.innerHTML = '';
+
+                parsedUserBulkItems.forEach((item, index) => {
+                    const tr = document.createElement('tr');
+                    
+                    let filterCategory = item.status;
+                    if (item.status === 'EXISTS_IN_DB') {
+                        filterCategory = item.hasChanges ? 'CHANGED' : 'IDENTICAL';
+                    }
+                    tr.setAttribute('data-category', filterCategory);
+
+                    let statusBadge = '';
+                    if (item.status === 'NEW') {
+                        statusBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check-circle me-1"></i>New</span>';
+                    } else if (item.status === 'EXISTS_IN_DB') {
+                        if (item.hasChanges) {
+                            statusBadge = '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1"><i class="bi bi-pencil me-1"></i>Exists (Modified)</span>';
+                        } else {
+                            statusBadge = '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1"><i class="bi bi-check2-all me-1"></i>Exists (Identical)</span>';
+                        }
+                    } else if (item.status === 'DUPLICATE_IN_FILE') {
+                        statusBadge = '<span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1"><i class="bi bi-files me-1"></i>File Dup</span>';
+                    } else {
+                        statusBadge = '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1"><i class="bi bi-x-circle me-1"></i>Invalid</span>';
+                    }
+
+                    let nameHtml = `<div class="fw-bold text-dark">${escapeHtml(item.fullName || '—')}</div>`;
+                    if (item.status === 'EXISTS_IN_DB' && item.existingFullName && item.fullName && (item.fullName.trim().toLowerCase() !== item.existingFullName.trim().toLowerCase())) {
+                        nameHtml = `<div>
+                            <div class="fw-bold text-primary">${escapeHtml(item.fullName)}</div>
+                            <div class="fs-8 text-muted"><span class="badge bg-light text-secondary border me-1">DB:</span><span class="text-decoration-line-through">${escapeHtml(item.existingFullName)}</span></div>
+                        </div>`;
+                    }
+
+                    tr.innerHTML = `
+                        <td class="text-center text-muted fw-semibold">${item.rowIndex || (index + 1)}</td>
+                        <td>${statusBadge}</td>
+                        <td><span class="badge bg-light text-dark border font-monospace fw-bold">${escapeHtml(item.employeeId || '—')}</span></td>
+                        <td>${nameHtml}</td>
+                        <td><span class="badge bg-light text-dark border">${escapeHtml(item.roleName || '—')}</span></td>
+                        <td><span class="badge bg-light text-dark border">${escapeHtml(item.branchCode || 'N/A')}</span></td>
+                        <td class="small ${item.status === 'NEW' ? 'text-success' : (item.status === 'INVALID' ? 'text-danger fw-semibold' : 'text-warning-emphasis')}">${escapeHtml(item.message || '')}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                bulkUserStepUpload.classList.add('d-none');
+                footerUserStepUpload.classList.remove('d-flex');
+                footerUserStepUpload.classList.add('d-none');
+
+                bulkUserStepPreview.classList.remove('d-none');
+                footerUserStepPreview.classList.remove('d-none');
+                footerUserStepPreview.classList.add('d-flex');
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            // Filter Tabs on Preview Modal
+            document.querySelectorAll('.btn-filter-user-preview').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.btn-filter-user-preview').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+
+                    const filter = this.getAttribute('data-filter');
+                    const rows = document.querySelectorAll('#previewUserTableBody tr');
+
+                    rows.forEach(r => {
+                        const cat = r.getAttribute('data-category');
+                        if (filter === 'ALL') {
+                            r.classList.remove('d-none');
+                        } else if (filter === 'NEW' && cat === 'NEW') {
+                            r.classList.remove('d-none');
+                        } else if (filter === 'CHANGED' && cat === 'CHANGED') {
+                            r.classList.remove('d-none');
+                        } else if (filter === 'IDENTICAL' && cat === 'IDENTICAL') {
+                            r.classList.remove('d-none');
+                        } else if (filter === 'INVALID' && cat === 'INVALID') {
+                            r.classList.remove('d-none');
+                        } else {
+                            r.classList.add('d-none');
+                        }
+                    });
+                });
+            });
+
+            // Back to Upload
+            if (btnUserBackToUpload) {
+                btnUserBackToUpload.addEventListener('click', function () {
+                    bulkUserStepPreview.classList.add('d-none');
+                    footerUserStepPreview.classList.remove('d-flex');
+                    footerUserStepPreview.classList.add('d-none');
+
+                    bulkUserStepUpload.classList.remove('d-none');
+                    footerUserStepUpload.classList.remove('d-none');
+                    footerUserStepUpload.classList.add('d-flex');
+
+                    bulkUserFileInput.value = '';
+                    hideUserBulkError();
+                });
+            }
+
+            // Confirm & Save Bulk Import
+            if (btnConfirmUserBulk) {
+                btnConfirmUserBulk.addEventListener('click', function () {
+                    const isOverwrite = document.getElementById('optUserOverwriteExisting').checked;
+                    let targetItems = [];
+
+                    if (isOverwrite) {
+                        targetItems = parsedUserBulkItems.filter(i => i.status === 'NEW' || i.status === 'EXISTS_IN_DB');
+                    } else {
+                        targetItems = parsedUserBulkItems.filter(i => i.status === 'NEW');
+                    }
+
+                    if (targetItems.length === 0) {
+                        alert("No valid users to import or update.");
+                        return;
+                    }
+
+                    showUserBulkLoading(`Processing ${targetItems.length} users into database...`);
+
+                    fetch(`/users/bulk-confirm?overwriteExisting=${isOverwrite}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(targetItems)
+                    })
+                    .then(response => response.json())
+                    .then(res => {
+                        hideUserBulkLoading();
+                        if (res.success) {
+                            window.location.href = '/users';
+                        } else {
+                            alert("Import failed: " + (res.message || "Unknown error"));
+                        }
+                    })
+                    .catch(err => {
+                        hideUserBulkLoading();
+                        alert("Import failed: " + err.message);
+                    });
+                });
+            }
+
+            // Reset Bulk Import modal on close
+            const bulkUserModalEl = document.getElementById('bulkImportUserModal');
+            if (bulkUserModalEl) {
+                bulkUserModalEl.addEventListener('hidden.bs.modal', function () {
+                    if (btnUserBackToUpload) btnUserBackToUpload.click();
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <!-- Standardized Table Top Controls (Page size dropdown + Counter only) -->
+    <div th:fragment="topControls(startItem, endItem, totalElements, entityLabel, pageSize)"
+        class="card-header bg-white border-bottom p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+
+        <!-- Left: Show entries per page -->
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-muted fw-semibold fs-5">Show</span>
+            <select class="form-select form-select-md rounded-pill shadow-sm fs-5" style="width: 105px;"
+                onchange="changePageSize(this.value)">
+                <option value="15" th:selected="${pageSize == '15' or pageSize == 15}">15</option>
+                <option value="30" th:selected="${pageSize == '30' or pageSize == 30}">30</option>
+                <option value="50" th:selected="${pageSize == '50' or pageSize == 50}">50</option>
+                <option value="100" th:selected="${pageSize == '100' or pageSize == 100}">100</option>
+                <option value="all" th:selected="${pageSize == 'all'}">All</option>
+            </select>
+            <span class="text-muted fw-semibold fs-5">entries</span>
+        </div>
+
+        <!-- Right: Counter only -->
+        <div class="d-flex align-items-center">
+            <span class="text-muted fs-5">
+                Showing <span class="fw-bold text-dark"
+                    th:text="${startItem != null ? startItem : (totalElements > 0 ? 1 : 0)}">1</span>
+                to <span class="fw-bold text-dark" th:text="${endItem != null ? endItem : totalElements}">15</span>
+                of <span class="fw-bold text-dark" th:text="${totalElements != null ? totalElements : 0}">0</span>
+                <span th:text="${entityLabel != null ? entityLabel : 'records'}">records</span>
+            </span>
+        </div>
+    </div>
+
+    <!-- Standardized Table Bottom Pagination Controls -->
+    <div th:fragment="bottomPagination(startItem, endItem, totalElements, entityLabel, currentPage, totalPages, pageSize, pageUrlPrefix)"
+        class="card-footer bg-white border-top p-3 d-flex flex-wrap align-items-center justify-content-between gap-3"
+        th:if="${totalPages != null and totalPages > 1}">
+
+        <!-- Left: Info counter -->
+        <span class="text-muted fs-5">
+            Showing <span class="fw-bold text-dark"
+                th:text="${startItem != null ? startItem : (totalElements > 0 ? 1 : 0)}">1</span>
+            to <span class="fw-bold text-dark" th:text="${endItem != null ? endItem : totalElements}">15</span>
+            of <span class="fw-bold text-dark" th:text="${totalElements != null ? totalElements : 0}">0</span>
+            <span th:text="${entityLabel != null ? entityLabel : 'records'}">records</span>
+        </span>
+
+        <!-- Right: Pagination Buttons -->
+        <nav th:attr="aria-label=${entityLabel != null ? entityLabel + ' pagination' : 'Table pagination'}">
+            <ul class="pagination pagination-md m-0 gap-1 align-items-center">
+                <!-- Previous Button -->
+                <li class="page-item" th:classappend="${currentPage <= 0 ? 'disabled' : ''}">
+                    <a class="page-link btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold fs-6"
+                        th:href="@{${pageUrlPrefix != null ? pageUrlPrefix : '?'}(page=${currentPage - 1}, size=${pageSize})}">
+                        <i class="bi bi-chevron-left me-1"></i>Prev
+                    </a>
+                </li>
+
+                <!-- First Page: 1 (if start of block is > 0) -->
+                <li class="page-item" th:if="${(currentPage / 4) * 4 > 0}">
+                    <a class="page-link rounded-circle d-flex align-items-center justify-content-center fw-semibold fs-6"
+                        style="width: 36px; height: 36px; min-width: 36px;"
+                        th:href="@{${pageUrlPrefix != null ? pageUrlPrefix : '?'}(page=0, size=${pageSize})}">1</a>
+                </li>
+
+                <!-- Left Ellipsis -->
+                <li class="page-item disabled" th:if="${(currentPage / 4) * 4 > 1}">
+                    <span class="page-link rounded-circle d-flex align-items-center justify-content-center text-muted border-0 bg-transparent"
+                        style="width: 36px; height: 36px;">…</span>
+                </li>
+
+                <!-- 5 Page Numbers in Current Block -->
+                <th:block th:each="i : ${#numbers.sequence((currentPage / 4) * 4, T(java.lang.Math).min(totalPages - 1, ((currentPage / 4) * 4) + 4))}">
+                    <li class="page-item" th:classappend="${currentPage == i ? 'active' : ''}">
+                        <a class="page-link rounded-circle d-flex align-items-center justify-content-center fw-semibold fs-6"
+                            style="width: 36px; height: 36px; min-width: 36px;"
+                            th:styleappend="${currentPage == i ? 'background-color: #006A4E; border-color: #006A4E; color: #ffffff;' : 'color: #333;'}"
+                            th:href="@{${pageUrlPrefix != null ? pageUrlPrefix : '?'}(page=${i}, size=${pageSize})}"
+                            th:text="${i + 1}">1</a>
+                    </li>
+                </th:block>
+
+                <!-- Right Ellipsis (if end of block < last page - 1) -->
+                <li class="page-item disabled" th:if="${((currentPage / 4) * 4) + 4 < totalPages - 2}">
+                    <span class="page-link rounded-circle d-flex align-items-center justify-content-center text-muted border-0 bg-transparent"
+                        style="width: 36px; height: 36px;">…</span>
+                </li>
+
+                <!-- Last Page: totalPages (if end of block < last page) -->
+                <li class="page-item" th:if="${((currentPage / 4) * 4) + 4 < totalPages - 1}">
+                    <a class="page-link rounded-circle d-flex align-items-center justify-content-center fw-semibold fs-6"
+                        style="width: 36px; height: 36px; min-width: 36px;"
+                        th:href="@{${pageUrlPrefix != null ? pageUrlPrefix : '?'}(page=${totalPages - 1}, size=${pageSize})}"
+                        th:text="${totalPages}">2</a>
+                </li>
+
+                <!-- Next Button -->
+                <li class="page-item" th:classappend="${currentPage >= totalPages - 1 ? 'disabled' : ''}">
+                    <a class="page-link btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold fs-6"
+                        th:href="@{${pageUrlPrefix != null ? pageUrlPrefix : '?'}(page=${currentPage + 1}, size=${pageSize})}">
+                        Next<i class="bi bi-chevron-right ms-1"></i>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+
+    <!-- Empty state fragment -->
+    <div th:fragment="emptyState(icon, title, message)" class="text-center py-5">
+        <div class="avatar avatar-xl rounded-circle bg-light text-muted mb-3 mx-auto shadow-sm">
+            <i class="bi fs-1" th:classappend="${icon}"></i>
+        </div>
+        <h4 class="fw-bold text-dark mb-1" th:text="${title}">No Records Found</h4>
+        <p class="text-muted small mb-0" th:text="${message}">There is currently no data to display in this list.</p>
+    </div>
+</body>
+
+</html>

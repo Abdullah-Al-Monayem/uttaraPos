@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title th:text="${app.applicationNo + ' - Application Details'}">Application Details - POS Management System</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --brand-primary: #006A4E;
+            --brand-primary-light: #ECFDF5;
+            --brand-primary-hover: #00563F;
+            --text-dark: #0F172A;
+            --text-muted: #64748B;
+            --surface-bg: #F8FAFC;
+            --card-bg: #FFFFFF;
+            --border-subtle: #E2E8F0;
+        }
+
+        body {
+            background-color: var(--surface-bg);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: var(--text-dark);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Hero Header Card */
+        .premium-hero-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 4px 12px rgba(0, 0, 0, 0.02);
+            padding: 22px 26px;
+            margin-bottom: 22px;
+        }
+
+        /* Metadata subtitle row (Branch / Created By / Authorized By / Approved By / Agreement Date).
+           Some of these fields are conditional (only shown once an application reaches that stage).
+           Separators are a thin left border + padding on every item after the first, rather than a
+           manual bullet character or span: a hidden conditional field can never leave a dangling
+           separator behind, and - unlike a "â€¢" with wide margins on both sides - a border reads as a
+           clean, intentional boundary even when it lands at the very start of a wrapped line, instead
+           of looking like an orphaned floating character. It's also cheaper on horizontal space, which
+           matters a lot here: with the sidebar nav present, a real 1366px-wide 18-19" monitor (common
+           at ~125% Windows scaling, i.e. ~1090px effective width) only leaves roughly 800px for this
+           row - not enough for 5 rich fields at normal size, so icons are hidden and the font shrinks
+           a step below ~1400px to fit realistic data on one line as far as possible. */
+        .metadata-row {
+            row-gap: 6px;
+            column-gap: 14px;
+            align-items: center;
+        }
+
+        .metadata-row>span {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+        }
+
+        .metadata-row>span>i {
+            flex-shrink: 0;
+        }
+
+        .metadata-row>span>strong {
+            overflow-wrap: anywhere;
+        }
+
+        .metadata-row>span:not(:first-child) {
+            padding-left: 14px;
+            border-left: 1px solid var(--border-subtle);
+        }
+
+        /* Common laptop / small-desktop / older 18-19" monitor range: the sidebar leaves too little
+           width for 5 icon-led fields at full size, so icons are dropped and text shrinks a step -
+           saves roughly 100-140px, enough to keep typical (non-extreme-length) data on one line. */
+        @media (max-width: 1400px) {
+            .metadata-row {
+                font-size: 0.78rem;
+                column-gap: 10px;
+            }
+
+            .metadata-row>span>i {
+                display: none;
+            }
+
+            .metadata-row>span:not(:first-child) {
+                padding-left: 10px;
+            }
+        }
+
+        /* Phones and odd/narrow displays: even with the savings above, an inline row of 5 items
+           gets cramped and wraps unpredictably below ~576px, so switch to one item per line instead -
+           far more legible than a row that wraps mid-item. Side borders are dropped since a vertical
+           list doesn't need them. */
+        @media (max-width: 576px) {
+            .metadata-row {
+                flex-direction: column;
+                align-items: flex-start;
+                row-gap: 10px;
+            }
+
+            .metadata-row>span:not(:first-child) {
+                padding-left: 0;
+                border-left: none;
+            }
+        }
+
+        .hero-app-title {
+            color: var(--text-dark);
+            font-weight: 800;
+            font-size: 1.65rem;
+            letter-spacing: -0.6px;
+        }
+
+        /* Detail Cards */
+        .premium-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 4px 14px rgba(0, 0, 0, 0.02);
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .premium-card-header {
+            padding: 16px 24px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #F1F5F9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .premium-card-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-icon-badge {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background-color: var(--brand-primary-light);
+            color: var(--brand-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.05rem;
+            border: 1px solid #D1FAE5;
+        }
+
+        .premium-card-body {
+            padding: 24px;
+        }
+
+        /* Data Fields / Properties */
+        .field-group {
+            padding: 12px 16px;
+            border-radius: 8px;
+            background-color: #F8FAFC;
+            border: 1px solid #F1F5F9;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .field-group:hover {
+            background-color: #F1F5F9;
+            border-color: #E2E8F0;
+        }
+
+        .field-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .field-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            word-break: break-word;
+        }
+
+        /* Highlighted Settlement Card */
+        .settlement-highlight-card {
+            background: linear-gradient(135deg, #F0FDF4 0%, #ECFDF5 100%);
+            border: 1px solid #A7F3D0;
+            border-radius: 8px;
+            padding: 14px 18px;
+        }
+
+        /* MDR Metrics */
+        .mdr-metric-box {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 12px 10px;
+            text-align: center;
+            transition: all 0.15s ease;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .mdr-metric-box:hover {
+            border-color: #A7F3D0;
+            background: #F0FDF4;
+        }
+
+        .mdr-metric-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 4px;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            line-height: 1.2;
+            width: 100%;
+        }
+
+        .mdr-metric-value {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--brand-primary);
+            line-height: 1.2;
+        }
+
+        /* Limit Metric Card */
+        .limit-metric-box {
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 14px 18px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .limit-metric-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .limit-metric-value {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text-dark);
+        }
+
+        /* Buttons */
+        .btn-brand-primary {
+            background-color: var(--brand-primary);
+            color: #FFFFFF;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 8px 20px;
+            border: 1px solid var(--brand-primary);
+            box-shadow: 0 1px 2px rgba(0, 106, 78, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .btn-brand-primary:hover {
+            background-color: var(--brand-primary-hover);
+            color: #FFFFFF;
+        }
+
+        .btn-brand-outline {
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #334155;
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 8px 18px;
+            transition: all 0.15s ease;
+        }
+
+        .btn-brand-outline:hover {
+            background: #F8FAFC;
+            border-color: #94A3B8;
+            color: #0F172A;
+        }
+
+        /* Copy Button Chip */
+        .btn-copy-chip {
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            color: #475569;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+            transition: all 0.15s ease;
+        }
+
+        .btn-copy-chip:hover {
+            background: #F8FAFC;
+            border-color: var(--brand-primary);
+            color: var(--brand-primary);
+        }
+
+        .btn-copy-chip i {
+            font-size: 0.85em;
+        }
+
+        /* Terminals Table */
+        .custom-detail-table {
+            margin: 0;
+        }
+
+        .custom-detail-table thead th {
+            background: #F8FAFC;
+            color: #475569;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            white-space: nowrap;
+        }
+
+        .custom-detail-table tbody td {
+            padding: 12px 12px;
+            vertical-align: middle;
+            border-bottom: 1px solid #F1F5F9;
+            font-size: 0.85rem;
+        }
+
+        .custom-detail-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .custom-detail-table tbody tr:hover td {
+            background-color: #F8FAFC;
+        }
+
+        /* Searchable MCC in Modal */
+        .mcc-search-wrap {
+            position: relative;
+        }
+
+        .mcc-search-list {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            max-height: 220px;
+            overflow-y: auto;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+            z-index: 1060;
+        }
+
+        .mcc-search-item {
+            padding: 8px 14px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.15s ease;
+        }
+
+        .mcc-search-item:hover,
+        .mcc-search-item.kb-highlight {
+            background-color: #006A4E !important;
+            color: #FFFFFF !important;
+        }
+
+        .mcc-search-item.active {
+            background-color: #e8f5e9;
+            color: #006A4E;
+            font-weight: 600;
+        }
+
+        .mcc-search-item.active:hover,
+        .mcc-search-item.active.kb-highlight {
+            background-color: #006A4E !important;
+            color: #FFFFFF !important;
+        }
+
+        .mcc-search-empty {
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            color: #64748B;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <!-- Sidebar -->
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <!-- Header -->
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <div class="page-body">
+                <div class="container-fluid px-4 py-2">
+
+                    <!-- Top Breadcrumb / Back Link -->
+                    <div class="mb-3 d-flex justify-content-between align-items-center">
+                        <a th:href="@{/applications}" class="text-decoration-none text-muted small fw-semibold d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-arrow-left"></i> Back to Applications
+                        </a>
+                        
+                        <!-- 2-Stage Approval Controls: Branch Checker & CD Admin -->
+                        <div class="d-flex align-items-center gap-2">
+                            <!-- Stage 1: Branch Checker / Manager Authorization for SUBMITTED applications or pending additional terminals -->
+                            <th:block sec:authorize="hasAnyAuthority('APP_CHECK') and !hasAnyAuthority('APP_APPROVE')">
+                                <button th:if="${app.status.name() == 'SUBMITTED' or (app.hasTerminalsPendingBranchAuth and app.status.name() != 'REJECTED' and app.status.name() != 'DRAFT')}" type="button" class="btn btn-brand-primary rounded-pill px-4 shadow-sm d-flex align-items-center gap-2 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#authorizeBranchModal">
+                                    <i class="bi bi-patch-check-fill fs-5"></i>
+                                    <span th:text="${app.status.name() == 'SUBMITTED' ? 'Authorize Application' : 'Authorize New Terminal'}">Authorize Application</span>
+                                </button>
+                                <button th:if="${app.status.name() == 'SUBMITTED'}" type="button" class="btn btn-outline-danger rounded-pill px-4 shadow-sm d-flex align-items-center gap-2 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#rejectModal">
+                                    <i class="bi bi-x-circle fs-5"></i> Reject
+                                </button>
+                            </th:block>
+
+                            <!-- Stage 2: Card Division (CD Admin) Final Approval for AUTHORIZED_BY_BRANCH applications or pending additional terminals -->
+                            <th:block sec:authorize="hasAnyAuthority('APP_APPROVE', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                <button th:if="${app.status.name() == 'AUTHORIZED_BY_BRANCH' or (app.hasTerminalsPendingCdApproval and app.status.name() != 'REJECTED' and app.status.name() != 'DRAFT')}" type="button" class="btn btn-success rounded-pill px-4 shadow-sm d-flex align-items-center gap-2 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#approveModal">
+                                    <i class="bi bi-check2-circle fs-5"></i>
+                                    <span th:text="${app.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'Approve Application' : 'Approve New Terminal'}">Approve Application</span>
+                                </button>
+                                <button th:if="${app.status.name() == 'AUTHORIZED_BY_BRANCH'}" type="button" class="btn btn-outline-danger rounded-pill px-4 shadow-sm d-flex align-items-center gap-2 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#rejectModal">
+                                    <i class="bi bi-x-circle fs-5"></i> Reject
+                                </button>
+                            </th:block>
+                        </div>
+                    </div>
+
+                    <!-- Alerts -->
+                    <div th:if="${app.hasRejectedTerminals}" class="alert alert-warning alert-dismissible fade show rounded-4 shadow-sm border border-warning-subtle mb-3 p-3" role="alert" style="background-color: #fffbeb;">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-warning-lt flex-shrink-0 mt-0.5" style="width: 36px; height: 36px;">
+                                <i class="bi bi-info-circle-fill text-warning fs-4"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h6 class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">Action Required: Terminal Needs Correction</h6>
+                                <p class="mb-0 text-secondary" style="font-size: 0.88rem; line-height: 1.4;">
+                                    A terminal request was returned with remarks. Please review the feedback below, update the details using <strong class="text-dark">"Edit & Resubmit"</strong>, and send it for approval.
+                                </p>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    </div>
+
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm border-0 mb-3" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm border-0 mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Rejection Alert Banner (if rejected) -->
+                    <div th:if="${app.status.name() == 'REJECTED'}" class="alert alert-danger rounded-3 shadow-sm p-4 mb-4 border-danger">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="p-2 bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; min-width: 44px;">
+                                <i class="bi bi-x-circle-fill fs-3"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h4 class="fw-bold text-danger mb-1">Application Returned / Rejected</h4>
+                                <p class="mb-2 text-dark fs-5" th:text="${app.rejectionReason != null and !app.rejectionReason.isBlank() ? app.rejectionReason : (app.remarks != null ? app.remarks : 'Reason not specified.')}">Reason not specified.</p>
+                                <div class="d-flex align-items-center gap-2 mt-2">
+                                    <a th:href="@{/applications/{id}/edit(id=${app.id})}"
+                                        sec:authorize="hasAnyAuthority('APP_EDIT') and !hasAnyAuthority('APP_CHECK')"
+                                        class="btn btn-sm btn-danger px-3 shadow-sm">
+                                        <i class="bi bi-pencil-square me-1"></i> Edit & Resubmit Application
+                                    </a>
+                                    <button sec:authorize="hasAnyAuthority('APP_DELETE') and !hasAnyAuthority('APP_CHECK')"
+                                        type="button" class="btn btn-sm btn-outline-danger px-3 shadow-sm"
+                                         data-bs-toggle="modal" data-bs-target="#deleteDraftModal">
+                                        <i class="bi bi-trash me-1"></i> Delete Application
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Individual Terminal Rejected Warning Banner -->
+                    <div th:if="${app.hasRejectedTerminals and app.status.name() != 'REJECTED'}" class="alert alert-danger border-0 shadow-sm rounded-4 p-3 mb-4" style="background-color: #fef2f2; border-left: 5px solid #dc3545 !important;">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="p-2 bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; min-width: 44px;">
+                                <i class="bi bi-exclamation-octagon-fill fs-3"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="fw-bold text-danger mb-1" th:text="${app.rejectedTerminalBadgeText}">1 Terminal Rejected</h5>
+                                <p class="mb-0 text-dark small">One or more terminals in this application were rejected. The branch maker can review the rejection reason, fix and resubmit the terminal, or delete it from the <strong>POS Terminals & Outlets</strong> table below.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hero Header Card -->
+                    <div class="premium-hero-card">
+                        <!-- Top Row: Title & Badge on Left and Actions on Right -->
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <span class="hero-app-title" th:text="${app.applicationNo}">BQR-20260826-4289</span>
+                                <button type="button" class="btn-copy-chip" onclick="copyAppNo(this)" title="Copy Application No">
+                                    <i class="bi bi-clipboard"></i> <span>Copy</span>
+                                </button>
+                                <div th:replace="~{fragments/status :: badge(${app.status})}"></div>
+                                <span th:if="${app.additionalTerminalRequest}" class="badge bg-azure-lt text-azure border border-azure-subtle rounded-pill px-2.5 py-1 fw-bold d-inline-flex align-items-center" style="font-size: 0.82rem;" th:title="${app.newTerminalBadgeText + ' waiting for authorization'}">
+                                    <i class="bi bi-plus-circle-fill me-1"></i><span th:text="${app.newTerminalBadgeText}">+1 New Terminal</span>
+                                </span>
+                                <span th:if="${app.hasPartialQrReady}" class="badge bg-success-lt text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold d-inline-flex align-items-center" style="font-size: 0.82rem;" th:title="${app.qrReadyBadgeText + ' available for download'}">
+                                    <i class="bi bi-qr-code me-1"></i><span th:text="${app.qrReadyBadgeText}">QR Ready: 1/2</span>
+                                </span>
+                                <span th:if="${app.hasRejectedTerminals and app.status.name() != 'REJECTED'}" class="badge bg-danger-lt text-danger border border-danger-subtle rounded-pill px-2.5 py-1 fw-bold d-inline-flex align-items-center" style="font-size: 0.82rem;" th:title="${app.rejectedTerminalBadgeText + ' waiting for fix'}">
+                                    <i class="bi bi-x-circle-fill me-1"></i><span th:text="${app.rejectedTerminalBadgeText}">1 Terminal Rejected</span>
+                                </span>
+                            </div>
+
+                            <!-- Header Action Buttons (Top Right Row) -->
+                            <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+                                <!-- View Attached PDF -->
+                                <a th:href="@{/applications/{id}/document(id=${app.id})}" target="_blank"
+                                    class="btn btn-sm btn-brand-outline d-flex align-items-center gap-2 shadow-sm px-3 py-1">
+                                    <i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i> View Attached PDF
+                                </a>
+
+                                <!-- Maker Edit Details (if rejected, draft, or submitted) -->
+                                <a th:if="${app.status.name() == 'REJECTED' or app.status.name() == 'SUBMITTED' or app.status.name() == 'DRAFT'}"
+                                    sec:authorize="hasAnyAuthority('APP_EDIT') and !hasAnyAuthority('APP_CHECK')"
+                                    th:href="@{/applications/{id}/edit(id=${app.id})}"
+                                    class="btn btn-sm btn-brand-outline d-flex align-items-center gap-2 shadow-sm px-3 py-1">
+                                    <i class="bi bi-pencil me-1 text-primary"></i> Edit Details
+                                </a>
+
+                                <!-- Submit Draft Action (Maker) -->
+                                <form th:if="${app.status.name() == 'DRAFT'}"
+                                    sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT') and !hasAnyAuthority('APP_CHECK')"
+                                    th:action="@{/applications/{id}/submit-draft(id=${app.id})}"
+                                    method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-brand-primary shadow-sm px-3 py-1">
+                                        <i class="bi bi-send-check me-1"></i> Submit Application
+                                    </button>
+                                </form>
+
+                                <!-- Delete Draft / Rejected (Maker/Admin) -->
+                                <button th:if="${app.status.name() == 'DRAFT' or app.status.name() == 'REJECTED'}"
+                                    sec:authorize="hasAnyAuthority('APP_DELETE') and !hasAnyAuthority('APP_CHECK')"
+                                    type="button" class="btn btn-outline-danger btn-sm px-3 py-1 shadow-sm"
+                                    data-bs-toggle="modal" data-bs-target="#deleteDraftModal">
+                                    <i class="bi bi-trash me-1"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Row: Metadata Subtitle -->
+                        <div class="text-muted small d-flex flex-wrap pt-2 border-top border-light-subtle metadata-row">
+                            <span><i class="bi bi-building me-1 text-secondary"></i> Branch: <strong class="text-dark" th:text="${app.branchName + ' (' + app.branchCode + ')'}">Local Office</strong></span>
+                            <span><i class="bi bi-person me-1 text-secondary"></i> Created By: <strong class="text-dark" th:text="${app.createdByFullName}">Maker</strong></span>
+                            <span th:if="${app.authorizedByFullName != null and !app.authorizedByFullName.isEmpty()}"><i class="bi bi-patch-check me-1 text-secondary"></i> Authorized By: <strong class="text-dark" th:text="${app.authorizedByFullName}">Checker</strong></span>
+                            <span th:if="${app.approvedByFullName != null and !app.approvedByFullName.isEmpty()}"><i class="bi bi-award me-1 text-secondary"></i> Approved By: <strong class="text-dark" th:text="${app.approvedByFullName}">CD Admin</strong></span>
+                            <span><i class="bi bi-calendar3 me-1 text-secondary"></i> Agreement Date: <strong class="text-dark" th:text="${app.agreementDate != null ? #temporals.format(app.agreementDate, 'dd MMM yyyy') : 'N/A'}">26 Aug 2026</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- 2-Column Info Cards Section -->
+                    <div class="row g-3">
+                        
+                        <!-- Left Column: Merchant & Business Information -->
+                        <div class="col-lg-6">
+                            <div class="premium-card h-100 mb-0">
+                                <div class="premium-card-header">
+                                    <h4 class="premium-card-title">
+                                        <span class="header-icon-badge"><i class="bi bi-shop"></i></span>
+                                        Merchant & Business Information
+                                    </h4>
+                                    <span class="badge bg-light text-muted border" th:text="${app.businessType != null and !app.businessType.isBlank() ? app.businessType : 'Business'}">Proprietorship</span>
+                                </div>
+                                <div class="premium-card-body">
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Merchant Name</div>
+                                                <div class="field-value" th:text="${app.merchantName}">Rahim Store</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Owner Name</div>
+                                                <div class="field-value" th:text="${app.ownerName}">Md. Abdur Rahim</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Business Type</div>
+                                                <div class="field-value text-primary fw-semibold" th:text="${app.businessType != null and !app.businessType.isBlank() ? app.businessType : 'N/A'}">Proprietorship</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Merchant Type</div>
+                                                <div class="field-value" th:text="${app.merchantType != null and !app.merchantType.isBlank() ? app.merchantType : 'N/A'}">Regular Merchant</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Contact No.</div>
+                                                <div class="field-value" th:text="${app.contactNo}">01711234567</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Email Address</div>
+                                                <div class="field-value" th:text="${app.email != null and !app.email.isBlank() ? app.email : 'N/A'}">rahim@gmail.com</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Contact Address</div>
+                                                <div class="field-value" th:text="${app.contactAddress != null and !app.contactAddress.isBlank() ? app.contactAddress : 'N/A'}">House #12, Road #4</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Company Address</div>
+                                                <div class="field-value" th:text="${app.companyAddress}">Shop #45, Block C</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="field-group">
+                                                <div class="field-label">District & Postal Code</div>
+                                                <div class="field-value">
+                                                    <i class="bi bi-geo-alt text-danger me-1"></i>
+                                                    <span th:text="${(app.district != null ? app.district : '') + (app.postalCode != null ? ' - ' + app.postalCode : '')}">Dhaka - 1000</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="field-group p-3 rounded-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
+                                                <div class="field-label d-flex align-items-center gap-1 fw-bold text-dark mb-1">
+                                                    <i class="bi bi-chat-left-text text-primary"></i>
+                                                    <span>Remarks / Notes</span>
+                                                </div>
+                                                <div class="field-value text-dark fw-medium" style="font-size: 0.95rem;" th:text="${app.remarks != null and !app.remarks.isBlank() ? app.remarks : 'No remarks provided'}">No remarks provided</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Settlement & MDR/Limits -->
+                        <div class="col-lg-6 d-flex flex-column gap-3">
+                            
+                            <!-- Settlement & Banking Card -->
+                            <div class="premium-card mb-0">
+                                <div class="premium-card-header">
+                                    <h4 class="premium-card-title">
+                                        <span class="header-icon-badge"><i class="bi bi-bank"></i></span>
+                                        Settlement & Banking Details
+                                    </h4>
+                                    <span class="badge bg-light text-muted border" th:text="${app.paymentMethod != null ? app.paymentMethod : 'Real-Time'}">Account</span>
+                                </div>
+                                <div class="premium-card-body">
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <div class="settlement-highlight-card">
+                                                <div class="field-label text-success fw-bold" style="font-size: 0.8rem; letter-spacing: 0.5px;">Settlement Account</div>
+                                                <div class="field-value d-flex align-items-center justify-content-between text-success">
+                                                    <span id="settlementAccVal" class="fs-3 fw-bold font-monospace" th:text="${app.settlementAccount}">012711111111111</span>
+                                                    <button type="button" class="btn-copy-chip" onclick="copySettlementAcc(this)" title="Copy Settlement Account">
+                                                        <i class="bi bi-clipboard"></i> <span>Copy</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div th:class="${app.paymentMethod != null and #strings.equalsIgnoreCase(app.paymentMethod, 'IBFT')} ? 'col-12' : 'col-sm-6'">
+                                            <div class="field-group">
+                                                <div class="field-label" style="font-size: 0.78rem;">Account Name</div>
+                                                <div class="field-value fs-5 fw-semibold" th:text="${app.accountName}">M/S Rahim Grocery</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6" th:if="${app.paymentMethod == null or !#strings.equalsIgnoreCase(app.paymentMethod, 'IBFT')}">
+                                            <div class="field-group">
+                                                <div class="field-label" style="font-size: 0.78rem;">Settlement Branch</div>
+                                                <div class="field-value fs-5 fw-semibold" th:text="${app.branchName + ' (' + app.branchCode + ')'}">Local Office (0127)</div>
+                                            </div>
+                                        </div>
+                                        <!-- IBFT Additional Banking Info -->
+                                        <div class="col-12" th:if="${(app.paymentMethod != null and #strings.equalsIgnoreCase(app.paymentMethod, 'IBFT')) or ((app.bankName != null and !app.bankName.isBlank()) or (app.routingNo != null and !app.routingNo.isBlank()))}">
+                                            <div class="p-3 rounded-3 bg-light border border-success-subtle">
+                                                <div class="d-flex align-items-center gap-2 mb-3 text-success fw-bold fs-6">
+                                                    <i class="bi bi-bank2 fs-5"></i>
+                                                    <span>IBFT Inter-Bank Settlement Details</span>
+                                                </div>
+                                                <div class="row g-3">
+                                                    <div class="col-sm-6" th:if="${app.bankName != null and !app.bankName.isBlank()}">
+                                                        <div class="field-label" style="font-size: 0.78rem;">Bank Name</div>
+                                                        <div class="field-value fs-5 fw-semibold text-dark" th:text="${app.bankName}">Sonali Bank PLC</div>
+                                                    </div>
+                                                    <div class="col-sm-6" th:if="${app.bankBranch != null and !app.bankBranch.isBlank()}">
+                                                        <div class="field-label" style="font-size: 0.78rem;">Branch</div>
+                                                        <div class="field-value fs-5 fw-semibold text-dark" th:text="${app.bankBranch}">Principal Branch</div>
+                                                    </div>
+                                                    <div class="col-12" th:if="${app.routingNo != null and !app.routingNo.isBlank()}">
+                                                        <div class="field-label" style="font-size: 0.78rem;">Routing No.</div>
+                                                        <div class="field-value fs-5 font-monospace text-primary fw-bold" th:text="${app.routingNo}">200260145</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- MDR Configuration & Transaction Limits Card -->
+                            <div class="premium-card mb-0">
+                                <div class="premium-card-header">
+                                    <h4 class="premium-card-title">
+                                        <span class="header-icon-badge"><i class="bi bi-sliders"></i></span>
+                                        MDR Configuration & Limits
+                                    </h4>
+                                </div>
+                                <div class="premium-card-body">
+                                    <!-- 4 MDR Pills Grid (Equal Sizes & Centered) -->
+                                    <div class="row g-2 mb-3 align-items-stretch">
+                                        <div class="col-6 col-md-3 d-flex flex-column">
+                                            <div class="mdr-metric-box flex-grow-1">
+                                                <div class="mdr-metric-label">On-us (Acc.)</div>
+                                                <div class="mdr-metric-value" th:text="${app.onUsMdrAccount != null ? #numbers.formatDecimal(app.onUsMdrAccount, 1, 'COMMA', 2, 'POINT') + '%' : '0.00%'}">0.00%</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 col-md-3 d-flex flex-column">
+                                            <div class="mdr-metric-box flex-grow-1">
+                                                <div class="mdr-metric-label">On-us (Credit)</div>
+                                                <div class="mdr-metric-value" th:text="${app.onUsMdrCredit != null ? #numbers.formatDecimal(app.onUsMdrCredit, 1, 'COMMA', 2, 'POINT') + '%' : '0.00%'}">0.00%</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 col-md-3 d-flex flex-column">
+                                            <div class="mdr-metric-box flex-grow-1">
+                                                <div class="mdr-metric-label">Other (Acc.)</div>
+                                                <div class="mdr-metric-value" th:text="${app.otherMdrAccount != null ? #numbers.formatDecimal(app.otherMdrAccount, 1, 'COMMA', 2, 'POINT') + '%' : '0.00%'}">0.00%</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 col-md-3 d-flex flex-column">
+                                            <div class="mdr-metric-box flex-grow-1">
+                                                <div class="mdr-metric-label">Other (Credit)</div>
+                                                <div class="mdr-metric-value" th:text="${app.otherMdrCredit != null ? #numbers.formatDecimal(app.otherMdrCredit, 1, 'COMMA', 2, 'POINT') + '%' : '0.00%'}">0.00%</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Transaction Limits -->
+                                    <div class="row g-3 align-items-stretch">
+                                        <div class="col-6 d-flex flex-column">
+                                            <div class="limit-metric-box flex-grow-1">
+                                                <div class="limit-metric-label">Daily Limit</div>
+                                                <div class="limit-metric-value">
+                                                    à§³ <span th:text="${app.dailyLimit != null ? #numbers.formatDecimal(app.dailyLimit, 1, 'COMMA', 2, 'POINT') : '0.00'}">500,000.00</span>
+                                                </div>
+                                                <div class="fw-semibold mt-1" style="font-size: 0.75rem; color: #006A4E;"
+                                                    th:if="${app.dailyLimitInWords != null and !app.dailyLimitInWords.isEmpty()}"
+                                                    th:text="${'â‰ˆ ' + app.dailyLimitInWords}">
+                                                    â‰ˆ Fifty Thousand Taka Only
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-6 d-flex flex-column">
+                                            <div class="limit-metric-box flex-grow-1">
+                                                <div class="limit-metric-label">Monthly Limit</div>
+                                                <div class="limit-metric-value">
+                                                    à§³ <span th:text="${app.monthlyLimit != null ? #numbers.formatDecimal(app.monthlyLimit, 1, 'COMMA', 2, 'POINT') : '0.00'}">10,000,000.00</span>
+                                                </div>
+                                                <div class="fw-semibold mt-1" style="font-size: 0.75rem; color: #006A4E;"
+                                                    th:if="${app.monthlyLimitInWords != null and !app.monthlyLimitInWords.isEmpty()}"
+                                                    th:text="${'â‰ˆ ' + app.monthlyLimitInWords}">
+                                                    â‰ˆ Five Lakh Taka Only
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Shop Payment Terminals Card -->
+                    <div class="premium-card mt-3">
+                        <div class="premium-card-header">
+                            <div class="d-flex align-items-center gap-2">
+                                <h4 class="premium-card-title">
+                                    <span class="header-icon-badge"><i class="bi bi-shop-window"></i></span>
+                                    POS Terminals & Outlets
+                                </h4>
+                                <span class="badge bg-light text-muted border rounded-pill px-2 py-1" style="font-size: 0.75rem;" 
+                                    th:text="${#lists.size(app.terminals) + ' Terminal' + (#lists.size(app.terminals) > 1 ? 's' : '')}">1 Terminal</span>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <button th:if="${app.status.name() != 'DRAFT' and app.status.name() != 'REJECTED'}"
+                                    sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT') and !hasAnyAuthority('APP_CHECK')"
+                                    type="button" class="btn btn-brand-primary btn-sm d-flex align-items-center gap-1 shadow-sm"
+                                    data-bs-toggle="modal" data-bs-target="#addTerminalModal">
+                                    <i class="bi bi-plus-lg"></i> Add Terminal
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table custom-detail-table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 60px;" class="text-center">#</th>
+                                        <th>Terminal / Outlet</th>
+                                        <th>Outlet Location</th>
+                                        <th>Terminal Mobile</th>
+                                        <th>MCC Code</th>
+                                        <th>Approval Status</th>
+                                        <th class="text-end" style="width: 150px;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="term, stat : ${app.terminals}">
+                                        <td class="text-center text-muted fw-bold" th:text="${stat.count}">1</td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="header-icon-badge" style="width: 34px; height: 34px;">
+                                                    <i class="bi bi-display"></i>
+                                                </div>
+                                                <div class="fw-bold text-dark" th:text="${term.terminalName}">Counter-01</div>
+                                            </div>
+                                        </td>
+                                        <td class="text-secondary" th:text="${term.location}">Main Outlet</td>
+                                        <td th:text="${term.terminalMobileNo != null and !term.terminalMobileNo.isBlank() ? term.terminalMobileNo : 'N/A'}">01711234567</td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border px-2 py-1" th:text="${term.mcc}">5411</span>
+                                        </td>
+                                        <td>
+                                            <div th:replace="~{fragments/status :: badge(${term.status})}"></div>
+                                            <div th:if="${term.status.name() == 'REJECTED' and term.rejectionReason != null and !term.rejectionReason.isBlank()}" 
+                                                 class="text-danger small mt-1 d-inline-flex align-items-center gap-1 text-wrap" 
+                                                 style="font-size: 0.76rem; max-width: 190px; line-height: 1.2;">
+                                                <i class="bi bi-exclamation-circle flex-shrink-0"></i>
+                                                <span th:text="${term.rejectionReason}">Reason</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-flex justify-content-end align-items-center gap-1">
+                                                <!-- Maker Actions for Pending/Rejected Terminals: Edit, Delete, Resubmit -->
+                                                 <th:block sec:authorize="hasAnyAuthority('APP_EDIT') and !hasAnyAuthority('APP_CHECK')">
+                                                     <button th:if="${term.status.name() == 'PENDING_APPROVAL'}"
+                                                         type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
+                                                         th:onclick="openEditTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.location}]], [[${term.terminalMobileNo}]], [[${term.mcc}]])"
+                                                         title="Edit Pending Terminal Details">
+                                                         <i class="bi bi-pencil-fill"></i> <span class="d-none d-lg-inline">Edit</span>
+                                                     </button>
+                                                     <button th:if="${term.status.name() == 'PENDING_APPROVAL' and #lists.size(app.terminals) > 1}"
+                                                         type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
+                                                         th:onclick="openDeleteTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])"
+                                                         title="Delete / Cancel Pending Terminal">
+                                                         <i class="bi bi-trash-fill"></i> <span class="d-none d-lg-inline">Delete</span>
+                                                     </button>
+
+                                                     <!-- For REJECTED terminal: Edit & Resubmit OR Delete -->
+                                                     <button th:if="${term.status.name() == 'REJECTED'}"
+                                                         type="button" class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2.5 py-1 text-dark fw-semibold"
+                                                         th:onclick="openEditTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.location}]], [[${term.terminalMobileNo}]], [[${term.mcc}]])"
+                                                         title="Fix and resubmit this terminal for approval">
+                                                         <i class="bi bi-arrow-repeat text-warning"></i> <span>Edit & Resubmit</span>
+                                                     </button>
+                                                     <button th:if="${term.status.name() == 'REJECTED' and #lists.size(app.terminals) > 1}"
+                                                         type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
+                                                         th:onclick="openDeleteTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])"
+                                                         title="Delete / Discard Rejected Terminal">
+                                                         <i class="bi bi-trash-fill"></i> <span class="d-none d-lg-inline">Delete</span>
+                                                     </button>
+                                                 </th:block>
+
+                                                 <!-- Branch Checker Action: Reject Pending Terminal -->
+                                                 <th:block sec:authorize="hasAnyAuthority('APP_CHECK') and !hasAnyAuthority('APP_APPROVE')">
+                                                     <button th:if="${term.status.name() == 'PENDING_APPROVAL' and #lists.size(app.terminals) > 1}"
+                                                         type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
+                                                         th:onclick="openRejectTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])"
+                                                         title="Reject / Return this Terminal">
+                                                         <i class="bi bi-x-circle-fill"></i> <span class="d-none d-lg-inline">Reject</span>
+                                                     </button>
+                                                 </th:block>
+
+                                                 <!-- CD Admin Action: Reject Authorized Terminal -->
+                                                 <th:block sec:authorize="hasAnyAuthority('APP_APPROVE')">
+                                                     <button th:if="${term.status.name() == 'AUTHORIZED_BY_BRANCH' and #lists.size(app.terminals) > 1}"
+                                                         type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
+                                                         th:onclick="openRejectTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])"
+                                                         title="Reject / Return this Terminal">
+                                                         <i class="bi bi-x-circle-fill"></i> <span class="d-none d-lg-inline">Reject</span>
+                                                     </button>
+                                                 </th:block>
+
+                                                 <span th:if="${!term.qrAvailable and term.status.name() != 'SENT_TO_VENDOR' and term.status.name() != 'PENDING_APPROVAL' and term.status.name() != 'AUTHORIZED_BY_BRANCH'}" class="text-muted small">--</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <!-- Authorize By Branch Modal (Branch Checker) -->
+    <div class="modal fade" id="authorizeBranchModal" tabindex="-1" aria-labelledby="authorizeBranchModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/applications/{id}/authorize-branch(id=${app.id})}" method="post">
+                    <div class="modal-header text-white border-0 rounded-top-4" style="background-color: var(--brand-primary);">
+                        <h5 class="modal-title fw-bold fs-4" id="authorizeBranchModalLabel">
+                            <i class="bi bi-patch-check-fill me-2"></i>
+                            <span th:text="${app.status.name() == 'SUBMITTED' ? 'Authorize Application (Branch Checker)' : 'Authorize New Terminal (Branch Checker)'}">Authorize Application (Branch Checker)</span>
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4 text-center">
+                        <div class="mb-3">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 72px; height: 72px; background-color: var(--brand-primary-light);">
+                                <i class="bi bi-check-all" style="font-size: 40px; color: var(--brand-primary);"></i>
+                            </div>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-3" style="font-size: 1.35rem;">Confirm Branch Authorization</h4>
+                        <p class="text-secondary mb-0" style="font-size: 1.125rem; line-height: 1.5;">
+                            Authorize <span th:text="${app.status.name() == 'SUBMITTED' ? 'application' : 'pending additional terminal(s) for'}">application</span> <strong class="text-dark"><span th:text="${app.applicationNo}"></span></strong> for 
+                            <strong class="text-dark"><span th:text="${app.merchantName}"></span></strong>?
+                        </p>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4 justify-content-center gap-2 py-3">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold" style="font-size: 1rem;" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-primary rounded-pill px-4 py-2 fw-semibold shadow-sm" style="font-size: 1rem;">
+                            <i class="bi bi-patch-check me-1"></i> Yes, Authorize
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Approve Modal (Card Division) -->
+    <div class="modal fade" id="approveModal" tabindex="-1" aria-labelledby="approveModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/applications/{id}/approve(id=${app.id})}" method="post">
+                    <div class="modal-header text-white border-0 rounded-top-4" style="background-color: var(--brand-primary);">
+                        <h5 class="modal-title fw-bold fs-4" id="approveModalLabel">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            <span th:text="${app.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'Approve Application (Card Division)' : 'Approve New Terminal (Card Division)'}">Approve Application (Card Division)</span>
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4 text-center">
+                        <div class="mb-3">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 72px; height: 72px; background-color: var(--brand-primary-light);">
+                                <i class="bi bi-shield-check" style="font-size: 38px; color: var(--brand-primary);"></i>
+                            </div>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-3" style="font-size: 1.35rem;">Confirm Final Approval</h4>
+                        <p class="text-secondary mb-0" style="font-size: 1.125rem; line-height: 1.5;">
+                            Approve <span th:text="${app.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'application' : 'pending additional terminal(s) for'}">application</span> <strong class="text-dark"><span th:text="${app.applicationNo}"></span></strong> for 
+                            <strong class="text-dark"><span th:text="${app.merchantName}"></span></strong>?
+                        </p>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4 justify-content-center gap-2 py-3">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold" style="font-size: 1rem;" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-primary rounded-pill px-4 py-2 fw-semibold shadow-sm" style="font-size: 1rem;">
+                            <i class="bi bi-check2-circle me-1"></i> Yes, Approve
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reject Modal -->
+    <div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/applications/{id}/reject(id=${app.id})}" method="post">
+                    <div class="modal-header bg-danger text-white border-0 rounded-top-4">
+                        <h5 class="modal-title fw-bold" id="rejectModalLabel">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i> Reject Application
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="text-dark">Please specify the reason for rejecting application <strong><span th:text="${app.applicationNo}"></span></strong>. The branch maker will see this reason.</p>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Rejection Reason</label>
+                            <textarea name="reason" class="form-control rounded-3" rows="3" placeholder="Specify reason..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4">
+                        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4">Confirm Rejection</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Draft Modal -->
+    <div class="modal fade" id="deleteDraftModal" tabindex="-1" aria-labelledby="deleteDraftModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/applications/{id}/delete(id=${app.id})}" method="post">
+                    <div class="modal-header bg-danger text-white border-0 rounded-top-4">
+                        <h5 class="modal-title fw-bold" id="deleteDraftModalLabel">
+                            <i class="bi bi-trash-fill me-2"></i> Delete Draft Application
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4 text-center">
+                        <div class="mb-3">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-lt" style="width: 68px; height: 68px;">
+                                <i class="bi bi-exclamation-triangle text-danger" style="font-size: 32px;"></i>
+                            </div>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Are you sure?</h5>
+                        <p class="text-muted mb-0">
+                            This will permanently delete draft application <strong class="text-dark"><span th:text="${app.applicationNo}"></span></strong>
+                            for <strong class="text-dark"><span th:text="${app.merchantName}"></span></strong>. This cannot be undone.
+                        </p>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4 justify-content-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4">
+                            <i class="bi bi-trash me-1"></i> Yes, Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Terminal Modal -->
+    <div class="modal fade" id="addTerminalModal" tabindex="-1" aria-labelledby="addTerminalModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/applications/{id}/terminals(id=${app.id})}" method="post" onsubmit="return validateAddTerminalForm();">
+                    <div class="modal-header text-white border-0 rounded-top-4" style="background-color: var(--brand-primary);">
+                        <h5 class="modal-title fw-bold" id="addTerminalModalLabel">
+                            <i class="bi bi-shop-window me-2"></i> Add Shop Payment Terminal
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="text-muted small mb-3">
+                            This payment terminal will be added to <strong th:text="${app.applicationNo}">BQR-XXX</strong> without affecting its existing terminals. It will need to be approved and dispatched to the outlet.
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Terminal / Counter Name</label>
+                            <input type="text" name="terminalName" class="form-control rounded-3" style="text-transform: uppercase;" placeholder="e.g. Counter-04" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Outlet Location</label>
+                            <input type="text" name="location" class="form-control rounded-3" style="text-transform: uppercase;" placeholder="e.g. Motijheel Branch Outlet" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Terminal Mobile No.<span class="text-danger">*</span></label>
+                            <input type="text" name="terminalMobileNo" id="addTerminalMobileNo" class="form-control rounded-3" placeholder="e.g. 01711234567"
+                                pattern="^01[3-9]\d{8}$" title="Please enter a valid 11-digit Bangladeshi mobile number starting with 01 (e.g. 017XXXXXXXX)"
+                                minlength="11" maxlength="11"
+                                oninput="handleAddTerminalMobileInput(this)"
+                                onpaste="handleAddTerminalMobilePaste(this, event)"
+                                onblur="validateAddTerminalMobile()"
+                                required autocomplete="off">
+                            <div class="text-danger small mt-1" id="addTerminalMobileErr" style="display: none; font-size: 0.8rem; font-weight: 500;"></div>
+                        </div>
+                        <div class="mb-1">
+                            <label class="form-label required fw-semibold">MCC</label>
+                            <div class="mcc-search-wrap">
+                                <input type="text" id="addTerminalMccSearch" class="form-control rounded-3"
+                                    placeholder="Search by code or category (e.g. 5411 or grocery)" autocomplete="off"
+                                    oninput="filterAddTerminalMcc(this.value)"
+                                    onfocus="this.select(); filterAddTerminalMcc('')"
+                                    onclick="this.select(); filterAddTerminalMcc('')"
+                                    onkeydown="handleAddTerminalMccKeydown(event)" required>
+                                <div class="mcc-search-list" id="addTerminalMccList"></div>
+                            </div>
+                            <input type="hidden" name="mcc" id="addTerminalMccValue">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4 justify-content-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-primary rounded-pill px-4 shadow-sm">
+                            <i class="bi bi-plus-circle me-1"></i> Add Terminal
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Pending Terminal Modal -->
+    <div class="modal fade" id="editTerminalModal" tabindex="-1" aria-labelledby="editTerminalModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="editTerminalForm" method="post" onsubmit="return validateEditTerminalForm();">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-header text-white border-0 rounded-top-4" style="background-color: var(--brand-primary);">
+                        <h5 class="modal-title fw-bold" id="editTerminalModalLabel">
+                            <i class="bi bi-pencil-square me-2"></i> Edit Pending Terminal
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="text-muted small mb-3">
+                            Update the terminal details before authorization. Phone number uniqueness will be verified against the settlement account in real time.
+                        </p>
+                        <input type="hidden" id="editTerminalId">
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Terminal / Counter Name</label>
+                            <input type="text" name="terminalName" id="editTerminalName" class="form-control rounded-3" style="text-transform: uppercase;" placeholder="e.g. Counter-02" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Outlet Location</label>
+                            <input type="text" name="location" id="editTerminalLocation" class="form-control rounded-3" style="text-transform: uppercase;" placeholder="e.g. 1st Floor Outlet" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Terminal Mobile No.<span class="text-danger">*</span></label>
+                            <input type="text" name="terminalMobileNo" id="editTerminalMobileNo" class="form-control rounded-3" placeholder="e.g. 01711234567"
+                                pattern="^01[3-9]\d{8}$" title="Please enter a valid 11-digit Bangladeshi mobile number starting with 01"
+                                minlength="11" maxlength="11"
+                                oninput="handleEditTerminalMobileInput(this)"
+                                onblur="validateEditTerminalMobile()"
+                                required autocomplete="off">
+                            <div class="text-danger small mt-1" id="editTerminalMobileErr" style="display: none; font-size: 0.8rem; font-weight: 500;"></div>
+                        </div>
+                        <div class="mb-1">
+                            <label class="form-label required fw-semibold">MCC</label>
+                            <div class="mcc-search-wrap">
+                                <input type="text" id="editTerminalMccSearch" class="form-control rounded-3"
+                                    placeholder="Search by code or category" autocomplete="off"
+                                    oninput="filterEditTerminalMcc(this.value)"
+                                    onfocus="this.select(); filterEditTerminalMcc('')"
+                                    onclick="this.select(); filterEditTerminalMcc('')"
+                                    onkeydown="handleEditTerminalMccKeydown(event)" required>
+                                <div class="mcc-search-list" id="editTerminalMccList"></div>
+                            </div>
+                            <input type="hidden" name="mcc" id="editTerminalMccValue">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4 justify-content-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-primary rounded-pill px-4 shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Pending Terminal Modal -->
+    <div class="modal fade" id="deleteTerminalModal" tabindex="-1" aria-labelledby="deleteTerminalModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="deleteTerminalForm" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-header bg-danger text-white border-0 rounded-top-4">
+                        <h5 class="modal-title fw-bold" id="deleteTerminalModalLabel">
+                            <i class="bi bi-trash-fill me-2"></i> Delete Pending Terminal
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4 text-center">
+                        <div class="mb-3">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-lt" style="width: 68px; height: 68px;">
+                                <i class="bi bi-exclamation-triangle text-danger" style="font-size: 32px;"></i>
+                            </div>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Are you sure?</h5>
+                        <p class="text-muted mb-0">
+                            This will delete pending terminal <strong class="text-dark"><span id="deleteTerminalNameDisplay"></span></strong>
+                            (<span id="deleteTerminalMobileDisplay"></span>). The mobile number will be released and the parent application will remain active.
+                        </p>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4 justify-content-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4">
+                            <i class="bi bi-trash me-1"></i> Yes, Delete Terminal
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reject Pending Terminal Modal (Checker / CD Admin) -->
+    <div class="modal fade" id="rejectTerminalModal" tabindex="-1" aria-labelledby="rejectTerminalModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="rejectTerminalForm" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-header bg-danger text-white border-0 rounded-top-4">
+                        <h5 class="modal-title fw-bold" id="rejectTerminalModalLabel">
+                            <i class="bi bi-x-circle-fill me-2"></i> Reject Terminal Request
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="text-dark mb-3">
+                            Reject terminal <strong class="text-dark"><span id="rejectTerminalNameDisplay"></span></strong>
+                            (<span id="rejectTerminalMobileDisplay"></span>). The parent application and existing approved terminals will remain active and unaffected.
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Rejection Reason</label>
+                            <textarea name="reason" class="form-control rounded-3" rows="3" placeholder="Please specify reason for rejecting this terminal..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4 justify-content-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4">
+                            <i class="bi bi-x-circle me-1"></i> Confirm Terminal Rejection
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Core JS -->
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+    <script th:src="@{/js/terminal-validator.js(v=${#dates.createNow().getTime()})}"></script>
+
+    <script th:inline="javascript">
+        const ADD_TERMINAL_MCC_CODES = /*[[${mccCodes}]]*/ [];
+        const EXISTING_TERMINAL_MOBILES = /*[[${app.terminals != null ? app.terminals.![terminalMobileNo] : {}}]]*/ [];
+        const CURRENT_SETTLEMENT_ACCOUNT = /*[[${app.settlementAccount}]]*/ '';
+        const CURRENT_APPLICATION_ID = /*[[${app.id}]]*/ null;
+
+        function copyTextSafely(text, onSuccess) {
+            if (!text) return;
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    if (onSuccess) onSuccess();
+                }).catch(() => {
+                    fallbackCopyText(text, onSuccess);
+                });
+            } else {
+                fallbackCopyText(text, onSuccess);
+            }
+        }
+
+        function fallbackCopyText(text, onSuccess) {
+            try {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.top = '0';
+                textArea.style.left = '0';
+                textArea.style.width = '2em';
+                textArea.style.height = '2em';
+                textArea.style.padding = '0';
+                textArea.style.border = 'none';
+                textArea.style.outline = 'none';
+                textArea.style.boxShadow = 'none';
+                textArea.style.background = 'transparent';
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                if (onSuccess) onSuccess();
+            } catch (err) {
+                console.error('Fallback clipboard copy failed: ', err);
+            }
+        }
+
+        function copyAppNo(btn) {
+            const appNo = /*[[${app.applicationNo}]]*/ '';
+            copyTextSafely(appNo, () => {
+                const originalHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="bi bi-check2 text-success"></i> <span class="text-success">Copied!</span>';
+                setTimeout(() => { btn.innerHTML = originalHtml; }, 2000);
+            });
+        }
+
+        function copySettlementAcc(btn) {
+            const acc = document.getElementById('settlementAccVal');
+            if (acc) {
+                copyTextSafely(acc.innerText.trim(), () => {
+                    const originalHtml = btn.innerHTML;
+                    btn.innerHTML = '<i class="bi bi-check2 text-success"></i> <span class="text-success">Copied!</span>';
+                    setTimeout(() => { btn.innerHTML = originalHtml; }, 2000);
+                });
+            }
+        }
+
+        function handleAddTerminalMobileInput(input) {
+            TerminalMobileValidator.sanitize(input);
+            validateAddTerminalMobile();
+        }
+
+        function handleAddTerminalMobilePaste(input, e) {
+            setTimeout(() => {
+                handleAddTerminalMobileInput(input);
+            }, 10);
+        }
+
+        function validateAddTerminalMobile() {
+            const inp = document.getElementById('addTerminalMobileNo');
+            const errDiv = document.getElementById('addTerminalMobileErr');
+            if (!inp || !errDiv) return true;
+
+            const val = (inp.value || '').trim();
+
+            if (!val) {
+                inp.classList.remove('is-invalid', 'is-valid');
+                inp.setCustomValidity('');
+                errDiv.innerText = '';
+                errDiv.style.display = 'none';
+                return false;
+            }
+
+            // Local duplicate check within existing terminals of this application
+            if (EXISTING_TERMINAL_MOBILES && Array.isArray(EXISTING_TERMINAL_MOBILES) && EXISTING_TERMINAL_MOBILES.includes(val)) {
+                inp.classList.add('is-invalid');
+                inp.classList.remove('is-valid');
+                inp.setCustomValidity('Duplicate mobile number! Another terminal is already using this number.');
+                errDiv.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> Already registered by another merchant in the system!';
+                errDiv.style.display = 'block';
+                return false;
+            }
+
+            // Shared format validation (length & BD operator prefix check)
+            const formatCheck = TerminalMobileValidator.validateFormat(val);
+            if (!formatCheck.valid) {
+                inp.classList.add('is-invalid');
+                inp.classList.remove('is-valid');
+                inp.setCustomValidity(formatCheck.message);
+                errDiv.innerHTML = `<i class="${formatCheck.iconClass} me-1"></i> ${formatCheck.message}`;
+                errDiv.style.display = 'block';
+                return false;
+            }
+
+            // Valid locally -> Check DB uniqueness using shared utility
+            inp.classList.remove('is-invalid');
+            inp.classList.add('is-valid');
+            inp.setCustomValidity('');
+            if (!errDiv.innerText.includes('another merchant') && !errDiv.innerText.includes('settlement account')) {
+                errDiv.innerText = '';
+                errDiv.style.display = 'none';
+            }
+
+            TerminalMobileValidator.checkDatabase(val, {
+                timerKey: 'view_modal_term',
+                applicationId: CURRENT_APPLICATION_ID,
+                settlementAccount: CURRENT_SETTLEMENT_ACCOUNT
+            }, (exists) => {
+                if (exists) {
+                    inp.classList.add('is-invalid');
+                    inp.classList.remove('is-valid');
+                    inp.setCustomValidity('This mobile number is already in use under this settlement account.');
+                    errDiv.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> Already in use under this settlement account!';
+                    errDiv.style.display = 'block';
+                } else {
+                    if (!inp.validationMessage || inp.validationMessage.includes('settlement account') || inp.validationMessage.includes('another merchant')) {
+                        inp.classList.remove('is-invalid');
+                        inp.classList.add('is-valid');
+                        inp.setCustomValidity('');
+                        errDiv.innerText = '';
+                        errDiv.style.display = 'none';
+                    }
+                }
+            });
+
+            return true;
+        }
+
+        function filterAddTerminalMcc(query) {
+            const list = document.getElementById('addTerminalMccList');
+            const q = (query || '').trim().toLowerCase();
+            const currentVal = document.getElementById('addTerminalMccValue').value;
+
+            if (!q && query !== '') {
+                // If user cleared text via backspace/input
+                document.getElementById('addTerminalMccValue').value = '';
+            }
+
+            const matches = ADD_TERMINAL_MCC_CODES.filter(m => {
+                if (!m) return false;
+                if (!q) return true;
+                const code = (m.code || '').toLowerCase();
+                const cat = (m.categoryName || '').toLowerCase();
+                const combined = (code + ' - ' + cat).toLowerCase();
+                return code.includes(q) || cat.includes(q) || combined.includes(q);
+            }).slice(0, 100);
+
+            if (matches.length === 0) {
+                list.innerHTML = '<div class="mcc-search-empty">No matching MCC found</div>';
+            } else {
+                list.innerHTML = matches.map(m => {
+                    const isSelected = m.code === currentVal;
+                    const itemClass = isSelected ? 'mcc-search-item active' : 'mcc-search-item';
+                    const checkIcon = isSelected ? '<i class="bi bi-check2 text-success ms-auto"></i>' : '';
+                    return '<div class="' + itemClass + '" data-code="' + m.code + '" onmousedown="selectAddTerminalMcc(\'' + m.code + '\', \'' + m.categoryName.replace(/'/g, "\\'") + '\')">' +
+                        '<span>' + m.code + ' - ' + m.categoryName + '</span>' + checkIcon + '</div>';
+                }).join('');
+            }
+            list.style.display = 'block';
+
+            const selectedItem = list.querySelector('.mcc-search-item.active') || list.querySelector('.mcc-search-item');
+            if (selectedItem) {
+                selectedItem.scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function selectAddTerminalMcc(code, categoryName) {
+            document.getElementById('addTerminalMccValue').value = code;
+            document.getElementById('addTerminalMccSearch').value = code + ' - ' + categoryName;
+            document.getElementById('addTerminalMccList').style.display = 'none';
+        }
+
+        function handleAddTerminalMccKeydown(e) {
+            handleGenericModalMccKeydown(e, 'addTerminalMccList', selectAddTerminalMcc);
+        }
+
+        function handleEditTerminalMccKeydown(e) {
+            handleGenericModalMccKeydown(e, 'editTerminalMccList', selectEditTerminalMcc);
+        }
+
+        function handleGenericModalMccKeydown(e, listId, selectFn) {
+            const list = document.getElementById(listId);
+            if (!list) return;
+
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                if (list.style.display === 'none') {
+                    if (listId === 'addTerminalMccList') filterAddTerminalMcc('');
+                    else filterEditTerminalMcc('');
+                    return;
+                }
+            }
+
+            if (list.style.display === 'none') return;
+
+            const items = list.querySelectorAll('.mcc-search-item');
+            if (items.length === 0) return;
+
+            let activeIndex = -1;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].classList.contains('kb-highlight')) {
+                    activeIndex = i;
+                    break;
+                }
+            }
+
+            const highlightItem = (item, isHighlight) => {
+                if (isHighlight) {
+                    item.classList.add('kb-highlight');
+                    item.scrollIntoView({ block: 'nearest' });
+                } else {
+                    item.classList.remove('kb-highlight');
+                }
+            };
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (activeIndex > -1) highlightItem(items[activeIndex], false);
+                activeIndex = (activeIndex + 1) % items.length;
+                highlightItem(items[activeIndex], true);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (activeIndex > -1) highlightItem(items[activeIndex], false);
+                activeIndex = (activeIndex - 1 + items.length) % items.length;
+                highlightItem(items[activeIndex], true);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (activeIndex > -1) {
+                    const code = items[activeIndex].getAttribute('data-code');
+                    const itemObj = ADD_TERMINAL_MCC_CODES.find(m => m.code === code);
+                    if (code && itemObj) selectFn(code, itemObj.categoryName);
+                } else if (items.length > 0) {
+                    const selectedOpt = list.querySelector('.mcc-search-item.active') || items[0];
+                    const code = selectedOpt.getAttribute('data-code');
+                    const itemObj = ADD_TERMINAL_MCC_CODES.find(m => m.code === code);
+                    if (code && itemObj) selectFn(code, itemObj.categoryName);
+                }
+            } else if (e.key === 'Escape') {
+                list.style.display = 'none';
+            }
+        }
+
+        function validateAddTerminalForm() {
+            const mobileInput = document.getElementById('addTerminalMobileNo');
+            const val = (mobileInput ? mobileInput.value : '').trim();
+            const bdMobileRegex = /^01[3-9]\d{8}$/;
+
+            if (!mobileInput || val.length !== 11 || !bdMobileRegex.test(val) || mobileInput.classList.contains('is-invalid')) {
+                validateAddTerminalMobile();
+                if (mobileInput) mobileInput.focus();
+                return false;
+            }
+
+            if (!document.getElementById('addTerminalMccValue').value) {
+                alert('Please select an MCC from the search results.');
+                return false;
+            }
+            return true;
+        }
+
+        const addTerminalModalEl = document.getElementById('addTerminalModal');
+        if (addTerminalModalEl) {
+            addTerminalModalEl.addEventListener('hidden.bs.modal', function () {
+                const mobileInput = document.getElementById('addTerminalMobileNo');
+                const errDiv = document.getElementById('addTerminalMobileErr');
+                if (mobileInput) {
+                    mobileInput.value = '';
+                    mobileInput.classList.remove('is-invalid', 'is-valid');
+                    mobileInput.setCustomValidity('');
+                }
+                if (errDiv) {
+                    errDiv.innerText = '';
+                    errDiv.style.display = 'none';
+                }
+                const mccInput = document.getElementById('addTerminalMccSearch');
+                const mccValue = document.getElementById('addTerminalMccValue');
+                if (mccInput) mccInput.value = '';
+                if (mccValue) mccValue.value = '';
+            });
+        }
+
+        const editTerminalModalEl = document.getElementById('editTerminalModal');
+        if (editTerminalModalEl) {
+            editTerminalModalEl.addEventListener('hidden.bs.modal', function () {
+                const mobileInput = document.getElementById('editTerminalMobileNo');
+                const errDiv = document.getElementById('editTerminalMobileErr');
+                if (mobileInput) {
+                    mobileInput.classList.remove('is-invalid', 'is-valid');
+                    mobileInput.setCustomValidity('');
+                }
+                if (errDiv) {
+                    errDiv.innerText = '';
+                    errDiv.style.display = 'none';
+                }
+            });
+        }
+
+        // ==========================================
+        // Edit, Delete, and Reject Terminal Handlers
+        // ==========================================
+        function openEditTerminalModal(id, name, location, mobile, mcc) {
+            document.getElementById('editTerminalId').value = id;
+            document.getElementById('editTerminalName').value = name || '';
+            document.getElementById('editTerminalLocation').value = location || '';
+            document.getElementById('editTerminalMobileNo').value = mobile || '';
+            document.getElementById('editTerminalMccValue').value = mcc || '';
+
+            const foundMcc = ADD_TERMINAL_MCC_CODES.find(m => m.code === mcc);
+            document.getElementById('editTerminalMccSearch').value = foundMcc ? (foundMcc.code + ' - ' + foundMcc.categoryName) : (mcc || '');
+
+            const form = document.getElementById('editTerminalForm');
+            form.action = '/applications/' + CURRENT_APPLICATION_ID + '/terminals/' + id + '/edit';
+
+            const errDiv = document.getElementById('editTerminalMobileErr');
+            if (errDiv) { errDiv.style.display = 'none'; errDiv.innerText = ''; }
+
+            const modal = new bootstrap.Modal(document.getElementById('editTerminalModal'));
+            modal.show();
+        }
+
+        function handleEditTerminalMobileInput(input) {
+            TerminalMobileValidator.sanitize(input);
+            validateEditTerminalMobile();
+        }
+
+        function validateEditTerminalMobile() {
+            const inp = document.getElementById('editTerminalMobileNo');
+            const errDiv = document.getElementById('editTerminalMobileErr');
+            if (!inp || !errDiv) return true;
+
+            const val = (inp.value || '').trim();
+            if (!val) {
+                inp.classList.remove('is-invalid', 'is-valid');
+                inp.setCustomValidity('');
+                errDiv.innerText = '';
+                errDiv.style.display = 'none';
+                return false;
+            }
+
+            const formatCheck = TerminalMobileValidator.validateFormat(val);
+            if (!formatCheck.valid) {
+                inp.classList.add('is-invalid');
+                inp.classList.remove('is-valid');
+                inp.setCustomValidity(formatCheck.message);
+                errDiv.innerHTML = `<i class="${formatCheck.iconClass} me-1"></i> ${formatCheck.message}`;
+                errDiv.style.display = 'block';
+                return false;
+            }
+
+            inp.classList.remove('is-invalid');
+            inp.classList.add('is-valid');
+            inp.setCustomValidity('');
+            errDiv.innerText = '';
+            errDiv.style.display = 'none';
+
+            TerminalMobileValidator.checkDatabase(val, {
+                timerKey: 'edit_term_modal',
+                terminalId: document.getElementById('editTerminalId').value,
+                applicationId: CURRENT_APPLICATION_ID,
+                settlementAccount: CURRENT_SETTLEMENT_ACCOUNT
+            }, (exists) => {
+                if (exists) {
+                    inp.classList.add('is-invalid');
+                    inp.classList.remove('is-valid');
+                    inp.setCustomValidity('This mobile number is already in use under this settlement account.');
+                    errDiv.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> Already in use under this settlement account!';
+                    errDiv.style.display = 'block';
+                } else {
+                    inp.classList.remove('is-invalid');
+                    inp.classList.add('is-valid');
+                    inp.setCustomValidity('');
+                    errDiv.innerText = '';
+                    errDiv.style.display = 'none';
+                }
+            });
+
+            return true;
+        }
+
+        function filterEditTerminalMcc(query) {
+            const list = document.getElementById('editTerminalMccList');
+            const q = (query || '').trim().toLowerCase();
+            const currentVal = document.getElementById('editTerminalMccValue').value;
+
+            if (!q && query !== '') {
+                document.getElementById('editTerminalMccValue').value = '';
+            }
+
+            const matches = ADD_TERMINAL_MCC_CODES.filter(m => {
+                if (!m) return false;
+                if (!q) return true;
+                const code = (m.code || '').toLowerCase();
+                const cat = (m.categoryName || '').toLowerCase();
+                const combined = (code + ' - ' + cat).toLowerCase();
+                return code.includes(q) || cat.includes(q) || combined.includes(q);
+            }).slice(0, 100);
+
+            if (matches.length === 0) {
+                list.innerHTML = '<div class="mcc-search-empty">No matching MCC found</div>';
+            } else {
+                list.innerHTML = matches.map(m => {
+                    const isSelected = m.code === currentVal;
+                    const itemClass = isSelected ? 'mcc-search-item active' : 'mcc-search-item';
+                    const checkIcon = isSelected ? '<i class="bi bi-check2 text-success ms-auto"></i>' : '';
+                    return '<div class="' + itemClass + '" data-code="' + m.code + '" onmousedown="selectEditTerminalMcc(\'' + m.code + '\', \'' + m.categoryName.replace(/'/g, "\\'") + '\')">' +
+                        '<span>' + m.code + ' - ' + m.categoryName + '</span>' + checkIcon + '</div>';
+                }).join('');
+            }
+            list.style.display = 'block';
+
+            const selectedItem = list.querySelector('.mcc-search-item.active') || list.querySelector('.mcc-search-item');
+            if (selectedItem) {
+                selectedItem.scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        function selectEditTerminalMcc(code, categoryName) {
+            document.getElementById('editTerminalMccValue').value = code;
+            document.getElementById('editTerminalMccSearch').value = code + ' - ' + categoryName;
+            document.getElementById('editTerminalMccList').style.display = 'none';
+        }
+
+        function validateEditTerminalForm() {
+            const mobileInput = document.getElementById('editTerminalMobileNo');
+            const val = (mobileInput ? mobileInput.value : '').trim();
+            const bdMobileRegex = /^01[3-9]\d{8}$/;
+
+            if (!mobileInput || val.length !== 11 || !bdMobileRegex.test(val) || mobileInput.classList.contains('is-invalid')) {
+                validateEditTerminalMobile();
+                if (mobileInput) mobileInput.focus();
+                return false;
+            }
+
+            if (!document.getElementById('editTerminalMccValue').value) {
+                alert('Please select an MCC from the search results.');
+                return false;
+            }
+            return true;
+        }
+
+        function openDeleteTerminalModal(id, name, mobile) {
+            document.getElementById('deleteTerminalNameDisplay').innerText = name || 'Terminal';
+            document.getElementById('deleteTerminalMobileDisplay').innerText = mobile || 'No mobile';
+            const form = document.getElementById('deleteTerminalForm');
+            form.action = '/applications/' + CURRENT_APPLICATION_ID + '/terminals/' + id + '/delete';
+            const modal = new bootstrap.Modal(document.getElementById('deleteTerminalModal'));
+            modal.show();
+        }
+
+        function openRejectTerminalModal(id, name, mobile) {
+            document.getElementById('rejectTerminalNameDisplay').innerText = name || 'Terminal';
+            document.getElementById('rejectTerminalMobileDisplay').innerText = mobile || 'No mobile';
+            const form = document.getElementById('rejectTerminalForm');
+            form.action = '/applications/' + CURRENT_APPLICATION_ID + '/terminals/' + id + '/reject';
+            const modal = new bootstrap.Modal(document.getElementById('rejectTerminalModal'));
+            modal.show();
+        }
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.mcc-search-wrap')) {
+                const list = document.getElementById('addTerminalMccList');
+                if (list) list.style.display = 'none';
+                const editList = document.getElementById('editTerminalMccList');
+                if (editList) editList.style.display = 'none';
+            }
+        });
+    </script>
+
+    // 2. File size validation
+            if (file.size > maxBytes) {
+                const currentKb = (file.size / 1024).toFixed(1);
+                alert('Warning: File size exceeds the ' + maxFormatted + ' maximum limit!\n\nSelected file: ' + file.name + '\nSize: ' + currentKb + ' KB\n\nPlease select a PDF file smaller than ' + maxFormatted + '.');
+                input.value = '';
+                return false;
+            }
+
+            // 3. Genuine PDF Magic Bytes check (%PDF anywhere in first 1024 bytes per ISO 32000-1)
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const bytes = new Uint8Array(e.target.result);
+                let isPdfMagic = false;
+                for (let i = 0; i <= bytes.length - 4; i++) {
+                    if (bytes[i] === 0x25 &&       // '%'
+                        bytes[i + 1] === 0x50 &&   // 'P'
+                        bytes[i + 2] === 0x44 &&   // 'D'
+                        bytes[i + 3] === 0x46) {   // 'F'
+                        isPdfMagic = true;
+                        break;
+                    }
+                }
+                if (!isPdfMagic) {
+                    alert('Warning: Invalid file content!\n\nThe selected file is not a genuine PDF document.');
+                    input.value = '';
+                }
+            };
+            reader.onerror = function () {
+                alert('Warning: Unable to read the selected file. Please select a valid PDF.');
+                input.value = '';
+            };
+            reader.readAsArrayBuffer(file.slice(0, 1024));
+            return true;
+        }
+    </script>
+</body>
+
+</html>

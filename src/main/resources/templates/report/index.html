@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Reports - POS Management System</title>
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --tblr-primary: #006A4E;
+            --ub-deep-green: #004D3A;
+            --ub-gold: #C9A227;
+        }
+
+        body {
+            background-color: #F5F7FA;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .report-card {
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            text-decoration: none;
+            border: 1px solid rgba(0, 0, 0, 0.04) !important;
+        }
+
+        .report-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(0, 106, 78, 0.09) !important;
+            border-color: rgba(0, 106, 78, 0.22) !important;
+        }
+
+        .report-icon-box {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            color: #006A4E;
+            font-size: 1.35rem;
+            transition: all 0.2s ease;
+        }
+
+        .report-card:hover .report-icon-box {
+            background: #006A4E;
+            color: #ffffff;
+            transform: scale(1.04);
+        }
+
+        .report-arrow {
+            transition: transform 0.2s ease;
+        }
+
+        .report-card:hover .report-arrow {
+            transform: translateX(4px);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <div class="page-body">
+                <div class="container-fluid px-3 px-xl-4">
+
+                    <!-- Page Header -->
+                    <div class="mb-4 mt-1">
+                        <h2 class="fw-bold text-dark mb-1 fs-1" style="letter-spacing: -0.5px;">
+                            <i class="bi bi-file-earmark-bar-graph me-2" style="color: #006A4E;"></i> Reports
+                        </h2>
+                        <p class="text-muted mb-0 fs-5">Official MIS reports and data exports for Card Division review.</p>
+                    </div>
+
+                    <!-- Minimal Premium Cards Grid -->
+                    <div class="row g-3 g-xl-4">
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <a th:href="@{/reports/branch-monthly}" class="card report-card shadow-sm rounded-4 bg-white p-3.5 p-xl-4 d-flex flex-column justify-content-between h-100">
+                                <div>
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <div class="report-icon-box d-inline-flex align-items-center justify-content-center rounded-3 shadow-xs">
+                                            <i class="bi bi-building"></i>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <span class="badge bg-light text-secondary border fw-medium px-2 py-1" style="font-size: 0.68rem; letter-spacing: 0.3px;">PDF</span>
+                                            <span class="badge bg-light text-secondary border fw-medium px-2 py-1" style="font-size: 0.68rem; letter-spacing: 0.3px;">XLSX</span>
+                                        </div>
+                                    </div>
+                                    <h4 class="fw-bold text-dark mb-1 fs-3">Branch Performance</h4>
+                                    <p class="text-muted small mb-0">Monthly branch acquisition &amp; terminal deployment metrics.</p>
+                                </div>
+
+                                <div class="d-flex align-items-center justify-content-between pt-3 mt-3 border-top border-light-subtle">
+                                    <span class="text-primary fw-semibold small d-inline-flex align-items-center gap-1" style="color: #006A4E !important;">
+                                        <span>Open Report</span>
+                                        <i class="bi bi-arrow-right report-arrow"></i>
+                                    </span>
+                                </div>
+                            </a>
+                        </div>
+
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <a th:href="@{/reports/cd-admin}" class="card report-card shadow-sm rounded-4 bg-white p-3.5 p-xl-4 d-flex flex-column justify-content-between h-100">
+                                <div>
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <div class="report-icon-box d-inline-flex align-items-center justify-content-center rounded-3 shadow-xs">
+                                            <i class="bi bi-person-badge"></i>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-1">
+                                            <span class="badge bg-light text-secondary border fw-medium px-2 py-1" style="font-size: 0.68rem; letter-spacing: 0.3px;">PDF</span>
+                                            <span class="badge bg-light text-secondary border fw-medium px-2 py-1" style="font-size: 0.68rem; letter-spacing: 0.3px;">XLSX</span>
+                                        </div>
+                                    </div>
+                                    <h4 class="fw-bold text-dark mb-1 fs-3">CD Admin Performance</h4>
+                                    <p class="text-muted small mb-0">Applications approved &amp; rejected by each Card Division Admin, all-time and monthly.</p>
+                                </div>
+
+                                <div class="d-flex align-items-center justify-content-between pt-3 mt-3 border-top border-light-subtle">
+                                    <span class="text-primary fw-semibold small d-inline-flex align-items-center gap-1" style="color: #006A4E !important;">
+                                        <span>Open Report</span>
+                                        <i class="bi bi-arrow-right report-arrow"></i>
+                                    </span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+</body>
+
+</html>

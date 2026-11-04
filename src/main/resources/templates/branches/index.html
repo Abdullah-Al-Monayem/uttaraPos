@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Branch Management - Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --tblr-primary: #006A4E;
+            --ub-deep-green: #004D3A;
+            --ub-gold: #C9A227;
+        }
+
+        body {
+            background-color: #F5F7FA;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .fs-7 {
+            font-size: 0.75rem;
+        }
+
+        .sortable-col {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease-in-out;
+        }
+
+        .sortable-col:hover {
+            background-color: #f1f5f9 !important;
+        }
+
+        /* High-visibility Checkboxes */
+        .form-check-input {
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #64748b !important;
+            border-radius: 4px !important;
+            background-color: #ffffff;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+        }
+
+        .form-check-input:hover {
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.15);
+        }
+
+        .form-check-input:checked {
+            background-color: #006A4E !important;
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 1px #006A4E;
+        }
+
+        .form-check-input:focus {
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.25) !important;
+        }
+
+        .form-switch .form-check-input {
+            width: 2.2em;
+            height: 1.2em;
+            border-radius: 2em !important;
+        }
+
+        /* Bulk Actions Toolbar Buttons with Perfect Contrast & No Hover Glitch */
+        .btn-bulk-act {
+            background-color: #ffffff !important;
+            color: #15803d !important;
+            border: 1.5px solid #86efac !important;
+            transition: all 0.18s ease-in-out !important;
+        }
+        .btn-bulk-act:hover {
+            background-color: #16a34a !important;
+            color: #ffffff !important;
+            border-color: #16a34a !important;
+        }
+        .btn-bulk-act:hover i {
+            color: #ffffff !important;
+        }
+
+        .btn-bulk-deact {
+            background-color: #ffffff !important;
+            color: #b45309 !important;
+            border: 1.5px solid #fde68a !important;
+            transition: all 0.18s ease-in-out !important;
+        }
+        .btn-bulk-deact:hover {
+            background-color: #d97706 !important;
+            color: #ffffff !important;
+            border-color: #d97706 !important;
+        }
+        .btn-bulk-deact:hover i {
+            color: #ffffff !important;
+        }
+
+        .btn-bulk-del {
+            background-color: #dc2626 !important;
+            color: #ffffff !important;
+            border: 1.5px solid #dc2626 !important;
+            transition: all 0.18s ease-in-out !important;
+        }
+        .btn-bulk-del:hover {
+            background-color: #b91c1c !important;
+            color: #ffffff !important;
+            border-color: #b91c1c !important;
+        }
+
+        /* Action Buttons with Proper Spacing and Size */
+        .branch-action-btn, .btn-action-icon {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 8px !important;
+            transition: all 0.15s ease-in-out !important;
+        }
+        .branch-action-btn:hover, .btn-action-icon:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        /* Enterprise Balanced & Clear Table Typography */
+        #branchesTable thead th {
+            font-size: 0.88rem !important;
+            font-weight: 700 !important;
+            color: #475569 !important;
+            padding: 12px 14px !important;
+            letter-spacing: 0.5px;
+            background-color: #f8fafc !important;
+            border-bottom: 2px solid #e2e8f0 !important;
+        }
+
+        #branchesTable tbody td {
+            font-size: 0.95rem !important;
+            padding: 12px 14px !important;
+            vertical-align: middle !important;
+            color: #1e293b !important;
+        }
+
+        .branch-code-badge {
+            font-size: 0.95rem !important;
+            font-weight: 700 !important;
+            padding: 4px 12px !important;
+            background-color: #f8fafc !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 6px !important;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+            display: inline-block;
+        }
+
+        .branch-name-text {
+            font-size: 1.02rem !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+        }
+
+        .branch-address-text {
+            font-size: 0.92rem !important;
+            color: #334155 !important;
+            font-weight: 500 !important;
+            line-height: 1.4 !important;
+        }
+
+        .branch-users-badge {
+            font-size: 0.88rem !important;
+            font-weight: 600 !important;
+            padding: 4px 12px !important;
+            border-radius: 50px !important;
+            background-color: #f8fafc !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #1e293b !important;
+            display: inline-block;
+        }
+
+        .branch-status-badge {
+            font-size: 0.85rem !important;
+            font-weight: 700 !important;
+            padding: 4px 12px !important;
+            border-radius: 50px !important;
+            display: inline-block;
+        }
+
+        .branch-action-btn {
+            width: 34px !important;
+            height: 34px !important;
+            font-size: 0.95rem !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 6px !important;
+        }
+
+        .branch-checkbox-lg {
+            width: 18px !important;
+            height: 18px !important;
+            cursor: pointer;
+        }
+
+        .pagination-top-text {
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            color: #334155 !important;
+        }
+
+        #branchPageSizeSelect {
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            height: 38px !important;
+            padding: 4px 12px !important;
+        }
+
+        #branchPaginationListTop .page-link {
+            font-size: 0.92rem !important;
+            padding: 6px 12px !important;
+            font-weight: 600 !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <!-- Sidebar -->
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <!-- Header -->
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <div class="page-body">
+                <div class="container-fluid px-4">
+
+                    <!-- Alert Banners -->
+                    <div th:if="${successMessage}"
+                        class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+                        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                        <span th:text="${successMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <div th:if="${errorMessage}"
+                        class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                        <span th:text="${errorMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Page Header Bar -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                        <div>
+                            <h2 class="page-title text-dark fw-bold mb-1">
+                                <i class="bi bi-building-fill me-2" style="color: #006A4E;"></i>Branch Management
+                            </h2>
+                            <p class="text-muted mb-0 fs-7">Manage Uttara Bank PLC branches and bulk import</p>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-success px-3 shadow-sm rounded-3 fw-semibold"
+                                data-bs-toggle="modal" data-bs-target="#bulkImportModal">
+                                <i class="bi bi-file-earmark-excel-fill me-2"></i>Bulk Import
+                            </button>
+                            <button type="button" class="btn text-white px-3 shadow-sm border-0 rounded-3"
+                                style="background-color: #006A4E;" data-bs-toggle="modal"
+                                data-bs-target="#addBranchModal">
+                                <i class="bi bi-plus-circle-fill me-2"></i>Add New Branch
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Top Metrics KPI Row (Matching Dashboard Style) -->
+                    <div class="row row-deck row-cards mb-4 g-3">
+                        <!-- Total Branches -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden"
+                                style="background: linear-gradient(135deg, #006A4E 0%, #004D3A 100%); color: white;">
+                                <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                                    <i class="bi bi-building display-1 text-white"></i>
+                                </div>
+                                <div class="card-body position-relative z-1 p-3">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <span class="avatar rounded-circle shadow-sm"
+                                            style="background-color: #ffffff; color: #006A4E;">
+                                            <i class="bi bi-building fs-4"></i>
+                                        </span>
+                                        <span
+                                            class="ms-3 fw-semibold text-white-50 text-uppercase fs-7 tracking-wide">Total
+                                            Branches</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <div class="display-5 fw-bolder text-white mb-0"
+                                            th:text="${#lists.size(branches)}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Branches -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden"
+                                style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+                                <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                                    <i class="bi bi-check-circle display-1 text-success"></i>
+                                </div>
+                                <div class="card-body position-relative z-1 p-3">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <span class="avatar rounded-circle text-white bg-success shadow-sm">
+                                            <i class="bi bi-check-circle fs-4"></i>
+                                        </span>
+                                        <span
+                                            class="ms-3 fw-semibold text-muted text-uppercase fs-7 tracking-wide">Active
+                                            Branches</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <div class="display-5 fw-bolder text-success mb-0"
+                                            th:text="${#lists.size(branches.?[status == true])}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Inactive Branches -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden"
+                                style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+                                <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                                    <i class="bi bi-x-circle display-1 text-secondary"></i>
+                                </div>
+                                <div class="card-body position-relative z-1 p-3">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <span class="avatar rounded-circle text-white bg-secondary shadow-sm">
+                                            <i class="bi bi-x-circle fs-4"></i>
+                                        </span>
+                                        <span
+                                            class="ms-3 fw-semibold text-muted text-uppercase fs-7 tracking-wide">Deactivated</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <div class="display-5 fw-bolder text-secondary mb-0"
+                                            th:text="${#lists.size(branches.?[status == false])}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Total Assigned Users -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden"
+                                style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+                                <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                                    <i class="bi bi-people display-1 text-warning"></i>
+                                </div>
+                                <div class="card-body position-relative z-1 p-3">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <span class="avatar rounded-circle text-white shadow-sm"
+                                            style="background-color: #C9A227;">
+                                            <i class="bi bi-people-fill fs-4"></i>
+                                        </span>
+                                        <span
+                                            class="ms-3 fw-semibold text-muted text-uppercase fs-7 tracking-wide">Assigned
+                                            Users</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <div class="display-5 fw-bolder text-dark mb-0"
+                                            th:text="${#aggregates.sum(branches.![assignedUsersCount])}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filter Card -->
+                    <div class="card shadow-sm border-0 rounded-3 mb-4">
+                        <div class="card-body p-3">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-7">
+                                    <div class="input-icon">
+                                        <span class="input-icon-addon">
+                                            <i class="bi bi-search text-muted"></i>
+                                        </span>
+                                        <input type="text" id="branchSearchInput" class="form-control rounded-3"
+                                            placeholder="Search by branch code, name, or address...">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="branchStatusFilter" class="form-select rounded-3">
+                                        <option value="">-- All Statuses --</option>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <button type="button" id="branchResetFilterBtn"
+                                        class="btn btn-outline-secondary w-100 rounded-3">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bulk Actions Toolbar (Visible when 1 or more branches are selected) -->
+                    <div id="bulkActionsToolbar"
+                        class="card border border-success-subtle rounded-3 p-3 mb-3 d-none shadow-sm"
+                        style="background-color: #F0FDF4; border-color: #86EFAC !important;">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-success fs-6 px-3 py-2 rounded-pill shadow-xs">
+                                    <i class="bi bi-check2-square me-1"></i><span id="selectedCountBadge">0</span>
+                                    Selected
+                                </span>
+                                <span class="text-dark fw-semibold small">branch(es) selected for batch action</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <button type="button" id="btnBulkActivate"
+                                    class="btn btn-sm btn-bulk-act rounded-3 shadow-xs fw-semibold px-3 py-1.5">
+                                    <i class="bi bi-check-circle-fill text-success me-1"></i>Activate Selected
+                                </button>
+                                <button type="button" id="btnBulkDeactivate"
+                                    class="btn btn-sm btn-bulk-deact rounded-3 shadow-xs fw-semibold px-3 py-1.5">
+                                    <i class="bi bi-pause-circle-fill text-warning me-1"></i>Deactivate Selected
+                                </button>
+                                <button type="button" id="btnBulkDeleteTrigger"
+                                    class="btn btn-sm btn-bulk-del rounded-3 shadow-xs fw-semibold px-3 py-1.5"
+                                    data-bs-toggle="modal" data-bs-target="#bulkDeleteBranchesModal"
+                                    onclick="if(window.syncSelectedBranches) { window.syncSelectedBranches(); } var chkCount = document.querySelectorAll('.branch-row-checkbox:checked').length; var txt = document.getElementById('bulkDeleteCountText'); if(txt && chkCount > 0) txt.textContent = chkCount; var inp = document.getElementById('confirmBulkDeleteInput'); if(inp) inp.value = ''; var btn = document.getElementById('confirmBulkDeleteBtn'); if(btn) btn.disabled = true;">
+                                    <i class="bi bi-trash3-fill me-1"></i>Delete Selected
+                                </button>
+                                <button type="button" id="btnBulkDeselectAll"
+                                    class="btn btn-sm btn-link text-secondary text-decoration-none small">
+                                    <i class="bi bi-x-lg me-1"></i>Clear Selection
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Branches Table Card -->
+                    <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white overflow-hidden">
+                        <!-- Top Table Controls Bar -->
+                        <div
+                            class="card-header bg-white border-bottom p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted fw-semibold fs-5">Show</span>
+                                <select id="branchPageSizeSelect"
+                                    class="form-select form-select-md rounded-pill shadow-sm fs-5"
+                                    style="width: 105px;">
+                                    <option value="15" selected>15</option>
+                                    <option value="30">30</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                    <option value="all">All</option>
+                                </select>
+                                <span class="text-muted fw-semibold fs-5">entries</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <span class="text-muted fs-5" id="branchPaginationInfoTop">Showing 1 to 15 of 0 branches</span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover table-vcenter align-middle mb-0" id="branchesTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 52px;" class="ps-4 pe-0">
+                                            <input class="form-check-input branch-checkbox-lg" type="checkbox"
+                                                id="selectAllBranches" title="Select / Deselect all on current page">
+                                        </th>
+                                        <th style="width: 180px;" class="cursor-pointer sortable-col"
+                                            id="sortBranchCodeTh"
+                                            title="Click to sort Branch Code (Ascending / Descending)">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                <span>BRANCH CODE</span>
+                                                <i class="bi bi-arrow-down-up ms-1" id="sortBranchCodeIcon"></i>
+                                            </div>
+                                        </th>
+                                        <th class="cursor-pointer sortable-col" id="sortBranchNameTh"
+                                            title="Click to sort Branch Name (A-Z / Z-A)">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                <span>BRANCH NAME</span>
+                                                <i class="bi bi-arrow-down-up ms-1" id="sortBranchNameIcon"></i>
+                                            </div>
+                                        </th>
+                                        <th>ADDRESS</th>
+                                        <th class="text-center" style="width: 180px;">ASSIGNED USERS</th>
+                                        <th class="text-center" style="width: 160px;">STATUS</th>
+                                        <th class="pe-4 text-end" style="width: 190px;">ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="branchesTableBody">
+                                    <tr th:each="branch : ${branches}" class="branch-table-row"
+                                        th:data-id="${branch.id}" th:data-name="${branch.branchName}"
+                                        th:data-code="${branch.branchCode}" th:data-users="${branch.assignedUsersCount}"
+                                        th:data-status="${branch.status ? 'Active' : 'Inactive'}">
+
+                                        <!-- Selection Checkbox -->
+                                        <td class="ps-4 pe-0">
+                                            <input class="form-check-input branch-row-checkbox branch-checkbox-lg"
+                                                type="checkbox" th:value="${branch.id}" th:data-id="${branch.id}"
+                                                th:data-name="${branch.branchName}" th:data-code="${branch.branchCode}"
+                                                th:data-users="${branch.assignedUsersCount}">
+                                        </td>
+
+                                        <!-- Branch Code -->
+                                        <td>
+                                            <span class="branch-code-badge" th:text="${branch.branchCode}">CODE</span>
+                                        </td>
+
+                                        <!-- Branch Name -->
+                                        <td>
+                                            <div class="branch-name-text" th:text="${branch.branchName}">Branch Name
+                                            </div>
+                                        </td>
+
+                                        <!-- Address -->
+                                        <td>
+                                            <div class="branch-address-text"
+                                                th:text="${branch.address != null and !branch.address.isBlank() ? branch.address : 'N/A'}">
+                                                Address</div>
+                                        </td>
+
+                                        <!-- Assigned Users Count -->
+                                        <td class="text-center">
+                                            <span class="branch-users-badge">
+                                                <i class="bi bi-people-fill me-1 text-primary"></i>
+                                                <span th:text="${branch.assignedUsersCount}">0</span> Users
+                                            </span>
+                                        </td>
+
+                                        <!-- Status Badge -->
+                                        <td class="text-center">
+                                            <span th:if="${branch.status}"
+                                                class="branch-status-badge bg-success-subtle text-success border border-success-subtle">
+                                                <i class="bi bi-check-circle-fill me-1"></i>Active
+                                            </span>
+                                            <span th:unless="${branch.status}"
+                                                class="branch-status-badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                <i class="bi bi-x-circle-fill me-1"></i>Deactivated
+                                            </span>
+                                        </td>
+
+                                        <!-- Actions -->
+                                        <td class="pe-4 text-end">
+                                            <div class="d-inline-flex align-items-center gap-2">
+                                                <!-- Edit Button -->
+                                                <button type="button"
+                                                    class="btn btn-outline-primary branch-action-btn btn-edit-branch shadow-xs"
+                                                    th:data-id="${branch.id}" data-bs-toggle="modal"
+                                                    data-bs-target="#editBranchModal" title="Edit Branch">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </button>
+
+                                                <!-- Activate/Deactivate Toggle Button -->
+                                                <form th:action="@{/branches/{id}/toggle-status(id=${branch.id})}"
+                                                    method="post" class="d-inline-flex m-0 p-0">
+                                                    <button type="submit" class="btn branch-action-btn shadow-xs"
+                                                        th:classappend="${branch.status ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                                        th:title="${branch.status ? 'Deactivate Branch' : 'Activate Branch'}">
+                                                        <i class="bi"
+                                                            th:classappend="${branch.status ? 'bi-pause-circle-fill' : 'bi-play-circle-fill'}"></i>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Delete Button -->
+                                                <button type="button"
+                                                    class="btn btn-outline-danger branch-action-btn btn-delete-branch shadow-xs"
+                                                    th:data-id="${branch.id}" th:data-name="${branch.branchName}"
+                                                    th:data-code="${branch.branchCode}"
+                                                    th:data-users="${branch.assignedUsersCount}" data-bs-toggle="modal"
+                                                    data-bs-target="#deleteBranchModal" title="Delete Branch">
+                                                    <i class="bi bi-trash3-fill"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr id="noBranchResultsRow" class="d-none">
+                                        <td colspan="7" class="text-center py-5 text-muted fs-4">
+                                            <i class="bi bi-search fs-1 d-block mb-3 text-secondary"></i>
+                                            No branches match your search and filter criteria.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bottom Table Pagination Controls Bar -->
+                        <div class="card-footer bg-white border-top p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <span class="text-muted fs-5" id="branchPaginationInfo">Showing 1 to 15 of 0 branches</span>
+                            <nav aria-label="Branch Pagination Bottom">
+                                <ul class="pagination pagination-md m-0 gap-1" id="branchPaginationList">
+                                    <!-- Rendered dynamically -->
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <!-- ================= ADD BRANCH MODAL ================= -->
+    <div class="modal fade" id="addBranchModal" tabindex="-1" aria-labelledby="addBranchModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header text-white rounded-top-4" style="background-color: #006A4E;">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="addBranchModalLabel">
+                        <i class="bi bi-plus-circle-fill me-2"></i>Add New Branch
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <form th:action="@{/branches/create}" th:object="${branchForm}" method="post">
+                    <div class="modal-body p-4">
+                        <!-- Branch Code -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Branch Code <span
+                                    class="text-danger">*</span></label>
+                            <input type="text" th:field="*{branchCode}" class="form-control font-monospace"
+                                placeholder="e.g. 0001, 1120, ICT001" required>
+                        </div>
+
+                        <!-- Branch Name -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Branch Name <span
+                                    class="text-danger">*</span></label>
+                            <input type="text" th:field="*{branchName}" class="form-control"
+                                placeholder="e.g. Santinagar Branch" required>
+                        </div>
+
+                        <!-- Address -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Address</label>
+                            <textarea th:field="*{address}" class="form-control" rows="3"
+                                placeholder="Full postal address..."></textarea>
+                        </div>
+
+                        <!-- Status Switch -->
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" th:field="*{status}"
+                                id="addBranchStatusSwitch" checked>
+                            <label class="form-check-label fw-semibold text-dark" for="addBranchStatusSwitch">Branch
+                                Active</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3"
+                            data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white px-4 rounded-3 shadow-sm border-0"
+                            style="background-color: #006A4E;">Save Branch</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= EDIT BRANCH MODAL ================= -->
+    <div class="modal fade" id="editBranchModal" tabindex="-1" aria-labelledby="editBranchModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header text-white rounded-top-4" style="background-color: #004D3A;">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="editBranchModalLabel">
+                        <i class="bi bi-pencil-square me-2"></i>Update Branch Details
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <form th:action="@{/branches/update}" method="post">
+                    <input type="hidden" id="editBranchId" name="id">
+
+                    <div class="modal-body p-4">
+                        <!-- Branch Code -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Branch Code <span
+                                    class="text-danger">*</span></label>
+                            <input type="text" id="editBranchCode" name="branchCode" class="form-control font-monospace"
+                                required>
+                        </div>
+
+                        <!-- Branch Name -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Branch Name <span
+                                    class="text-danger">*</span></label>
+                            <input type="text" id="editBranchName" name="branchName" class="form-control" required>
+                        </div>
+
+                        <!-- Address -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Address</label>
+                            <textarea id="editAddress" name="address" class="form-control" rows="3"></textarea>
+                        </div>
+
+                        <!-- Status Switch -->
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" id="editBranchStatusSwitch" name="status"
+                                value="true">
+                            <label class="form-check-label fw-semibold text-dark" for="editBranchStatusSwitch">Branch
+                                Active</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3"
+                            data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white px-4 rounded-3 shadow-sm border-0"
+                            style="background-color: #004D3A;">Update Branch</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DELETE BRANCH MODAL ================= -->
+    <div class="modal fade" id="deleteBranchModal" tabindex="-1" aria-labelledby="deleteBranchModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header bg-danger text-white rounded-top-4">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="deleteBranchModalLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Branch Deletion
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <form id="deleteBranchForm" method="post" action="">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-body p-4">
+                        <div class="alert alert-danger border-0 rounded-3 mb-3 d-flex align-items-start">
+                            <i class="bi bi-building-fill-x fs-1 me-3 flex-shrink-0"></i>
+                            <div>
+                                <div class="fw-bold fs-5">Warning: Permanent Action!</div>
+                                <div class="fs-7">You are about to delete branch <strong id="modalDeleteBranchName"
+                                        class="font-monospace text-decoration-underline text-danger fw-bold">BRANCH_NAME</strong>.
+                                    This action cannot be undone.</div>
+                            </div>
+                        </div>
+
+                        <!-- Notice if assigned users exist -->
+                        <div id="deleteBranchWarningUsers" class="alert alert-warning border-0 rounded-3 mb-3 d-none">
+                            <i class="bi bi-people-fill me-2 fs-5"></i>
+                            <strong>Warning:</strong> <span id="modalBranchAssignedCount">N</span> user(s) are assigned
+                            to this branch. Deletion will be blocked until users are reassigned.
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">
+                                To confirm, please type <code class="text-danger fw-bold fs-6">DELETE</code> in
+                                uppercase below:
+                            </label>
+                            <input type="text" id="confirmBranchDeleteInput"
+                                class="form-control form-control-lg font-monospace text-center rounded-3 border-danger shadow-sm"
+                                placeholder="Type DELETE to confirm" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3"
+                            data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="confirmBranchDeleteBtn"
+                            class="btn btn-danger px-4 rounded-3 shadow-sm" disabled>
+                            <i class="bi bi-trash3-fill me-1"></i>Permanently Delete Branch
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= BULK IMPORT BRANCH MODAL ================= -->
+    <div class="modal fade" id="bulkImportModal" tabindex="-1" aria-labelledby="bulkImportModalLabel" aria-hidden="true"
+        data-bs-backdrop="static">
+        <div class="modal-dialog modal-xl modal-dialog-centered my-2" style="max-width: 1050px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="max-height: calc(100vh - 40px); display: flex; flex-direction: column;">
+                <div class="modal-header px-4 py-3 text-white flex-shrink-0"
+                    style="background: linear-gradient(135deg, #004D3A 0%, #006A4E 100%);">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 rounded-3 bg-white bg-opacity-10 text-white fs-3 d-flex align-items-center justify-content-center"
+                            style="width: 42px; height: 42px;">
+                            <i class="bi bi-file-earmark-excel-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-header-title text-white fw-bold mb-0 fs-5" id="bulkImportModalLabel">
+                                Bulk Import Branches
+                            </h5>
+                            <p class="text-white-50 small mb-0 fs-7">Upload official Excel file (.xlsx / .xls) to add or
+                                update branches in bulk</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-3 p-md-4 position-relative flex-grow-1 overflow-y-auto" style="max-height: calc(100vh - 180px);">
+                    <!-- Loading Overlay -->
+                    <div id="bulkLoadingOverlay"
+                        class="position-absolute top-0 start-0 w-100 h-100 bg-white bg-opacity-90 d-none d-flex flex-column align-items-center justify-content-center"
+                        style="z-index: 1055;">
+                        <div class="spinner-border text-success mb-3" role="status"
+                            style="width: 3.5rem; height: 3.5rem; border-width: 0.3em;"></div>
+                        <div class="fw-bold text-dark fs-5" id="bulkLoadingText">Validating file & checking
+                            duplicates...</div>
+                        <div class="text-muted small mt-1">Please wait while the system parses the spreadsheet records.
+                        </div>
+                    </div>
+
+                    <!-- STEP 1: UPLOAD FORM -->
+                    <div id="bulkStepUpload">
+                        <!-- Sample Template Download Box -->
+                        <div class="card border rounded-3 mb-3 p-2.5 px-3 bg-light-subtle"
+                            style="border-color: #E2E8F0 !important;">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div
+                                        class="p-2 rounded-3 bg-success bg-opacity-10 text-success fs-3 d-flex align-items-center justify-content-center">
+                                        <i class="bi bi-file-earmark-spreadsheet"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark fs-6">Official Sample Excel Template</div>
+                                        <div class="text-muted small fs-7">
+                                            The template contains mandatory headers: <code
+                                                class="fw-bold text-success bg-white px-1.5 py-0.5 border rounded">branch_code</code>,
+                                            <code
+                                                class="fw-bold text-success bg-white px-1.5 py-0.5 border rounded">branch_name</code>,
+                                            <code
+                                                class="fw-bold text-muted bg-white px-1.5 py-0.5 border rounded">address</code>.
+                                        </div>
+                                    </div>
+                                </div>
+                                <a th:href="@{/branches/sample-template}"
+                                    class="btn btn-sm btn-outline-success fw-bold px-3 py-2 rounded-3 shadow-sm">
+                                    <i class="bi bi-download me-1.5"></i>Download Sample Template (.xlsx)
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- File Input Drag Zone -->
+                        <div class="card border-2 border-dashed rounded-4 p-3.5 text-center mb-3"
+                            style="border-color: #CBD5E1 !important; background-color: #FAFCFE;">
+                            <div class="mb-2 text-muted">
+                                <i class="bi bi-cloud-arrow-up fs-1" style="color: #006A4E;"></i>
+                            </div>
+                            <h6 class="fw-bold text-dark mb-1 fs-6">Upload your Branch Excel Spreadsheet</h6>
+                            <p class="text-muted small mb-2 fs-7">Supported formats: <strong>.xlsx</strong>,
+                                <strong>.xls</strong> (Standard Sheet)</p>
+
+                            <div class="mx-auto" style="max-width: 480px;">
+                                <input type="file" id="bulkBranchFileInput"
+                                    class="form-control rounded-3 shadow-sm" accept=".xlsx, .xls">
+                            </div>
+                            <div class="form-text text-muted small mt-2 fs-7">
+                                <i class="bi bi-shield-check text-success me-1"></i>
+                                Validation will check header names, duplicate codes, and compare against existing
+                                database records.
+                            </div>
+                        </div>
+
+                        <!-- Error Box -->
+                        <div id="bulkUploadErrorAlert"
+                            class="alert alert-danger d-none py-2.5 px-3.5 border-0 rounded-3 shadow-sm mb-0">
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="bi bi-exclamation-octagon-fill fs-5 flex-shrink-0 mt-0.5"></i>
+                                <div>
+                                    <div class="fw-bold fs-7">Validation Error</div>
+                                    <div id="bulkUploadErrorText" class="small fs-7"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: VALIDATION & APPROVAL PREVIEW -->
+                    <div id="bulkStepPreview" class="d-none">
+                        <!-- KPI Metric Cards -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-4">
+                                <div class="p-3 rounded-4 border shadow-sm h-100"
+                                    style="background-color: #F0FDF4; border-color: #BBF7D0 !important;">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div>
+                                            <div class="small text-uppercase fw-bold text-success tracking-wide">New
+                                                 Branches</div>
+                                            <div class="fs-1 fw-bold text-success mb-0" id="previewNewCount">0</div>
+                                            <div class="text-success small opacity-75">Ready to be created</div>
+                                        </div>
+                                        <div class="p-3 rounded-circle bg-success bg-opacity-15 text-success fs-3">
+                                            <i class="bi bi-plus-circle-fill"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="p-3 rounded-4 border shadow-sm h-100"
+                                    style="background-color: #FFFBEB; border-color: #FDE68A !important;">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div>
+                                            <div
+                                                class="small text-uppercase fw-bold text-warning-emphasis tracking-wide">
+                                                Already in Database</div>
+                                            <div class="fs-1 fw-bold text-warning-emphasis mb-0"
+                                                id="previewExistingCount">0</div>
+                                            <div class="text-warning-emphasis small opacity-75">
+                                                <span id="previewChangedCount">0</span> with changes, <span
+                                                    id="previewIdenticalCount">0</span> identical
+                                            </div>
+                                        </div>
+                                        <div
+                                            class="p-3 rounded-circle bg-warning bg-opacity-20 text-warning-emphasis fs-3">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="p-3 rounded-4 border shadow-sm h-100"
+                                    style="background-color: #FEF2F2; border-color: #FECACA !important;">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div>
+                                            <div class="small text-uppercase fw-bold text-danger tracking-wide">Invalid
+                                                Rows</div>
+                                            <div class="fs-1 fw-bold text-danger mb-0" id="previewInvalidCount">0</div>
+                                            <div class="text-danger small opacity-75">Missing code or name</div>
+                                        </div>
+                                        <div class="p-3 rounded-circle bg-danger bg-opacity-15 text-danger fs-3">
+                                            <i class="bi bi-x-circle-fill"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Compare & Replace Strategy Control -->
+                        <div class="card border rounded-3 p-3 mb-3 shadow-sm"
+                            style="background-color: #F8FAFC; border-color: #E2E8F0 !important;">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div>
+                                    <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                                        <i class="bi bi-sliders text-primary fs-5"></i>
+                                        Existing Branch Handling Option:
+                                    </div>
+                                    <div class="text-muted small">Choose how the system should handle records that
+                                        already exist in the database.</div>
+                                </div>
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="form-check form-check-inline mb-0 p-2 px-3 border rounded-3 bg-white">
+                                        <input class="form-check-input" type="radio" name="overwriteOption"
+                                            id="optSkipExisting" value="false" checked>
+                                        <label class="form-check-label fw-semibold text-dark small cursor-pointer"
+                                            for="optSkipExisting">
+                                            <i class="bi bi-skip-forward-circle-fill text-muted me-1"></i>Skip Existing
+                                            (Import New Only)
+                                        </label>
+                                    </div>
+                                    <div class="form-check form-check-inline mb-0 p-2 px-3 border rounded-3 bg-white">
+                                        <input class="form-check-input" type="radio" name="overwriteOption"
+                                            id="optOverwriteExisting" value="true">
+                                        <label class="form-check-label fw-bold text-primary small cursor-pointer"
+                                            for="optOverwriteExisting">
+                                            <i class="bi bi-pencil-square text-primary me-1"></i>Compare & Replace
+                                            (Update Existing)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Filter Tabs & Stats Bar -->
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <div class="btn-group btn-group-sm rounded-3 shadow-sm overflow-hidden" role="group">
+                                <button type="button" class="btn btn-outline-secondary active btn-filter-preview px-3"
+                                    data-filter="ALL">
+                                    All (<span id="filterAllCount">0</span>)
+                                </button>
+                                <button type="button" class="btn btn-outline-success btn-filter-preview px-3"
+                                    data-filter="NEW">
+                                    <i class="bi bi-check-circle me-1"></i>New (<span id="filterNewCount">0</span>)
+                                </button>
+                                <button type="button" class="btn btn-outline-warning btn-filter-preview px-3"
+                                    data-filter="CHANGED">
+                                    <i class="bi bi-pencil me-1"></i>Modified (<span id="filterChangedCount">0</span>)
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-filter-preview px-3"
+                                    data-filter="IDENTICAL">
+                                    <i class="bi bi-check2-all me-1"></i>Identical (<span
+                                        id="filterIdenticalCount">0</span>)
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-filter-preview px-3"
+                                    data-filter="INVALID">
+                                    <i class="bi bi-x-circle me-1"></i>Invalid (<span id="filterInvalidCount">0</span>)
+                                </button>
+                            </div>
+                            <div class="small text-muted">
+                                Total parsed: <strong class="text-dark" id="previewTotalRows">0</strong> row(s)
+                            </div>
+                        </div>
+
+                        <!-- Preview Table -->
+                        <div class="table-responsive border rounded-3 shadow-sm"
+                            style="max-height: 260px; overflow-y: auto;">
+                            <table class="table table-sm table-hover align-middle mb-0" id="previewTable">
+                                <thead class="table-light sticky-top shadow-xs">
+                                    <tr class="text-uppercase fs-7 text-muted">
+                                        <th style="width: 50px;" class="text-center">#</th>
+                                        <th style="width: 140px;">Status</th>
+                                        <th style="width: 100px;">Code</th>
+                                        <th>Branch Name</th>
+                                        <th>Address</th>
+                                        <th>Comparison / Note</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="previewTableBody">
+                                    <!-- Populated dynamically via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Summary Approval Notice -->
+                        <div
+                            class="alert alert-info border-0 rounded-3 mt-3 py-2 px-3 mb-0 small d-flex align-items-center shadow-xs">
+                            <i class="bi bi-info-circle-fill me-2 fs-5 text-info flex-shrink-0"></i>
+                            <span id="bulkApprovalSummaryText">Review the results above before confirming.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="modal-footer bg-light rounded-bottom-4 px-4 py-2.5 flex-shrink-0">
+                    <div id="footerStepUpload" class="w-100 d-flex justify-content-between align-items-center">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3"
+                            data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" id="btnPreviewBulkImport"
+                            class="btn text-white px-4 py-2 rounded-3 shadow-sm border-0 fw-bold"
+                            style="background-color: #006A4E;">
+                            <i class="bi bi-search me-2"></i>Validate & Preview
+                        </button>
+                    </div>
+                    <div id="footerStepPreview" class="w-100 d-none d-flex justify-content-between align-items-center">
+                        <button type="button" id="btnBackToUpload"
+                            class="btn btn-outline-secondary px-3 py-2 rounded-3">
+                            <i class="bi bi-arrow-left me-1"></i> Choose Another File
+                        </button>
+                        <button type="button" id="btnConfirmBulkImport"
+                            class="btn text-white px-4 py-2 rounded-3 shadow-sm border-0 fw-bold"
+                            style="background-color: #004D3A;">
+                            <i class="bi bi-check2-circle me-1"></i> <span id="lblBtnActionText">Approve & Import
+                                Branches</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= BULK DELETE BRANCHES MODAL ================= -->
+    <div class="modal fade" id="bulkDeleteBranchesModal" tabindex="-1" aria-labelledby="bulkDeleteBranchesModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header bg-danger text-white rounded-top-4">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="bulkDeleteBranchesModalLabel">
+                        <i class="bi bi-trash3-fill me-2"></i>Confirm Bulk Deletion
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-danger border-0 rounded-3 mb-3 d-flex align-items-start">
+                        <i class="bi bi-exclamation-triangle-fill fs-1 me-3 flex-shrink-0"></i>
+                        <div>
+                            <div class="fw-bold fs-5">Warning: Bulk Permanent Delete!</div>
+                            <div class="fs-7">You are about to delete <strong id="bulkDeleteCountText"
+                                    class="fw-bold text-danger">0</strong> selected branch(es). This action cannot be
+                                undone.</div>
+                        </div>
+                    </div>
+
+                    <!-- Notice if assigned users exist -->
+                    <div id="bulkDeleteAssignedWarning" class="alert alert-warning border-0 rounded-3 mb-3 d-none">
+                        <i class="bi bi-people-fill me-2 fs-5"></i>
+                        <span id="bulkDeleteAssignedText"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark">
+                            To confirm, please type <code class="text-danger fw-bold fs-6">DELETE</code> in uppercase
+                            below:
+                        </label>
+                        <input type="text" id="confirmBulkDeleteInput"
+                            class="form-control form-control-lg font-monospace text-center rounded-3 border-danger shadow-sm"
+                            placeholder="Type DELETE to confirm" autocomplete="off"
+                            oninput="var b = document.getElementById('confirmBulkDeleteBtn'); if(b) b.disabled = (this.value.trim().toUpperCase() !== 'DELETE');"
+                            onkeyup="var b = document.getElementById('confirmBulkDeleteBtn'); if(b) b.disabled = (this.value.trim().toUpperCase() !== 'DELETE');">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                    <button type="button" class="btn btn-secondary px-4 rounded-3"
+                        data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="confirmBulkDeleteBtn" class="btn btn-danger px-4 rounded-3 shadow-sm"
+                        disabled onclick="window.executeBulkDelete && window.executeBulkDelete()">
+                        <i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // ================= EDIT BRANCH MODAL VIA AJAX =================
+            document.querySelectorAll('.btn-edit-branch').forEach(button => {
+                button.addEventListener('click', function () {
+                    const branchId = this.getAttribute('data-id');
+                    fetch(`/branches/${branchId}`)
+                        .then(response => response.json())
+                        .then(branch => {
+                            document.getElementById('editBranchId').value = branch.id;
+                            document.getElementById('editBranchCode').value = branch.branchCode;
+                            document.getElementById('editBranchName').value = branch.branchName;
+                            document.getElementById('editAddress').value = branch.address;
+                            document.getElementById('editBranchStatusSwitch').checked = branch.status;
+                        })
+                        .catch(err => console.error("Error loading branch details:", err));
+                });
+            });
+
+            // ================= SINGLE DELETE MODAL & 'DELETE' CONFIRMATION =================
+            const deleteBranchForm = document.getElementById('deleteBranchForm');
+            const confirmBranchDeleteInput = document.getElementById('confirmBranchDeleteInput');
+            const confirmBranchDeleteBtn = document.getElementById('confirmBranchDeleteBtn');
+            const modalDeleteBranchName = document.getElementById('modalDeleteBranchName');
+            const deleteBranchWarningUsers = document.getElementById('deleteBranchWarningUsers');
+            const modalBranchAssignedCount = document.getElementById('modalBranchAssignedCount');
+
+            document.querySelectorAll('.btn-delete-branch').forEach(button => {
+                button.addEventListener('click', function () {
+                    const branchId = this.getAttribute('data-id');
+                    const branchName = this.getAttribute('data-name');
+                    const branchCode = this.getAttribute('data-code');
+                    const assignedCount = parseInt(this.getAttribute('data-users') || '0', 10);
+
+                    deleteBranchForm.action = `/branches/${branchId}/delete`;
+                    modalDeleteBranchName.textContent = `${branchName} [${branchCode}]`;
+                    confirmBranchDeleteInput.value = '';
+                    confirmBranchDeleteBtn.disabled = true;
+
+                    if (assignedCount > 0) {
+                        modalBranchAssignedCount.textContent = assignedCount;
+                        deleteBranchWarningUsers.classList.remove('d-none');
+                    } else {
+                        deleteBranchWarningUsers.classList.add('d-none');
+                    }
+                });
+            });
+
+            if (confirmBranchDeleteInput) {
+                confirmBranchDeleteInput.addEventListener('input', function () {
+                    confirmBranchDeleteBtn.disabled = (this.value.trim() !== 'DELETE');
+                });
+            }
+
+            // ================= PAGINATION, SEARCH, FILTER, SORT & ROW SELECTION =================
+            const allTableRows = Array.from(document.querySelectorAll('#branchesTableBody tr.branch-table-row'));
+            const noBranchResultsRow = document.getElementById('noBranchResultsRow');
+            const branchSearchInput = document.getElementById('branchSearchInput');
+            const branchStatusFilter = document.getElementById('branchStatusFilter');
+            const branchResetFilterBtn = document.getElementById('branchResetFilterBtn');
+            const branchPageSizeSelect = document.getElementById('branchPageSizeSelect');
+            const paginationInfo = document.getElementById('branchPaginationInfo');
+            const paginationInfoTop = document.getElementById('branchPaginationInfoTop');
+            const paginationList = document.getElementById('branchPaginationList');
+
+            const sortBranchCodeTh = document.getElementById('sortBranchCodeTh');
+            const sortBranchCodeIcon = document.getElementById('sortBranchCodeIcon');
+            const sortBranchNameTh = document.getElementById('sortBranchNameTh');
+            const sortBranchNameIcon = document.getElementById('sortBranchNameIcon');
+
+            const selectAllBranches = document.getElementById('selectAllBranches');
+            const bulkActionsToolbar = document.getElementById('bulkActionsToolbar');
+            const selectedCountBadge = document.getElementById('selectedCountBadge');
+            const btnBulkActivate = document.getElementById('btnBulkActivate');
+            const btnBulkDeactivate = document.getElementById('btnBulkDeactivate');
+            const btnBulkDeleteTrigger = document.getElementById('btnBulkDeleteTrigger');
+            const btnBulkDeselectAll = document.getElementById('btnBulkDeselectAll');
+
+            let currentPage = 1;
+            let currentSortColumn = null; // 'code' or 'name'
+            let currentSortDirection = null; // 'asc' or 'desc'
+            let filteredRows = [...allTableRows];
+            const selectedBranchIds = new Set();
+
+            function getActivePageSize() {
+                if (branchPageSizeSelect) {
+                    return branchPageSizeSelect.value;
+                }
+                return '15';
+            }
+
+            function applySorting() {
+                if (!currentSortColumn || !currentSortDirection) return;
+
+                filteredRows.sort((a, b) => {
+                    let valA = '';
+                    let valB = '';
+
+                    if (currentSortColumn === 'code') {
+                        valA = (a.getAttribute('data-code') || '').trim();
+                        valB = (b.getAttribute('data-code') || '').trim();
+
+                        const isNumA = /^\d+$/.test(valA);
+                        const isNumB = /^\d+$/.test(valB);
+                        if (isNumA && isNumB) {
+                            const numA = parseInt(valA, 10);
+                            const numB = parseInt(valB, 10);
+                            return currentSortDirection === 'asc' ? numA - numB : numB - numA;
+                        }
+                        return currentSortDirection === 'asc'
+                            ? valA.localeCompare(valB, undefined, { numeric: true, sensitivity: 'base' })
+                            : valB.localeCompare(valA, undefined, { numeric: true, sensitivity: 'base' });
+                    } else if (currentSortColumn === 'name') {
+                        valA = (a.getAttribute('data-name') || '').trim();
+                        valB = (b.getAttribute('data-name') || '').trim();
+                        return currentSortDirection === 'asc'
+                            ? valA.localeCompare(valB, 'en', { sensitivity: 'base' })
+                            : valB.localeCompare(valA, 'en', { sensitivity: 'base' });
+                    }
+                    return 0;
+                });
+
+                // Re-append sorted rows into DOM tbody so visual order matches array order
+                const tbody = document.getElementById('branchesTableBody');
+                if (tbody) {
+                    filteredRows.forEach(row => tbody.appendChild(row));
+                    if (noBranchResultsRow) tbody.appendChild(noBranchResultsRow);
+                }
+            }
+
+            function updateSortIcons() {
+                if (sortBranchCodeIcon) {
+                    if (currentSortColumn === 'code') {
+                        sortBranchCodeIcon.className = currentSortDirection === 'asc'
+                            ? 'bi bi-sort-numeric-down text-primary ms-1'
+                            : 'bi bi-sort-numeric-up-alt text-primary ms-1';
+                    } else {
+                        sortBranchCodeIcon.className = 'bi bi-arrow-down-up text-muted ms-1';
+                    }
+                }
+
+                if (sortBranchNameIcon) {
+                    if (currentSortColumn === 'name') {
+                        sortBranchNameIcon.className = currentSortDirection === 'asc'
+                            ? 'bi bi-sort-alpha-down text-primary ms-1'
+                            : 'bi bi-sort-alpha-up-alt text-primary ms-1';
+                    } else {
+                        sortBranchNameIcon.className = 'bi bi-arrow-down-up text-muted ms-1';
+                    }
+                }
+            }
+
+            if (sortBranchCodeTh) {
+                sortBranchCodeTh.addEventListener('click', function () {
+                    if (currentSortColumn === 'code') {
+                        currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        currentSortColumn = 'code';
+                        currentSortDirection = 'asc';
+                    }
+                    updateSortIcons();
+                    applySorting();
+                    currentPage = 1;
+                    renderBranchesPage();
+                });
+            }
+
+            if (sortBranchNameTh) {
+                sortBranchNameTh.addEventListener('click', function () {
+                    if (currentSortColumn === 'name') {
+                        currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        currentSortColumn = 'name';
+                        currentSortDirection = 'asc';
+                    }
+                    updateSortIcons();
+                    applySorting();
+                    currentPage = 1;
+                    renderBranchesPage();
+                });
+            }
+
+            function filterBranches() {
+                const searchTerm = (branchSearchInput ? branchSearchInput.value : '').toLowerCase().trim();
+                const selectedStatus = (branchStatusFilter ? branchStatusFilter.value : '').toLowerCase();
+
+                filteredRows = allTableRows.filter(row => {
+                    const textContent = row.textContent.toLowerCase();
+                    const statusAttr = (row.getAttribute('data-status') || '').toLowerCase();
+
+                    const matchesSearch = !searchTerm || textContent.includes(searchTerm);
+                    const matchesStatus = !selectedStatus || statusAttr === selectedStatus;
+                    return matchesSearch && matchesStatus;
+                });
+
+                applySorting();
+                currentPage = 1;
+                renderBranchesPage();
+            }
+
+            if (branchSearchInput) branchSearchInput.addEventListener('input', filterBranches);
+            if (branchStatusFilter) branchStatusFilter.addEventListener('change', filterBranches);
+            if (branchResetFilterBtn) {
+                branchResetFilterBtn.addEventListener('click', function () {
+                    if (branchSearchInput) branchSearchInput.value = '';
+                    if (branchStatusFilter) branchStatusFilter.value = '';
+                    currentSortColumn = null;
+                    currentSortDirection = null;
+                    updateSortIcons();
+                    filterBranches();
+                });
+            }
+
+            function renderBranchesPage() {
+                const totalFiltered = filteredRows.length;
+
+                // Hide all rows first
+                allTableRows.forEach(row => row.classList.add('d-none'));
+
+                if (totalFiltered === 0) {
+                    if (noBranchResultsRow) noBranchResultsRow.classList.remove('d-none');
+                    if (paginationInfo) paginationInfo.textContent = 'Showing 0 of 0 branches';
+                    if (paginationInfoTop) paginationInfoTop.textContent = 'Showing 0 of 0 branches';
+                    if (paginationList) paginationList.innerHTML = '';
+                    updateSelectionUI();
+                    return;
+                }
+
+                if (noBranchResultsRow) noBranchResultsRow.classList.add('d-none');
+
+                // Determine effective page size
+                const sizeSetting = getActivePageSize();
+                const currentLimit = sizeSetting === 'all' ? totalFiltered : (parseInt(sizeSetting, 10) || 15);
+                const totalPages = Math.ceil(totalFiltered / currentLimit) || 1;
+
+                if (currentPage > totalPages) currentPage = totalPages;
+                if (currentPage < 1) currentPage = 1;
+
+                const startIndex = (currentPage - 1) * currentLimit;
+                const endIndex = Math.min(startIndex + currentLimit, totalFiltered);
+
+                // Show visible slice
+                for (let i = startIndex; i < endIndex; i++) {
+                    filteredRows[i].classList.remove('d-none');
+                }
+
+                // Update Info Text at Top and Bottom
+                const infoHtml = `Showing <span class="fw-bold text-dark">${startIndex + 1}</span> to <span class="fw-bold text-dark">${endIndex}</span> of <span class="fw-bold text-dark">${totalFiltered}</span> branches`;
+                if (paginationInfo) paginationInfo.innerHTML = infoHtml;
+                if (paginationInfoTop) paginationInfoTop.innerHTML = infoHtml;
+
+                // Build Pagination Buttons for Bottom
+                renderPaginationControls(paginationList, totalPages);
+
+                // Update Select All checkbox for current page
+                updateSelectionUI();
+            }
+
+            function renderPaginationControls(targetList, totalPages) {
+                if (!targetList) return;
+                targetList.innerHTML = '';
+
+                if (totalPages <= 1) return;
+
+                // Helper to create page link item
+                function createPageItem(page, text, isActive = false) {
+                    const li = document.createElement('li');
+                    li.className = `page-item ${isActive ? 'active' : ''}`;
+                    const a = document.createElement('a');
+                    a.className = `page-link rounded-circle d-flex align-items-center justify-content-center fw-semibold fs-6 ${isActive ? 'text-white' : 'text-dark'}`;
+                    a.style.width = '36px';
+                    a.style.height = '36px';
+                    a.style.minWidth = '36px';
+                    if (isActive) {
+                        a.style.backgroundColor = '#006A4E';
+                        a.style.borderColor = '#006A4E';
+                    }
+                    a.innerHTML = text;
+                    a.href = 'javascript:void(0);';
+                    if (!isActive) {
+                        a.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            currentPage = page;
+                            renderBranchesPage();
+                        });
+                    }
+                    li.appendChild(a);
+                    return li;
+                }
+
+                // Previous button
+                const prevLi = document.createElement('li');
+                prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+                const prevA = document.createElement('a');
+                prevA.className = 'page-link btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold fs-6';
+                prevA.innerHTML = '<i class="bi bi-chevron-left me-1"></i>Prev';
+                prevA.href = 'javascript:void(0);';
+                if (currentPage > 1) {
+                    prevA.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        currentPage--;
+                        renderBranchesPage();
+                    });
+                }
+                prevLi.appendChild(prevA);
+                targetList.appendChild(prevLi);
+
+                const blockIndex = Math.floor((currentPage - 1) / 4);
+                const startPage = 1 + blockIndex * 4;
+                const endPage = Math.min(totalPages, startPage + 4);
+
+                // First Page: 1 (if start of block is > 1)
+                if (startPage > 1) {
+                    targetList.appendChild(createPageItem(1, '1', currentPage === 1));
+                    if (startPage > 2) {
+                        const liEllipsis = document.createElement('li');
+                        liEllipsis.className = 'page-item disabled';
+                        liEllipsis.innerHTML = '<span class="page-link rounded-circle d-flex align-items-center justify-content-center text-muted border-0 bg-transparent" style="width:36px;height:36px;">…</span>';
+                        targetList.appendChild(liEllipsis);
+                    }
+                }
+
+                // 5 Page Numbers in Current Block
+                for (let p = startPage; p <= endPage; p++) {
+                    targetList.appendChild(createPageItem(p, p.toString(), currentPage === p));
+                }
+
+                // Right Ellipsis (if end of block < last page - 1)
+                if (endPage < totalPages - 1) {
+                    const liEllipsis = document.createElement('li');
+                    liEllipsis.className = 'page-item disabled';
+                    liEllipsis.innerHTML = '<span class="page-link rounded-circle d-flex align-items-center justify-content-center text-muted border-0 bg-transparent" style="width:36px;height:36px;">…</span>';
+                    targetList.appendChild(liEllipsis);
+                }
+
+                // Last Page: totalPages (if end of block < last page)
+                if (endPage < totalPages) {
+                    targetList.appendChild(createPageItem(totalPages, totalPages.toString(), currentPage === totalPages));
+                }
+
+                // Next button
+                const nextLi = document.createElement('li');
+                nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+                const nextA = document.createElement('a');
+                nextA.className = 'page-link btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold fs-6';
+                nextA.innerHTML = 'Next<i class="bi bi-chevron-right ms-1"></i>';
+                nextA.href = 'javascript:void(0);';
+                if (currentPage < totalPages) {
+                    nextA.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        currentPage++;
+                        renderBranchesPage();
+                    });
+                }
+                nextLi.appendChild(nextA);
+                targetList.appendChild(nextLi);
+            }
+
+            // Page size select event
+            if (branchPageSizeSelect) {
+                branchPageSizeSelect.addEventListener('change', function () {
+                    currentPage = 1;
+                    renderBranchesPage();
+                });
+            }
+
+            // Initial trigger on page load
+            renderBranchesPage();
+
+            function updateSelectionUI() {
+                const visibleCheckboxes = Array.from(document.querySelectorAll('#branchesTableBody tr:not(.d-none) .branch-row-checkbox'));
+
+                // Update checked state on all checkboxes based on set
+                document.querySelectorAll('.branch-row-checkbox').forEach(cb => {
+                    const id = parseInt(cb.getAttribute('data-id'), 10);
+                    cb.checked = selectedBranchIds.has(id);
+                });
+
+                // Update select-all checkbox
+                if (visibleCheckboxes.length > 0) {
+                    const allVisibleSelected = visibleCheckboxes.every(cb => cb.checked);
+                    const someVisibleSelected = visibleCheckboxes.some(cb => cb.checked);
+                    selectAllBranches.checked = allVisibleSelected;
+                    selectAllBranches.indeterminate = !allVisibleSelected && someVisibleSelected;
+                } else {
+                    selectAllBranches.checked = false;
+                    selectAllBranches.indeterminate = false;
+                }
+
+                // Update Toolbar
+                const count = selectedBranchIds.size;
+                if (count > 0) {
+                    selectedCountBadge.textContent = count;
+                    bulkActionsToolbar.classList.remove('d-none');
+                } else {
+                    bulkActionsToolbar.classList.add('d-none');
+                }
+            }
+
+            // Select All Event
+            if (selectAllBranches) {
+                selectAllBranches.addEventListener('change', function () {
+                    const isChecked = this.checked;
+                    const visibleCheckboxes = document.querySelectorAll('#branchesTableBody tr:not(.d-none) .branch-row-checkbox');
+                    visibleCheckboxes.forEach(cb => {
+                        const id = parseInt(cb.getAttribute('data-id'), 10);
+                        if (isChecked) {
+                            selectedBranchIds.add(id);
+                        } else {
+                            selectedBranchIds.delete(id);
+                        }
+                    });
+                    updateSelectionUI();
+                });
+            }
+
+            // Individual Row Checkbox Event (Delegated)
+            document.getElementById('branchesTableBody').addEventListener('change', function (e) {
+                if (e.target.classList.contains('branch-row-checkbox')) {
+                    const id = parseInt(e.target.getAttribute('data-id'), 10);
+                    if (e.target.checked) {
+                        selectedBranchIds.add(id);
+                    } else {
+                        selectedBranchIds.delete(id);
+                    }
+                    updateSelectionUI();
+                }
+            });
+
+            // Clear Selection
+            if (btnBulkDeselectAll) {
+                btnBulkDeselectAll.addEventListener('click', function () {
+                    selectedBranchIds.clear();
+                    updateSelectionUI();
+                });
+            }
+
+            // Filter & Search Events
+            if (branchSearchInput) branchSearchInput.addEventListener('input', filterBranches);
+            if (branchStatusFilter) branchStatusFilter.addEventListener('change', filterBranches);
+            if (branchPageSizeSelect) branchPageSizeSelect.addEventListener('change', () => {
+                currentPage = 1;
+                renderBranchesPage();
+            });
+
+            if (branchResetFilterBtn) {
+                branchResetFilterBtn.addEventListener('click', function () {
+                    if (branchSearchInput) branchSearchInput.value = '';
+                    if (branchStatusFilter) branchStatusFilter.value = '';
+                    if (branchPageSizeSelect) branchPageSizeSelect.value = '15';
+                    currentSortColumn = null;
+                    currentSortDirection = null;
+                    updateSortIcons();
+                    filterBranches();
+                });
+            }
+
+            // ================= BULK ACTIONS: ACTIVATE / DEACTIVATE =================
+            function executeBulkStatus(status) {
+                const ids = Array.from(selectedBranchIds);
+                if (ids.length === 0) return;
+
+                const statusStr = status ? "activate" : "deactivate";
+                if (!confirm(`Are you sure you want to ${statusStr} ${ids.length} selected branch(es)?`)) {
+                    return;
+                }
+
+                fetch(`/branches/bulk-status?status=${status}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(ids)
+                })
+                    .then(async res => {
+                        if (res.redirected || (res.url && res.url.includes('/login'))) {
+                            window.location.href = '/login';
+                            return;
+                        }
+                        if (res.status === 401 || res.status === 403) {
+                            alert("Session expired or permission denied. Redirecting to login...");
+                            window.location.href = '/login';
+                            return;
+                        }
+                        const contentType = res.headers.get("content-type");
+                        if (contentType && contentType.includes("application/json")) {
+                            return res.json();
+                        }
+                        const text = await res.text();
+                        if (text.includes("<!DOCTYPE") || text.includes("<html")) {
+                            window.location.href = '/login';
+                            return;
+                        }
+                        throw new Error(text.substring(0, 120));
+                    })
+                    .then(data => {
+                        if (!data) return;
+                        if (data.success) {
+                            window.location.reload();
+                        } else {
+                            alert("Bulk update failed: " + (data.message || "Unknown error"));
+                        }
+                    })
+                    .catch(err => alert("Bulk update failed: " + err.message));
+            }
+
+            if (btnBulkActivate) btnBulkActivate.addEventListener('click', () => executeBulkStatus(true));
+            if (btnBulkDeactivate) btnBulkDeactivate.addEventListener('click', () => executeBulkStatus(false));
+
+            // ================= BULK DELETE MODAL HANDLER =================
+            const bulkDeleteModalEl = document.getElementById('bulkDeleteBranchesModal');
+            const confirmBulkDeleteInput = document.getElementById('confirmBulkDeleteInput');
+            const confirmBulkDeleteBtn = document.getElementById('confirmBulkDeleteBtn');
+            const bulkDeleteCountText = document.getElementById('bulkDeleteCountText');
+            const bulkDeleteAssignedWarning = document.getElementById('bulkDeleteAssignedWarning');
+            const bulkDeleteAssignedText = document.getElementById('bulkDeleteAssignedText');
+
+            function syncSelectedBranches() {
+                document.querySelectorAll('.branch-row-checkbox:checked').forEach(cb => {
+                    const id = parseInt(cb.getAttribute('data-id') || cb.value, 10);
+                    if (!isNaN(id)) selectedBranchIds.add(id);
+                });
+                const ids = Array.from(selectedBranchIds);
+                const count = ids.length;
+                if (bulkDeleteCountText) {
+                    bulkDeleteCountText.textContent = count;
+                }
+                if (selectedCountBadge) {
+                    selectedCountBadge.textContent = count;
+                }
+                if (count > 0 && bulkActionsToolbar) {
+                    bulkActionsToolbar.classList.remove('d-none');
+                }
+                return ids;
+            }
+            window.syncSelectedBranches = syncSelectedBranches;
+
+            function checkBulkDeleteValidation() {
+                if (confirmBulkDeleteBtn && confirmBulkDeleteInput) {
+                    const typed = confirmBulkDeleteInput.value.trim().toUpperCase();
+                    confirmBulkDeleteBtn.disabled = (typed !== 'DELETE');
+                }
+            }
+
+            if (confirmBulkDeleteInput) {
+                confirmBulkDeleteInput.addEventListener('input', checkBulkDeleteValidation);
+                confirmBulkDeleteInput.addEventListener('keyup', checkBulkDeleteValidation);
+                confirmBulkDeleteInput.addEventListener('change', checkBulkDeleteValidation);
+            }
+
+            if (btnBulkDeleteTrigger) {
+                btnBulkDeleteTrigger.addEventListener('click', function () {
+                    syncSelectedBranches();
+                    if (confirmBulkDeleteInput) confirmBulkDeleteInput.value = '';
+                    if (confirmBulkDeleteBtn) {
+                        confirmBulkDeleteBtn.disabled = true;
+                        confirmBulkDeleteBtn.innerHTML = '<i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected';
+                    }
+                });
+            }
+
+            if (bulkDeleteModalEl) {
+                bulkDeleteModalEl.addEventListener('show.bs.modal', function () {
+                    const ids = syncSelectedBranches();
+                    if (confirmBulkDeleteInput) confirmBulkDeleteInput.value = '';
+                    if (confirmBulkDeleteBtn) {
+                        confirmBulkDeleteBtn.disabled = true;
+                        confirmBulkDeleteBtn.innerHTML = '<i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected';
+                    }
+
+                    // Check for branches with assigned users
+                    let assignedCount = 0;
+                    document.querySelectorAll('.branch-row-checkbox').forEach(cb => {
+                        const id = parseInt(cb.getAttribute('data-id') || cb.value, 10);
+                        if (selectedBranchIds.has(id) || cb.checked) {
+                            const users = parseInt(cb.getAttribute('data-users') || '0', 10);
+                            if (users > 0) assignedCount++;
+                        }
+                    });
+
+                    if (assignedCount > 0) {
+                        if (bulkDeleteAssignedText) {
+                            bulkDeleteAssignedText.textContent = `${assignedCount} of the selected branches have assigned users and will be safely SKIPPED from deletion.`;
+                        }
+                        if (bulkDeleteAssignedWarning) {
+                            bulkDeleteAssignedWarning.classList.remove('d-none');
+                        }
+                    } else {
+                        if (bulkDeleteAssignedWarning) {
+                            bulkDeleteAssignedWarning.classList.add('d-none');
+                        }
+                    }
+                });
+            }
+
+            window.executeBulkDelete = function () {
+                let ids = Array.from(selectedBranchIds);
+                if (ids.length === 0) {
+                    document.querySelectorAll('.branch-row-checkbox:checked').forEach(cb => {
+                        const id = parseInt(cb.getAttribute('data-id') || cb.value, 10);
+                        if (!isNaN(id) && !ids.includes(id)) ids.push(id);
+                    });
+                }
+                if (ids.length === 0) {
+                    alert("Please select at least 1 branch to delete.");
+                    return;
+                }
+
+                const btn = document.getElementById('confirmBulkDeleteBtn');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Deleting...';
+                }
+
+                fetch('/branches/bulk-delete', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(ids)
+                })
+                    .then(async res => {
+                        if (res.redirected || (res.url && res.url.includes('/login'))) {
+                            window.location.href = '/login';
+                            return;
+                        }
+                        if (res.status === 401 || res.status === 403) {
+                            alert("Session expired or permission denied. Redirecting to login...");
+                            window.location.href = '/login';
+                            return;
+                        }
+                        const contentType = res.headers.get("content-type");
+                        if (contentType && contentType.includes("application/json")) {
+                            return res.json();
+                        }
+                        const text = await res.text();
+                        if (text.includes("<!DOCTYPE") || text.includes("<html")) {
+                            window.location.href = '/login';
+                            return;
+                        }
+                        throw new Error(text.substring(0, 120));
+                    })
+                    .then(data => {
+                        if (!data) return;
+                        if (data.success) {
+                            if (data.deletedCount === 0 && data.skippedCount > 0) {
+                                let skippedDetails = "";
+                                if (data.skippedNames && data.skippedNames.length > 0) {
+                                    skippedDetails = "\n\nSkipped branches:\n• " + data.skippedNames.join("\n• ");
+                                }
+                                alert("Cannot delete selected branch(es):\n" + (data.message || "Selected branches have assigned users or active applications and cannot be deleted.") + skippedDetails);
+                                if (btn) {
+                                    btn.disabled = false;
+                                    btn.innerHTML = '<i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected';
+                                }
+                            } else if (data.skippedCount > 0) {
+                                alert(data.message);
+                                window.location.reload();
+                            } else {
+                                window.location.reload();
+                            }
+                        } else {
+                            alert("Bulk delete failed: " + (data.message || "Unknown error"));
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.innerHTML = '<i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected';
+                            }
+                        }
+                    })
+                    .catch(err => {
+                        alert("Bulk delete failed: " + err.message);
+                        if (btn) {
+                            btn.disabled = false;
+                            btn.innerHTML = '<i class="bi bi-trash3-fill me-1"></i>Confirm & Delete Selected';
+                        }
+                    });
+            };
+
+            if (confirmBulkDeleteBtn) {
+                confirmBulkDeleteBtn.addEventListener('click', window.executeBulkDelete);
+            }
+
+            // Initial Table Render
+            renderBranchesPage();
+
+            // ================= BULK IMPORT EXCEL WORKFLOW =================
+            const bulkFileInput = document.getElementById('bulkBranchFileInput');
+            const btnPreviewBulk = document.getElementById('btnPreviewBulkImport');
+            const btnBackToUpload = document.getElementById('btnBackToUpload');
+            const btnConfirmBulk = document.getElementById('btnConfirmBulkImport');
+            const bulkStepUpload = document.getElementById('bulkStepUpload');
+            const bulkStepPreview = document.getElementById('bulkStepPreview');
+            const footerStepUpload = document.getElementById('footerStepUpload');
+            const footerStepPreview = document.getElementById('footerStepPreview');
+            const bulkLoadingOverlay = document.getElementById('bulkLoadingOverlay');
+            const bulkLoadingText = document.getElementById('bulkLoadingText');
+            const bulkUploadErrorAlert = document.getElementById('bulkUploadErrorAlert');
+            const bulkUploadErrorText = document.getElementById('bulkUploadErrorText');
+
+            let parsedBulkData = null;
+            let parsedBulkItems = [];
+
+            function showBulkLoading(text) {
+                bulkLoadingText.textContent = text || 'Processing...';
+                bulkLoadingOverlay.classList.remove('d-none');
+            }
+
+            function hideBulkLoading() {
+                bulkLoadingOverlay.classList.add('d-none');
+            }
+
+            function showBulkError(msg) {
+                bulkUploadErrorText.textContent = msg;
+                bulkUploadErrorAlert.classList.remove('d-none');
+            }
+
+            function hideBulkError() {
+                bulkUploadErrorAlert.classList.add('d-none');
+            }
+
+            if (btnPreviewBulk) {
+                btnPreviewBulk.addEventListener('click', function () {
+                    hideBulkError();
+                    const file = bulkFileInput.files[0];
+                    if (!file) {
+                        showBulkError("Please choose an Excel file (.xlsx or .xls) first.");
+                        return;
+                    }
+
+                    const formData = new FormData();
+                    formData.append("file", file);
+
+                    showBulkLoading("Checking headers, validating fields, and comparing with database...");
+
+                    fetch('/branches/bulk-preview', {
+                        method: 'POST',
+                        body: formData
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            hideBulkLoading();
+                            if (!data.success) {
+                                showBulkError(data.message || "Failed to validate file.");
+                                return;
+                            }
+
+                            parsedBulkData = data;
+                            parsedBulkItems = data.items || [];
+                            renderBulkPreview(data);
+                        })
+                        .catch(err => {
+                            hideBulkLoading();
+                            showBulkError("Failed to upload and validate file: " + err.message);
+                        });
+                });
+            }
+
+            function updateActionBtnText() {
+                if (!parsedBulkData) return;
+                const isOverwrite = document.getElementById('optOverwriteExisting').checked;
+                const newCount = parsedBulkData.newCount || 0;
+                const existingCount = parsedBulkData.existingCount || 0;
+                const btnActionLabel = document.getElementById('lblBtnActionText');
+                const summaryEl = document.getElementById('bulkApprovalSummaryText');
+
+                if (isOverwrite) {
+                    const totalToProcess = newCount + existingCount;
+                    if (totalToProcess > 0) {
+                        btnActionLabel.textContent = `Approve & Import ${newCount} New + Update ${existingCount} Existing`;
+                        btnConfirmBulk.disabled = false;
+                        summaryEl.innerHTML = `Will create <strong>${newCount} new branches</strong> and update <strong>${existingCount} existing branches</strong> with the data in this file.`;
+                    } else {
+                        btnActionLabel.textContent = `No Branches to Process`;
+                        btnConfirmBulk.disabled = true;
+                    }
+                } else {
+                    if (newCount > 0) {
+                        btnActionLabel.textContent = `Approve & Import ${newCount} New Branches`;
+                        btnConfirmBulk.disabled = false;
+                        summaryEl.innerHTML = `Will create <strong>${newCount} new branches</strong>. Existing <strong>${existingCount} branches</strong> will be safely skipped.`;
+                    } else {
+                        btnActionLabel.textContent = `No New Branches to Import`;
+                        btnConfirmBulk.disabled = true;
+                        summaryEl.innerHTML = `<strong>No new branches found.</strong> All ${parsedBulkData.totalRows} branch(es) already exist in the database. Choose 'Compare & Replace' option above if you want to update them.`;
+                    }
+                }
+            }
+
+            document.querySelectorAll('input[name="overwriteOption"]').forEach(r => {
+                r.addEventListener('change', updateActionBtnText);
+            });
+
+            function renderBulkPreview(data) {
+                document.getElementById('previewNewCount').textContent = data.newCount;
+                document.getElementById('previewExistingCount').textContent = data.existingCount;
+                document.getElementById('previewChangedCount').textContent = data.existingChangedCount || 0;
+                document.getElementById('previewIdenticalCount').textContent = data.existingIdenticalCount || 0;
+                document.getElementById('previewInvalidCount').textContent = data.invalidCount;
+                document.getElementById('previewTotalRows').textContent = data.totalRows;
+
+                document.getElementById('filterAllCount').textContent = data.totalRows;
+                document.getElementById('filterNewCount').textContent = data.newCount;
+                document.getElementById('filterChangedCount').textContent = data.existingChangedCount || 0;
+                document.getElementById('filterIdenticalCount').textContent = data.existingIdenticalCount || 0;
+                document.getElementById('filterInvalidCount').textContent = data.invalidCount;
+
+                updateActionBtnText();
+
+                const tbody = document.getElementById('previewTableBody');
+                tbody.innerHTML = '';
+
+                parsedBulkItems.forEach((item, index) => {
+                    const tr = document.createElement('tr');
+
+                    let filterCategory = item.status;
+                    if (item.status === 'EXISTS_IN_DB') {
+                        filterCategory = item.hasChanges ? 'CHANGED' : 'IDENTICAL';
+                    }
+                    tr.setAttribute('data-category', filterCategory);
+
+                    let statusBadge = '';
+                    if (item.status === 'NEW') {
+                        statusBadge = '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check-circle me-1"></i>New</span>';
+                    } else if (item.status === 'EXISTS_IN_DB') {
+                        if (item.hasChanges) {
+                            statusBadge = '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1"><i class="bi bi-pencil me-1"></i>Exists (Modified)</span>';
+                        } else {
+                            statusBadge = '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1"><i class="bi bi-check2-all me-1"></i>Exists (Identical)</span>';
+                        }
+                    } else if (item.status === 'DUPLICATE_IN_FILE') {
+                        statusBadge = '<span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1"><i class="bi bi-files me-1"></i>File Dup</span>';
+                    } else {
+                        statusBadge = '<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1"><i class="bi bi-x-circle me-1"></i>Invalid</span>';
+                    }
+
+                    let nameHtml = `<div class="fw-bold text-dark">${escapeHtml(item.branchName || '—')}</div>`;
+                    if (item.status === 'EXISTS_IN_DB' && item.existingBranchName && item.branchName && (item.branchName.trim().toLowerCase() !== item.existingBranchName.trim().toLowerCase())) {
+                        nameHtml = `<div>
+                            <div class="fw-bold text-primary">${escapeHtml(item.branchName)}</div>
+                            <div class="fs-8 text-muted"><span class="badge bg-light text-secondary border me-1">DB:</span><span class="text-decoration-line-through">${escapeHtml(item.existingBranchName)}</span></div>
+                        </div>`;
+                    }
+
+                    let addressHtml = `<div class="small text-muted">${escapeHtml(item.address || '—')}</div>`;
+                    if (item.status === 'EXISTS_IN_DB' && item.hasChanges && item.existingAddress && ((item.address || '').trim().toLowerCase() !== item.existingAddress.trim().toLowerCase())) {
+                        addressHtml = `<div>
+                            <div class="small text-dark">${escapeHtml(item.address || '—')}</div>
+                            <div class="fs-8 text-muted"><span class="badge bg-light text-secondary border me-1">DB:</span><span class="text-decoration-line-through">${escapeHtml(item.existingAddress)}</span></div>
+                        </div>`;
+                    }
+
+                    tr.innerHTML = `
+                        <td class="text-center text-muted fw-semibold">${item.rowIndex || (index + 1)}</td>
+                        <td>${statusBadge}</td>
+                        <td><span class="badge bg-light text-dark border font-monospace fw-bold">${escapeHtml(item.branchCode || '—')}</span></td>
+                        <td>${nameHtml}</td>
+                        <td>${addressHtml}</td>
+                        <td class="small ${item.status === 'NEW' ? 'text-success' : (item.status === 'INVALID' ? 'text-danger fw-semibold' : 'text-warning-emphasis')}">${escapeHtml(item.message || '')}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                bulkStepUpload.classList.add('d-none');
+                footerStepUpload.classList.remove('d-flex');
+                footerStepUpload.classList.add('d-none');
+
+                bulkStepPreview.classList.remove('d-none');
+                footerStepPreview.classList.remove('d-none');
+                footerStepPreview.classList.add('d-flex');
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            // Filter Tabs on Preview Modal
+            document.querySelectorAll('.btn-filter-preview').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.btn-filter-preview').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+
+                    const filter = this.getAttribute('data-filter');
+                    const rows = document.querySelectorAll('#previewTableBody tr');
+
+                    rows.forEach(r => {
+                        const cat = r.getAttribute('data-category');
+                        if (filter === 'ALL') {
+                            r.classList.remove('d-none');
+                        } else if (filter === 'NEW' && cat === 'NEW') {
+                            r.classList.remove('d-none');
+                        } else if (filter === 'CHANGED' && cat === 'CHANGED') {
+                            r.classList.remove('d-none');
+                        } else if (filter === 'IDENTICAL' && cat === 'IDENTICAL') {
+                            r.classList.remove('d-none');
+                        } else if (filter === 'INVALID' && cat === 'INVALID') {
+                            r.classList.remove('d-none');
+                        } else {
+                            r.classList.add('d-none');
+                        }
+                    });
+                });
+            });
+
+            // Back to Upload
+            if (btnBackToUpload) {
+                btnBackToUpload.addEventListener('click', function () {
+                    bulkStepPreview.classList.add('d-none');
+                    footerStepPreview.classList.remove('d-flex');
+                    footerStepPreview.classList.add('d-none');
+
+                    bulkStepUpload.classList.remove('d-none');
+                    footerStepUpload.classList.remove('d-none');
+                    footerStepUpload.classList.add('d-flex');
+
+                    bulkFileInput.value = '';
+                    hideBulkError();
+                });
+            }
+
+            // Confirm & Save Bulk Import
+            if (btnConfirmBulk) {
+                btnConfirmBulk.addEventListener('click', function () {
+                    const isOverwrite = document.getElementById('optOverwriteExisting').checked;
+                    let targetItems = [];
+
+                    if (isOverwrite) {
+                        targetItems = parsedBulkItems.filter(i => i.status === 'NEW' || i.status === 'EXISTS_IN_DB');
+                    } else {
+                        targetItems = parsedBulkItems.filter(i => i.status === 'NEW');
+                    }
+
+                    if (targetItems.length === 0) {
+                        alert("No valid branches to import or update.");
+                        return;
+                    }
+
+                    showBulkLoading(`Processing ${targetItems.length} branches into database...`);
+
+                    fetch(`/branches/bulk-confirm?overwriteExisting=${isOverwrite}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(targetItems)
+                    })
+                        .then(response => response.json())
+                        .then(res => {
+                            hideBulkLoading();
+                            if (res.success) {
+                                window.location.href = '/branches';
+                            } else {
+                                alert("Import failed: " + (res.message || "Unknown error"));
+                            }
+                        })
+                        .catch(err => {
+                            hideBulkLoading();
+                            alert("Import failed: " + err.message);
+                        });
+                });
+            }
+
+            // Reset Bulk Import modal on close
+            const bulkModalEl = document.getElementById('bulkImportModal');
+            if (bulkModalEl) {
+                bulkModalEl.addEventListener('hidden.bs.modal', function () {
+                    if (btnBackToUpload) btnBackToUpload.click();
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

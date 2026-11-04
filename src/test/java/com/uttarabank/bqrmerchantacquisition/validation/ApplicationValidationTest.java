@@ -1,0 +1,307 @@
+package com.uttarabank.bqrmerchantacquisition.validation;
+
+import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationFormDto;
+import com.uttarabank.bqrmerchantacquisition.application.dto.TerminalFormDto;
+import com.uttarabank.bqrmerchantacquisition.domain.application.FeesType;
+import com.uttarabank.bqrmerchantacquisition.validation.enums.FeesTypeId;
+import com.uttarabank.bqrmerchantacquisition.validation.enums.PaymentMode;
+import com.uttarabank.bqrmerchantacquisition.validation.enums.SettlementProcess;
+import com.uttarabank.bqrmerchantacquisition.validation.enums.TerminalType;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import java.util.ArrayList;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ApplicationValidationTest {
+
+    private Validator validator;
+
+    @BeforeEach
+    void setUp() {
+        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
+        validator = factory.getValidator();
+    }
+
+    private ApplicationFormDto createValidDto() {
+        return ApplicationFormDto.builder()
+                .agreementDate(LocalDate.now())
+                .merchantName("M/S Rahim Grocery Store")
+                .ownerName("Md. Abdur Rahim")
+                .businessType("Proprietorship")
+                .merchantType("Retail POS")
+                .contactNo("01711234567")
+                .email("rahim.grocery@gmail.com")
+                .companyAddress("Shop #12, Motijheel C/A, Dhaka")
+                .contactAddress("House #45, Dhanmondi, Dhaka")
+                .districtId(14L)
+                .district("Dhaka")
+                .postalCode("1000")
+                .paymentMethod("Own Account")
+                .settlementAccount("012711000123456")
+                .accountName("MD. RAHIM GROCERY STORE")
+                .terminals(new ArrayList<>(List.of(
+                        TerminalFormDto.builder()
+                                .terminalName("Counter-01")
+                                .location("Motijheel Branch Outlet")
+                                .terminalMobileNo("01711234567")
+                                .mcc("5411")
+                                .build()
+                )))
+                .onUsMdrAccount(new BigDecimal("0.0000"))
+                .onUsMdrCredit(new BigDecimal("0.0150"))
+                .otherMdrAccount(new BigDecimal("0.0070"))
+                .otherMdrCredit(new BigDecimal("0.0180"))
+                .dailyLimit(new BigDecimal("500000.00"))
+                .monthlyLimit(new BigDecimal("10000000.00"))
+                .feesType(FeesType.PERCENTAGE)
+                .remarks("Test remark")
+                .build();
+    }
+
+    @Test
+    @DisplayName("Valid Application Form should pass all validations")
+    void testValidApplicationForm() {
+        ApplicationFormDto form = createValidDto();
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertTrue(violations.isEmpty(), "Expected no violations for valid form");
+    }
+
+    @Test
+    @DisplayName("Invalid BD mobile number should fail validation")
+    void testInvalidMobileNumber() {
+        ApplicationFormDto form = createValidDto();
+        form.setContactNo("012345"); // too short
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("contactNo")));
+
+        form.setContactNo("02111234567"); // starts with 02
+        violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Invalid MCC should fail validation")
+    void testInvalidMcc() {
+        ApplicationFormDto form = createValidDto();
+        form.getTerminals().get(0).setMcc("123"); // 3 digits instead of 4
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("terminals[0].mcc")));
+
+        form.getTerminals().get(0).setMcc("541a"); // non-numeric
+        violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Daily Limit exceeding Monthly Limit should fail cross-field validation")
+    void testDailyLimitExceedingMonthlyLimit() {
+        ApplicationFormDto form = createValidDto();
+        form.setDailyLimit(new BigDecimal("20000000.00"));
+        form.setMonthlyLimit(new BigDecimal("10000000.00"));
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getMessage().contains("Daily limit cannot exceed monthly limit")));
+    }
+
+    @Test
+    @DisplayName("Negative or >100% MDR values should fail validation")
+    void testMdrValidation() {
+        ApplicationFormDto form = createValidDto();
+        form.setOnUsMdrAccount(new BigDecimal("-0.01"));
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("onUsMdrAccount")));
+
+        form.setOnUsMdrAccount(new BigDecimal("105.00"));
+        violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+    }
+
+    @Test
+    @DisplayName("Test fixed-value enums")
+    void testFixedValueEnums() {
+                
+        assertTrue(TerminalType.isValid(1));
+        assertTrue(TerminalType.isValid(2));
+        assertFalse(TerminalType.isValid(3));
+
+        assertTrue(SettlementProcess.isValid(1));
+        assertTrue(SettlementProcess.isValid(2));
+        assertTrue(SettlementProcess.isValid(3));
+        assertFalse(SettlementProcess.isValid(4));
+
+        assertTrue(PaymentMode.isValid(1));
+        assertTrue(PaymentMode.isValid(2));
+        assertFalse(PaymentMode.isValid(3));
+
+        assertTrue(FeesTypeId.isValid(1));
+        assertTrue(FeesTypeId.isValid(2));
+        assertTrue(FeesTypeId.isValid(3));
+        assertFalse(FeesTypeId.isValid(4));
+    }
+
+    @Test
+    @DisplayName("Valid Account Names in English, Bangla, and permitted punctuation should pass")
+    void testValidAccountNames() {
+        String[] validNames = {
+                "Md. Abdur Rahim",
+                "RAHIM GROCERY STORE",
+                "à¦°à¦¹à¦¿à¦® à¦à¦¨à§à¦Ÿà¦¾à¦°à¦ªà§à¦°à¦¾à¦‡à¦œ",
+                "à¦®à§‡à¦¸à¦¾à¦°à§à¦¸ à¦•-à¦– à¦Ÿà§à¦°à§‡à¦¡à¦¾à¦°à§à¦¸",
+                "Rahim's Super-Shop",
+                "Mr. John O'Connor-Smith",
+                "à¦®à§‡à¦¸à¦¾à¦°à§à¦¸ à¦œà¦¨'à¦¸ à¦Ÿà§à¦°à§‡à¦¡à¦¿à¦‚"
+        };
+
+        for (String name : validNames) {
+            ApplicationFormDto form = createValidDto();
+            form.setAccountName(name);
+            Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+            assertTrue(violations.isEmpty(), "Expected no violations for valid account name: " + name);
+        }
+    }
+
+    @Test
+    @DisplayName("Invalid Account Names with disallowed characters should fail validation")
+    void testInvalidAccountNames() {
+        String[] invalidNames = {
+                "Rahim / Store",
+                "Shop #12",
+                "Rahim@Shop",
+                "Store & Co.",
+                "Store (Main)",
+                "Rahim123",
+                "à¦®à§‡à¦¸à¦¾à¦°à§à¦¸/à¦°à¦¹à¦¿à¦®"
+        };
+
+        for (String name : invalidNames) {
+            ApplicationFormDto form = createValidDto();
+            form.setAccountName(name);
+            Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+            assertFalse(violations.isEmpty(), "Expected validation failure for invalid account name: " + name);
+            assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("accountName")),
+                    "Expected violation on accountName for: " + name);
+        }
+    }
+
+    @Test
+    @DisplayName("Valid Settlement Accounts (between 8 to 17 numeric digits) should pass")
+    void testValidSettlementAccounts() {
+        String[] validAccounts = {
+                "12345678",              // 8 digits (minimum)
+                "0121100012345",         // 13 digits (standard CBS)
+                "012711000123456",       // 15 digits (4-digit branch code + 11-digit suffix)
+                "1234567890123456",      // 16 digits
+                "01271234567890123",     // 17 digits (6-digit sub-branch + 11-digit suffix / 17-digit remote)
+                "98765432109876543"      // 17 digits (maximum)
+        };
+
+        for (String acc : validAccounts) {
+            ApplicationFormDto form = createValidDto();
+            form.setSettlementAccount(acc);
+            Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+            assertTrue(violations.isEmpty(), "Expected no violations for valid settlement account: " + acc);
+        }
+    }
+
+    @Test
+    @DisplayName("Invalid Settlement Accounts (< 8, > 17 digits, non-numeric) should fail")
+    void testInvalidSettlementAccounts() {
+        String[] invalidAccounts = {
+                "1234567",               // 7 digits (too short, min is 8)
+                "012712345678901234",    // 18 digits (too long, max is 17)
+                "01271100012345A",       // Contains letter
+                "0127-1100-123456",      // Contains hyphens
+                "0127 1100 123456"       // Contains spaces
+        };
+
+        for (String acc : invalidAccounts) {
+            ApplicationFormDto form = createValidDto();
+            form.setSettlementAccount(acc);
+            Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+            assertFalse(violations.isEmpty(), "Expected validation failure for invalid settlement account: " + acc);
+            assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("settlementAccount")),
+                    "Expected violation on settlementAccount for: " + acc);
+        }
+    }
+
+    @Test
+    @DisplayName("Valid IBFT fields should pass validation")
+    void testValidIbftFields() {
+        ApplicationFormDto form = createValidDto();
+        form.setPaymentMethod("IBFT");
+        form.setBankName("Sonali Bank PLC");
+        form.setBankBranch("Motijheel Principal Branch");
+        form.setRoutingNo("200260145");
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertTrue(violations.isEmpty(), "Expected no violations for valid IBFT details");
+    }
+
+    @Test
+    @DisplayName("Invalid IBFT fields (numbers in bank name/branch, non-9-digit routing no) should fail validation")
+    void testInvalidIbftFields() {
+        ApplicationFormDto form = createValidDto();
+        form.setPaymentMethod("IBFT");
+        form.setBankName("Bank 123"); // contains numbers
+        form.setBankBranch("Branch #4"); // contains # and numbers
+        form.setRoutingNo("12345"); // only 5 digits
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("bankName")));
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("bankBranch")));
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("routingNo")));
+    }
+
+    @Test
+    @DisplayName("Remarks exceeding 250 characters should fail validation")
+    void testRemarksExceeding250Characters() {
+        ApplicationFormDto form = createValidDto();
+        form.setRemarks("A".repeat(251));
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("remarks")));
+    }
+
+    @Test
+    @DisplayName("Remarks with standard sentence characters should pass validation")
+    void testRemarksWithSentenceCharacters() {
+        ApplicationFormDto form = createValidDto();
+        form.setRemarks("Merchant has 3 outlets! Contact: 01711234567, email: test@example.com (Motijheel branch) - Retail & Grocery 100%. à¦¬à¦¾à¦‚à¦²à¦¾ à¦¨à§‹à¦Ÿà¥¤");
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertTrue(violations.isEmpty(), "Expected remarks with sentence characters to be valid");
+    }
+
+    @Test
+    @DisplayName("Remarks with invalid special characters like < > ~ ` should fail validation")
+    void testRemarksWithInvalidSpecialCharacters() {
+        ApplicationFormDto form = createValidDto();
+        form.setRemarks("Invalid characters: <script>alert('xss')</script> ~ ` ^");
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("remarks")));
+    }
+}

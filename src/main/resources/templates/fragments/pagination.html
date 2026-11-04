@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <div th:fragment="pagination(currentPage, totalPages, baseUrl)" class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-3" th:if="${totalPages > 1}">
+        <div class="text-muted fs-5">
+            Showing page <span class="fw-bold text-dark" th:text="${currentPage}">1</span> of <span class="fw-bold text-dark" th:text="${totalPages > 0 ? totalPages : 1}">1</span>
+        </div>
+        <ul class="pagination pagination-md m-0 gap-1 align-items-center">
+            <!-- Prev -->
+            <li class="page-item" th:classappend="${currentPage <= 1 ? 'disabled' : ''}">
+                <a class="page-link btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold fs-6" th:href="@{${baseUrl}(page=${currentPage - 1})}">
+                    <i class="bi bi-chevron-left me-1"></i>Prev
+                </a>
+            </li>
+
+            <!-- First Page: 1 (if start of block is > 1) -->
+            <li class="page-item" th:if="${1 + (((currentPage - 1) / 4) * 4) > 1}">
+                <a class="page-link rounded-circle d-flex align-items-center justify-content-center fw-semibold fs-6"
+                   style="width: 36px; height: 36px; min-width: 36px;"
+                   th:href="@{${baseUrl}(page=1)}">1</a>
+            </li>
+
+            <!-- Left Ellipsis -->
+            <li class="page-item disabled" th:if="${1 + (((currentPage - 1) / 4) * 4) > 2}">
+                <span class="page-link rounded-circle d-flex align-items-center justify-content-center text-muted border-0 bg-transparent" style="width: 36px; height: 36px;">…</span>
+            </li>
+
+            <!-- 5 Page Numbers in Current Block -->
+            <th:block th:each="i : ${#numbers.sequence(1 + (((currentPage - 1) / 4) * 4), T(java.lang.Math).min(totalPages, 1 + (((currentPage - 1) / 4) * 4) + 4))}">
+                <li class="page-item" th:classappend="${currentPage == i ? 'active' : ''}">
+                    <a class="page-link rounded-circle d-flex align-items-center justify-content-center fw-semibold fs-6"
+                       style="width: 36px; height: 36px; min-width: 36px;"
+                       th:styleappend="${currentPage == i ? 'background-color: #006A4E; border-color: #006A4E; color: #ffffff;' : 'color: #333;'}"
+                       th:href="@{${baseUrl}(page=${i})}" th:text="${i}">1</a>
+                </li>
+            </th:block>
+
+            <!-- Right Ellipsis (if end of block < last page - 1) -->
+            <li class="page-item disabled" th:if="${1 + (((currentPage - 1) / 4) * 4) + 4 < totalPages - 1}">
+                <span class="page-link rounded-circle d-flex align-items-center justify-content-center text-muted border-0 bg-transparent" style="width: 36px; height: 36px;">…</span>
+            </li>
+
+            <!-- Last Page: totalPages (if end of block < last page) -->
+            <li class="page-item" th:if="${1 + (((currentPage - 1) / 4) * 4) + 4 < totalPages}">
+                <a class="page-link rounded-circle d-flex align-items-center justify-content-center fw-semibold fs-6"
+                   style="width: 36px; height: 36px; min-width: 36px;"
+                   th:href="@{${baseUrl}(page=${totalPages})}" th:text="${totalPages}">2</a>
+            </li>
+
+            <!-- Next -->
+            <li class="page-item" th:classappend="${currentPage >= totalPages ? 'disabled' : ''}">
+                <a class="page-link btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold fs-6" th:href="@{${baseUrl}(page=${currentPage + 1})}">
+                    Next<i class="bi bi-chevron-right ms-1"></i>
+                </a>
+            </li>
+        </ul>
+    </div>
+</body>
+
+</html>

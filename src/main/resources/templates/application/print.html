@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>POS Merchant Application - Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/css/bootstrap.min.css}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            color: #212529;
+            background: #fff;
+            padding: 30px;
+        }
+
+        .header-box {
+            border-bottom: 2px solid #006A4E;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            background-color: #f1f8f5;
+            color: #006A4E;
+            font-weight: bold;
+            padding: 6px 12px;
+            margin-top: 20px;
+            margin-bottom: 12px;
+            border-left: 4px solid #006A4E;
+        }
+
+        .data-table td {
+            padding: 6px 10px;
+            font-size: 14px;
+        }
+
+        .data-table td.label {
+            width: 30%;
+            font-weight: bold;
+            color: #555;
+            background-color: #fafafa;
+        }
+
+        .signature-box {
+            margin-top: 60px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .sig-line {
+            width: 200px;
+            border-top: 1px dashed #333;
+            text-align: center;
+            padding-top: 5px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Print action button -->
+    <div class="no-print mb-4 d-flex justify-content-between">
+        <button onclick="window.close()" class="btn btn-secondary btn-sm">Close Window</button>
+        <button onclick="window.print()" class="btn btn-success btn-sm">Print Application Form</button>
+    </div>
+
+    <div class="header-box d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center">
+            <img th:src="@{/images/logo-dashboard.png}" src="/images/logo-dashboard.png" alt="Logo" style="height: 55px; margin-right: 15px;">
+            <div>
+                <h3 class="mb-0 fw-bold" style="color: #006A4E;">UTTARA BANK PLC</h3>
+                <h6 class="mb-0 text-muted">POS Management System Application Form</h6>
+            </div>
+        </div>
+        <div class="text-end">
+            <div class="fw-bold fs-5" style="color: #006A4E;" th:text="${app.applicationNo}">BQR-20260823-1001</div>
+            <div class="small text-muted" th:text="'Date: ' + ${#temporals.format(app.createdAt, 'dd MMM yyyy')}">Date</div>
+            <div class="small fw-bold" th:text="'Status: ' + ${app.status.displayName}">Status</div>
+        </div>
+    </div>
+
+    <!-- Section 1: Merchant & Business Info -->
+    <div class="section-title">1. Merchant & Business Details</div>
+    <table class="table table-bordered data-table mb-0">
+        <tr>
+            <td class="label">Merchant Legal Name:</td>
+            <td th:text="${app.merchantName}">Merchant Name</td>
+            <td class="label">Owner Name:</td>
+            <td th:text="${app.ownerName}">Owner Name</td>
+        </tr>
+        <tr>
+            <td class="label">Business / Merchant Type:</td>
+            <td th:text="${(app.businessType != null ? app.businessType : '') + ' / ' + (app.merchantType != null ? app.merchantType : '')}">Retail</td>
+            <td class="label">Contact No:</td>
+            <td th:text="${app.contactNo}">01712345678</td>
+        </tr>
+        <tr>
+            <td class="label">Email Address:</td>
+            <td th:text="${app.email != null ? app.email : 'N/A'}">N/A</td>
+            <td class="label">Agreement Date:</td>
+            <td th:text="${app.agreementDate != null ? #temporals.format(app.agreementDate, 'dd MMM yyyy') : 'N/A'}">N/A</td>
+        </tr>
+        <tr>
+            <td class="label">Company Address:</td>
+            <td colspan="3" th:text="${app.companyAddress + (app.district != null ? ', ' + app.district : '') + (app.postalCode != null ? ' - ' + app.postalCode : '')}">Address</td>
+        </tr>
+        <tr>
+            <td class="label">Remarks / Notes:</td>
+            <td colspan="3" th:text="${app.remarks != null and !app.remarks.isBlank() ? app.remarks : 'N/A'}">N/A</td>
+        </tr>
+    </table>
+
+    <!-- Section 2: Banking & Settlement Info -->
+    <div class="section-title">2. Settlement & Banking Information</div>
+    <table class="table table-bordered data-table mb-0">
+        <tr>
+            <td class="label">Settlement Account:</td>
+            <td class="fw-bold" th:text="${app.settlementAccount}">0123456789012</td>
+            <td class="label">Account Name:</td>
+            <td th:text="${app.accountName}">Account Name</td>
+        </tr>
+        <tr>
+            <td class="label">Branch Name & Code:</td>
+            <td th:text="${app.branchName + ' (' + app.branchCode + ')'}">Branch</td>
+            <td class="label">Payment Method:</td>
+            <td th:text="${app.paymentMethod}">Real-Time</td>
+        </tr>
+    </table>
+
+    <!-- Section 3: Terminals -->
+    <div class="section-title">3. Terminal Information</div>
+    <table class="table table-bordered data-table mb-0">
+        <tr>
+            <td class="label">Terminal Name</td>
+            <td class="label">Location</td>
+            <td class="label">Contact No</td>
+            <td class="label">MCC</td>
+        </tr>
+        <tr th:each="term : ${app.terminals}">
+            <td th:text="${term.terminalName}">Counter-01</td>
+            <td th:text="${term.location}">Location</td>
+            <td th:text="${term.terminalMobileNo != null ? term.terminalMobileNo : 'N/A'}">01700000000</td>
+            <td th:text="${term.mcc}">5411</td>
+        </tr>
+    </table>
+
+    <!-- Section 4: Merchant Declaration -->
+    <div class="section-title">4. Terms & Declaration</div>
+    <p class="small text-muted" style="line-height: 1.5;">
+        I/We hereby declare that the information provided above is true, complete, and correct. I/We agree to abide by all the terms, conditions, and regulations set forth by Uttara Bank PLC and Bangladesh Bank regarding the operation of POS merchant services.
+    </p>
+
+    <!-- Signatures -->
+    <div class="signature-box">
+        <div class="sig-line">
+            Merchant's Signature & Seal
+        </div>
+        <div class="sig-line">
+            Branch Maker / Officer
+        </div>
+        <div class="sig-line">
+            Head Office / CD Admin
+        </div>
+    </div>
+</body>
+
+</html>

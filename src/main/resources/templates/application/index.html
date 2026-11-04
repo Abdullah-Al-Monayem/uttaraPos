@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Applications - POS Management System</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --tblr-primary: #006A4E;
+        }
+
+        body {
+            background-color: #F5F7FA;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        /* Search & Filter bar. The fixed pixel widths below (search + branch + status + date +
+           sort + buttons, plus row gutters) add up to roughly 1100px, which doesn't fit inside
+           the actual content area of a real 1366px-wide 18-19" monitor once the sidebar (~264px)
+           and page padding are subtracted (~1050px available) - so the Filter/Reset buttons were
+           wrapping onto their own line with a large empty gap next to them. Below 1400px the
+           fields shrink a step to reclaim that width and keep the whole bar on one line for
+           realistic common desktop/laptop sizes; it still wraps gracefully by row (not stranding
+           just the buttons) on genuinely narrow screens. */
+        .filter-search-col {
+            min-width: 240px;
+        }
+
+        .filter-branch-col {
+            width: 175px;
+            min-width: 160px;
+        }
+
+        .filter-status-col {
+            width: 145px;
+            min-width: 135px;
+        }
+
+        .filter-date-col {
+            width: 175px;
+            min-width: 168px;
+        }
+
+        .filter-sort-col {
+            width: 165px;
+            min-width: 155px;
+        }
+
+        @media (max-width: 1400px) {
+            .filter-search-col {
+                min-width: 190px;
+            }
+
+            .filter-branch-col {
+                width: 148px;
+                min-width: 140px;
+            }
+
+            .filter-status-col {
+                width: 128px;
+                min-width: 118px;
+            }
+
+            .filter-date-col {
+                width: 150px;
+                min-width: 142px;
+            }
+
+            .filter-sort-col {
+                width: 140px;
+                min-width: 132px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <!-- Sidebar -->
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <!-- Header -->
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <div class="page-body">
+                <div class="container-fluid px-4">
+
+                    <!-- Page Title & Quick Actions -->
+                    <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
+                        <div>
+                            <h2 class="fw-bold text-dark mb-1 fs-1" style="letter-spacing: -0.5px;">
+                                <i class="bi bi-card-checklist text-primary me-2" style="color: #006A4E !important;"></i>
+                                Merchant Applications
+                            </h2>
+                            <p class="text-muted mb-0 fs-5">Manage and track POS application requests.</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a sec:authorize="hasAuthority('APP_CREATE')"
+                                th:href="@{/applications/create}" class="btn text-white rounded-pill px-4 shadow-sm"
+                                style="background-color: #006A4E;">
+                                <i class="bi bi-plus-lg me-2"></i> New Application
+                            </a>
+                            <a sec:authorize="hasAuthority('ITCL_EXPORT')"
+                                th:href="@{/export}" class="btn btn-outline-success rounded-pill px-3 shadow-sm">
+                                <i class="bi bi-stack me-2"></i> Batch Generator
+                            </a>
+                            <button type="button" onclick="exportApplicationsExcel()" sec:authorize="hasAuthority('REPORT_EXPORT')"
+                                class="btn btn-outline-success rounded-pill px-3 shadow-sm">
+                                <i class="bi bi-file-earmark-excel me-2"></i> Export to Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Alerts -->
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i> <span th:text="${successMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i> <span th:text="${errorMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Status Filter Cards -->
+                    <div class="mb-4" th:if="${statistics != null}">
+                        <div class="row g-2 g-xl-3 row-cols-2 row-cols-sm-4 row-cols-lg-4 row-cols-xl-8">
+                            <!-- Total -->
+                            <div class="col">
+                                <a th:href="@{/applications(size=${pageSize}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter == null or filter.status == null ? 'background: #ffffff; border: 2px solid #006A4E !important; box-shadow: 0 4px 12px rgba(0,106,78,0.12) !important;' : 'background: #ffffff; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-muted text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Total</span>
+                                        <div class="fs-2 fw-bolder text-dark mt-1" th:text="${statistics['total'] != null ? statistics['total'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Submitted -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='SUBMITTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'SUBMITTED' ? 'background: #eef2ff; border: 2px solid #4f46e5 !important; box-shadow: 0 4px 12px rgba(79,70,229,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-primary text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Submitted</span>
+                                        <div class="fs-2 fw-bolder text-primary mt-1" th:text="${statistics['submitted'] != null ? statistics['submitted'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Authorized -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='AUTHORIZED_BY_BRANCH', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'background: #ecfeff; border: 2px solid #0891b2 !important; box-shadow: 0 4px 12px rgba(8,145,178,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px; color: #0891b2;">Authorized</span>
+                                        <div class="fs-2 fw-bolder mt-1" style="color: #0891b2;" th:text="${statistics['authorizedByBranch'] != null ? statistics['authorizedByBranch'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Approved -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='APPROVED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'APPROVED' ? 'background: #ecfdf5; border: 2px solid #059669 !important; box-shadow: 0 4px 12px rgba(5,150,105,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-success text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Approved</span>
+                                        <div class="fs-2 fw-bolder text-success mt-1" th:text="${statistics['approved'] != null ? statistics['approved'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Processing -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='SENT_TO_VENDOR', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'SENT_TO_VENDOR' ? 'background: #f0fdfa; border: 2px solid #0d9488 !important; box-shadow: 0 4px 12px rgba(13,148,136,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px; color: #0d9488;">Processing</span>
+                                        <div class="fs-2 fw-bolder mt-1" style="color: #0d9488;" th:text="${statistics['sentToVendor'] != null ? statistics['sentToVendor'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Rejected -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='REJECTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'REJECTED' ? 'background: #fef2f2; border: 2px solid #dc2626 !important; box-shadow: 0 4px 12px rgba(220,38,38,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-danger text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Rejected</span>
+                                        <div class="fs-2 fw-bolder text-danger mt-1" th:text="${statistics['rejected'] != null ? statistics['rejected'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- QR Uploaded -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='QR_CODE_UPLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_UPLOADED' ? 'background: #fffbeb; border: 2px solid #d97706 !important; box-shadow: 0 4px 12px rgba(217,119,6,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-warning text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">QR Uploaded</span>
+                                        <div class="fs-2 fw-bolder text-warning mt-1" th:text="${statistics['qrUploaded'] != null ? statistics['qrUploaded'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Delivered -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='QR_CODE_DOWNLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_DOWNLOADED' ? 'background: #004D3A; border: 2px solid #C9A227 !important; color: white; box-shadow: 0 4px 12px rgba(0,77,58,0.25) !important;' : 'background: #006A4E; color: white; border: 1px solid #005a42;'}">
+                                        <span class="text-white-50 text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Delivered</span>
+                                        <div class="fs-2 fw-bolder text-white mt-1" th:text="${statistics['qrDownloaded'] != null ? statistics['qrDownloaded'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filter Card -->
+                    <div class="card shadow-sm rounded-4 border-0 mb-4 bg-white">
+                        <div class="card-body p-3">
+                            <form id="filterForm" th:action="@{/applications}" method="get" class="row g-2 align-items-center">
+                                <input type="hidden" name="size" th:value="${pageSize != null ? pageSize : '15'}">
+                                <div class="col-12 col-md flex-grow-1 filter-search-col">
+                                    <div class="input-icon">
+                                        <span class="input-icon-addon ps-3"><i class="bi bi-search text-muted fs-4"></i></span>
+                                        <input type="text" name="search" th:value="${filter != null ? filter.search : ''}"
+                                            class="form-control form-control-lg rounded-pill ps-5 fs-5" placeholder="Search by App No, Merchant, Account, Mobile...">
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-auto position-relative filter-branch-col" sec:authorize="hasAnyAuthority('APP_APPROVE', 'APP_CHECK', 'ITCL_EXPORT', 'QR_UPLOAD', 'REPORT_VIEW', 'REPORT_EXPORT', 'AUDIT_VIEW', 'ALL_BRANCH_VIEW', 'APP_ALL_BRANCH_VIEW', 'APP_BRANCH_SELECT')">
+                                    <input type="hidden" name="branchId" id="filterBranchId" th:value="${filter != null and filter.branchId != null ? filter.branchId : ''}">
+                                    
+                                    <div class="input-icon position-relative">
+                                        <span class="input-icon-addon ps-3"><i class="bi bi-building text-muted fs-4"></i></span>
+                                        <input type="text" id="branchSearchInput" class="form-control form-control-lg rounded-pill ps-5 pe-4 fs-5 bg-white text-truncate"
+                                               placeholder="All Branches" autocomplete="off"
+                                               th:value="${selectedBranchName != null ? selectedBranchName : ''}"
+                                               th:title="${selectedBranchName != null ? selectedBranchName : 'Search branch name or code'}" style="cursor: pointer;">
+                                        <span class="position-absolute end-0 top-50 translate-middle-y pe-2 text-muted" style="pointer-events: none;">
+                                            <i class="bi bi-chevron-down fs-5"></i>
+                                        </span>
+                                    </div>
+
+                                    <!-- Floating Dropdown List -->
+                                    <div class="card shadow-lg border-0 rounded-4 position-absolute mt-1 d-none" id="branchSearchDropdownList"
+                                         style="top: 100%; left: 0; z-index: 1060; max-height: 280px; min-width: 280px;">
+                                        <div class="card-body p-2 overflow-auto custom-scroll" id="branchFilterItems" style="max-height: 260px;">
+                                            <div class="dropdown-item rounded-pill py-2 px-3 fs-5 d-flex align-items-center justify-content-between branch-filter-opt"
+                                                 data-id="" data-label="All Branches" style="cursor: pointer;">
+                                                <span>All Branches</span>
+                                                <i class="bi bi-check2 text-success ms-2" th:if="${filter == null or filter.branchId == null or filter.branchId == ''}"></i>
+                                            </div>
+                                            <th:block th:each="b : ${branches}">
+                                                <div class="dropdown-item rounded-pill py-2 px-3 fs-5 d-flex align-items-center justify-content-between branch-filter-opt"
+                                                     th:data-id="${b.id}" th:data-label="${b.branchName + ' (' + b.branchCode + ')'}" style="cursor: pointer;"
+                                                     th:classappend="${filter != null and filter.branchId == b.id ? 'active fw-bold' : ''}">
+                                                    <span th:text="${b.branchName + ' (' + b.branchCode + ')'}"></span>
+                                                    <i class="bi bi-check2 text-success ms-2" th:if="${filter != null and filter.branchId == b.id}"></i>
+                                                </div>
+                                            </th:block>
+                                            <div id="noBranchFoundNotice" class="text-muted text-center py-3 fs-6 d-none">
+                                                <i class="bi bi-exclamation-circle me-1"></i> No matching branch
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-auto filter-status-col">
+                                    <select name="status" class="form-select form-select-lg rounded-pill fs-5">
+                                        <option value="">All Statuses</option>
+                                        <option th:each="st : ${statuses}"
+                                            th:value="${st}" th:text="${st.displayName}"
+                                            th:selected="${filter != null and filter.status == st}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-auto filter-date-col">
+                                    <input type="date" name="date" th:value="${filter != null ? filter.date : ''}"
+                                        class="form-control form-control-lg rounded-pill px-3 fs-5" title="Filter by Date">
+                                </div>
+                                <div class="col-12 col-md-auto filter-sort-col">
+                                    <select name="sortOrder" class="form-select form-select-lg rounded-pill fs-5" title="Sort Order">
+                                        <option value="newest" th:selected="${filter == null or filter.sortOrder == null or filter.sortOrder == 'newest'}">Newest First</option>
+                                        <option value="oldest" th:selected="${filter != null and filter.sortOrder == 'oldest'}">Oldest First</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-auto d-flex gap-2">
+                                    <button type="submit" class="btn text-white rounded-pill px-4 py-2 shadow-sm fw-bold d-inline-flex align-items-center justify-content-center fs-5" style="background-color: #006A4E; border-color: #006A4E; white-space: nowrap;">
+                                        <i class="bi bi-funnel-fill me-2"></i> Filter
+                                    </button>
+                                    <a th:href="@{/applications(size=${pageSize})}" class="btn btn-outline-secondary rounded-pill px-3 py-2 shadow-sm d-inline-flex align-items-center justify-content-center fs-5" title="Reset Filters">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Applications Data Table Card -->
+                    <div class="card shadow-sm rounded-4 border-0 bg-white overflow-hidden mb-4">
+                        <!-- Top Table Controls Bar: Show entries + Counter on Right -->
+                        <div class="card-header bg-white border-bottom p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted fw-semibold fs-5">Show</span>
+                                <select id="applicationPageSizeSelectTop" class="form-select form-select-md rounded-pill shadow-sm fs-5" style="width: 105px;"
+                                        onchange="changePageSize(this.value)">
+                                    <option value="15" th:selected="${pageSize == '15' or pageSize == 15}">15</option>
+                                    <option value="30" th:selected="${pageSize == '30' or pageSize == 30}">30</option>
+                                    <option value="50" th:selected="${pageSize == '50' or pageSize == 50}">50</option>
+                                    <option value="100" th:selected="${pageSize == '100' or pageSize == 100}">100</option>
+                                    <option value="all" th:selected="${pageSize == 'all' or (isAll != null and isAll)}">All</option>
+                                </select>
+                                <span class="text-muted fw-semibold fs-5">entries</span>
+                            </div>
+
+                            <div class="d-flex align-items-center">
+                                <span class="text-muted fs-5">
+                                    Showing <span class="fw-bold text-dark" th:text="${startItem}">1</span>
+                                    to <span class="fw-bold text-dark" th:text="${endItem}">15</span>
+                                    of <span class="fw-bold text-dark" th:text="${totalElements}">1456</span> applications
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-vcenter table-hover align-middle mb-0 w-100" style="min-width: 1260px;">
+                                <thead style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+                                    <tr class="text-uppercase tracking-wide" style="font-size: 0.76rem; font-weight: 700; color: #475569; letter-spacing: 0.5px;">
+                                        <th class="ps-3 py-2.5" style="width: 175px;">Application No</th>
+                                        <th class="py-2.5" style="width: 230px;">Merchant & Owner</th>
+                                        <th class="py-2.5" style="width: 190px;">Settlement Account</th>
+                                        <th class="py-2.5" style="width: 145px;">Mobile No</th>
+                                        <th class="py-2.5" style="width: 170px;">Branch</th>
+                                        <th class="py-2.5 text-center" style="width: 210px;">Status</th>
+                                        <th class="pe-3 py-2.5 text-end" style="width: 140px;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:if="${applications == null or applications.isEmpty()}">
+                                        <td colspan="7" class="text-center py-5 text-muted">
+                                            <div th:replace="~{fragments/table :: emptyState('bi-inbox', 'No Applications Found', 'Try adjusting your search criteria or create a new application.')}"></div>
+                                        </td>
+                                    </tr>
+                                    <tr th:each="app : ${applications}" class="border-bottom" style="transition: background-color 0.15s ease;">
+                                        <!-- Application No -->
+                                        <td class="ps-3 py-2.5 text-nowrap">
+                                            <a th:href="@{/applications/{id}(id=${app.id})}"
+                                                class="fw-bold text-decoration-none d-block text-nowrap"
+                                                style="font-size: 0.88rem;"
+                                                th:styleappend="${app.status != null and app.status.name() == 'DRAFT' ? 'color: #475569;' : 'color: #006A4E;'}"
+                                                th:title="${app.applicationNo}"
+                                                th:text="${app.applicationNo}">BQR_20260828_01</a>
+                                            <div class="text-muted fw-medium mt-0.5 text-nowrap" style="font-size: 0.74rem;" th:text="${#temporals.format(app.createdAt, 'dd MMM yyyy, hh:mm a')}">28 Aug 2026, 11:18 PM</div>
+                                        </td>
+
+                                        <!-- Merchant & Owner -->
+                                        <td class="py-2.5">
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 0.88rem; max-width: 220px;" th:title="${app.merchantName}" th:text="${app.merchantName}">Merchant Name</div>
+                                            <div class="text-muted fw-medium mt-0.5 text-truncate" style="font-size: 0.78rem; max-width: 220px;" th:title="${app.ownerName}">
+                                                <span th:text="${app.ownerName != null and !app.ownerName.isBlank() ? app.ownerName : 'â€”'}">Owner Name</span>
+                                                <span th:if="${app.businessType != null and !app.businessType.isBlank()}"> &bull; <span class="badge bg-light text-secondary border px-1.5 py-0.5" style="font-size: 0.70rem;" th:text="${app.businessType}">Retail</span></span>
+                                            </div>
+                                        </td>
+
+                                        <!-- Settlement Account -->
+                                        <td class="py-2.5 text-nowrap">
+                                            <div class="fw-bold text-dark text-nowrap" style="font-family: 'Consolas', 'Courier New', monospace; font-size: 0.86rem; letter-spacing: 0.3px;" th:title="${app.settlementAccount}" th:text="${app.settlementAccount}">01274444444444</div>
+                                            <div class="text-muted fw-medium mt-0.5 text-truncate" style="font-size: 0.76rem; max-width: 180px;" th:title="${app.accountName}" th:text="${app.accountName != null ? app.accountName : 'â€”'}">Account Title</div>
+                                        </td>
+
+                                        <!-- Mobile -->
+                                        <td class="py-2.5 text-nowrap">
+                                            <div class="fw-semibold text-dark text-nowrap" style="font-size: 0.84rem;">
+                                                <i class="bi bi-telephone-fill text-muted me-1" style="font-size: 0.75rem;"></i>
+                                                <span th:text="${app.contactNo}">01700000000</span>
+                                            </div>
+                                        </td>
+
+                                        <!-- Branch -->
+                                        <td class="py-2.5 text-nowrap">
+                                            <span class="badge bg-light text-dark fw-semibold border px-2.5 py-1 rounded-3 shadow-none text-nowrap d-inline-block" style="font-size: 0.78rem;" th:title="${app.branchName}">
+                                                <i class="bi bi-building me-1 text-muted"></i>
+                                                <span th:text="${app.branchName}">Principal Branch</span>
+                                            </span>
+                                        </td>
+
+                                        <!-- Status -->
+                                        <td class="py-2.5 text-center text-nowrap">
+                                            <div class="d-flex flex-column align-items-center gap-1">
+                                                <div th:replace="~{fragments/status :: badge(${app.status})}"></div>
+                                                <span th:if="${app.additionalTerminalRequest}" class="badge bg-azure-lt text-azure border border-azure-subtle rounded-pill px-2 py-0.5 fw-bold d-inline-flex align-items-center" style="font-size: 0.70rem;" th:title="${app.newTerminalBadgeText + ' waiting for authorization'}">
+                                                    <i class="bi bi-plus-circle-fill me-1"></i><span th:text="${app.newTerminalBadgeText}">+1 New Terminal</span>
+                                                </span>
+                                                <span th:if="${app.hasPartialQrReady}" class="badge bg-success-lt text-success border border-success-subtle rounded-pill px-2 py-0.5 fw-bold d-inline-flex align-items-center" style="font-size: 0.70rem;" th:title="${app.qrReadyBadgeText + ' available for download'}">
+                                                    <i class="bi bi-qr-code me-1"></i><span th:text="${app.qrReadyBadgeText}">QR Ready: 1/2</span>
+                                                </span>
+                                                <span th:if="${app.hasRejectedTerminals and app.status.name() != 'REJECTED'}" class="badge bg-danger-lt text-danger border border-danger-subtle rounded-pill px-2 py-0.5 fw-bold d-inline-flex align-items-center" style="font-size: 0.70rem;" th:title="${app.rejectedTerminalBadgeText + ' waiting for fix'}">
+                                                    <i class="bi bi-x-circle-fill me-1"></i><span th:text="${app.rejectedTerminalBadgeText}">1 Terminal Rejected</span>
+                                                </span>
+                                            </div>
+                                        </td>
+
+                                        <!-- Actions -->
+                                        <td class="pe-3 py-2.5 text-end text-nowrap">
+                                            <div class="d-inline-flex align-items-center justify-content-end gap-1.5 flex-nowrap">
+                                                <!-- If Draft: Circular icon buttons + prominent Submit button -->
+                                                <th:block th:if="${app.status != null and app.status.name() == 'DRAFT'}">
+                                                    <!-- View Draft (Icon) -->
+                                                    <a th:href="@{/applications/{id}(id=${app.id})}"
+                                                        class="btn btn-sm btn-outline-secondary rounded-circle shadow-xs"
+                                                        style="width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
+                                                        title="View Draft Details">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+
+                                                    <!-- Edit Draft (Icon) -->
+                                                    <a sec:authorize="hasAuthority('APP_EDIT')"
+                                                        th:href="@{/applications/{id}/edit(id=${app.id})}"
+                                                        class="btn btn-sm btn-outline-primary rounded-circle shadow-xs"
+                                                        style="width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
+                                                        title="Edit Draft Application">
+                                                        <i class="bi bi-pencil-square"></i>
+                                                    </a>
+
+                                                    <!-- Delete Draft (Icon) -->
+                                                    <button sec:authorize="hasAnyAuthority('APP_DELETE', 'APP_EDIT', 'APP_CREATE')"
+                                                        type="button" class="btn btn-sm btn-outline-danger rounded-circle shadow-xs btn-delete-draft"
+                                                        style="width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
+                                                        th:attr="data-id=${app.id}, data-appno=${app.applicationNo}, data-merchant=${app.merchantName}"
+                                                        title="Delete Draft Application">
+                                                        <i class="bi bi-trash3"></i>
+                                                    </button>
+
+                                                    <!-- Submit Draft (Pill Button) -->
+                                                    <form sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT')"
+                                                        th:action="@{/applications/{id}/submit-draft(id=${app.id})}"
+                                                        method="post" class="d-inline m-0 p-0">
+                                                        <button type="submit" class="btn btn-sm text-white rounded-pill px-2.5 py-1 fw-semibold shadow-xs d-inline-flex align-items-center"
+                                                                style="background-color: #006A4E; border-color: #006A4E; font-size: 0.78rem; height: 30px;" title="Submit Draft for Approval">
+                                                            <i class="bi bi-send-fill me-1"></i> Submit
+                                                        </button>
+                                                    </form>
+                                                </th:block>
+
+                                                <!-- If NOT Draft (Standard Pill Buttons) -->
+                                                <th:block th:if="${app.status == null or app.status.name() != 'DRAFT'}">
+                                                    <!-- View Button -->
+                                                    <a th:href="@{/applications/{id}(id=${app.id})}"
+                                                        class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1 fw-semibold shadow-xs d-inline-flex align-items-center"
+                                                        style="font-size: 0.80rem; height: 30px;" title="View Details">
+                                                        <i class="bi bi-eye me-1"></i> View
+                                                    </a>
+
+                                                    <!-- Maker Resubmit/Edit if Rejected/Submitted -->
+                                                    <a th:if="${app.status.name() == 'REJECTED' or app.status.name() == 'SUBMITTED'}"
+                                                        sec:authorize="hasAuthority('APP_EDIT')"
+                                                        th:href="@{/applications/{id}/edit(id=${app.id})}"
+                                                        class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold shadow-xs d-inline-flex align-items-center"
+                                                        style="font-size: 0.80rem; height: 30px;" title="Edit Application">
+                                                        <i class="bi bi-pencil-square me-1"></i> Edit
+                                                    </a>
+                                                </th:block>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bottom Table Pagination Controls Bar -->
+                        <div class="card-footer bg-white border-top p-3 d-flex flex-wrap align-items-center justify-content-between gap-3"
+                             th:if="${totalPages != null and totalPages > 1}">
+                            <span class="text-muted fs-5">
+                                Showing <span class="fw-bold text-dark" th:text="${startItem}">1</span>
+                                to <span class="fw-bold text-dark" th:text="${endItem}">15</span>
+                                of <span class="fw-bold text-dark" th:text="${totalElements}">1456</span> applications
+                            </span>
+
+                            <nav aria-label="Applications navigation bottom">
+                                <ul class="pagination pagination-md m-0 gap-1">
+                                    <!-- Previous Page -->
+                                    <li class="page-item" th:classappend="${currentPage <= 0 ? 'disabled' : ''}">
+                                        <a class="page-link rounded-pill px-3 fw-semibold fs-5"
+                                           th:href="@{/applications(page=${currentPage - 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">
+                                            <i class="bi bi-chevron-left me-1"></i> Prev
+                                        </a>
+                                    </li>
+
+                                    <!-- First Page: 1 (if start of block is > 0) -->
+                                    <li class="page-item" th:if="${(currentPage / 4) * 4 > 0}">
+                                        <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
+                                           style="width: 38px; height: 38px;"
+                                           th:href="@{/applications(page=0, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">1</a>
+                                    </li>
+
+                                    <!-- Left Ellipsis -->
+                                    <li class="page-item disabled" th:if="${(currentPage / 4) * 4 > 1}">
+                                        <span class="page-link rounded-circle d-inline-flex align-items-center justify-content-center border-0 text-muted"
+                                              style="width: 38px; height: 38px;">&hellip;</span>
+                                    </li>
+
+                                    <!-- 5 Page Numbers in Current Block -->
+                                    <th:block th:each="i : ${#numbers.sequence((currentPage / 4) * 4, T(java.lang.Math).min(totalPages - 1, ((currentPage / 4) * 4) + 4))}">
+                                        <li class="page-item" th:classappend="${currentPage == i ? 'active' : ''}">
+                                            <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
+                                               style="width: 38px; height: 38px;"
+                                               th:styleappend="${currentPage == i ? 'background-color: #006A4E; border-color: #006A4E; color: #ffffff;' : ''}"
+                                               th:href="@{/applications(page=${i}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}"
+                                               th:text="${i + 1}">1</a>
+                                        </li>
+                                    </th:block>
+
+                                    <!-- Right Ellipsis (if end of block < last page - 1) -->
+                                    <li class="page-item disabled" th:if="${((currentPage / 4) * 4) + 4 < totalPages - 2}">
+                                        <span class="page-link rounded-circle d-inline-flex align-items-center justify-content-center border-0 text-muted"
+                                              style="width: 38px; height: 38px;">&hellip;</span>
+                                    </li>
+
+                                    <!-- Last Page: totalPages (if end of block < last page) -->
+                                    <li class="page-item" th:if="${((currentPage / 4) * 4) + 4 < totalPages - 1}">
+                                        <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
+                                           style="width: 38px; height: 38px;"
+                                           th:href="@{/applications(page=${totalPages - 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}"
+                                           th:text="${totalPages}">10</a>
+                                    </li>
+
+                                    <!-- Next Page -->
+                                    <li class="page-item" th:classappend="${currentPage >= totalPages - 1 ? 'disabled' : ''}">
+                                        <a class="page-link rounded-pill px-3 fw-semibold fs-5"
+                                           th:href="@{/applications(page=${currentPage + 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">
+                                            Next <i class="bi bi-chevron-right ms-1"></i>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <!-- Delete Draft Modal (shared, populated per-row via JS) -->
+    <div class="modal fade" id="deleteDraftModal" tabindex="-1" aria-labelledby="deleteDraftModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="deleteDraftForm" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-header bg-danger text-white border-0 rounded-top-4">
+                        <h5 class="modal-title fw-bold" id="deleteDraftModalLabel">
+                            <i class="bi bi-trash-fill me-2"></i> Delete Draft Application
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4 text-center">
+                        <div class="mb-3">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-lt" style="width: 68px; height: 68px;">
+                                <i class="bi bi-exclamation-triangle text-danger" style="font-size: 32px;"></i>
+                            </div>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Are you sure?</h5>
+                        <p class="text-muted mb-0">
+                            This will permanently delete draft application <strong id="deleteDraftAppNo" class="text-dark"></strong>
+                            for <strong id="deleteDraftMerchant" class="text-dark"></strong>. This cannot be undone.
+                        </p>
+                    </div>
+                    <div class="modal-footer border-0 bg-light rounded-bottom-4 justify-content-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4">
+                            <i class="bi bi-trash me-1"></i> Yes, Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Core JS -->
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+    <style>
+        .branch-filter-opt:hover, .branch-filter-opt:focus {
+            background-color: #f1f5f9;
+            color: #006A4E;
+        }
+        .branch-filter-opt.active {
+            background-color: #e6f4ea !important;
+            color: #006A4E !important;
+        }
+        .branch-filter-opt.kb-highlight {
+            background-color: #f1f5f9 !important;
+            color: #006A4E !important;
+        }
+        .branch-filter-opt.active.kb-highlight {
+            background-color: #d1fae5 !important;
+            color: #006A4E !important;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+
+    <script>
+        function changePageSize(newSize) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('size', newSize);
+            url.searchParams.set('page', '0');
+            window.location.href = url.toString();
+        }
+
+        function exportApplicationsExcel() {
+            const form = document.getElementById('filterForm');
+            if (!form) {
+                window.location.href = '/applications/export';
+                return;
+            }
+            const params = new URLSearchParams(new FormData(form));
+            window.location.href = '/applications/export?' + params.toString();
+        }
+
+        // Ensure pressing Enter on any filter control (including selects) submits the filter form
+        document.addEventListener('DOMContentLoaded', function () {
+            const filterForm = document.getElementById('filterForm');
+            if (!filterForm) return;
+            filterForm.querySelectorAll('select, input:not(#branchSearchInput)').forEach(function (el) {
+                el.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        filterForm.submit();
+                    }
+                });
+            });
+        });
+
+        document.querySelectorAll('.btn-delete-draft').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const id = this.getAttribute('data-id');
+                document.getElementById('deleteDraftForm').action = '/applications/' + id + '/delete';
+                document.getElementById('deleteDraftAppNo').textContent = this.getAttribute('data-appno');
+                document.getElementById('deleteDraftMerchant').textContent = this.getAttribute('data-merchant');
+                new bootstrap.Modal(document.getElementById('deleteDraftModal')).show();
+            });
+        });
+
+        // Searchable Branch Filter Component with Full Keyboard Navigation
+        document.addEventListener('DOMContentLoaded', function () {
+            const branchInput = document.getElementById('branchSearchInput');
+            const branchDropdown = document.getElementById('branchSearchDropdownList');
+            const hiddenBranchId = document.getElementById('filterBranchId');
+            const branchOptions = Array.from(document.querySelectorAll('.branch-filter-opt'));
+            const noBranchFound = document.getElementById('noBranchFoundNotice');
+            const scrollContainer = document.getElementById('branchFilterItems');
+
+            if (!branchInput || !branchDropdown) return;
+
+            let selectedLabel = branchInput.value.trim();
+            let highlightedIndex = -1;
+
+            function getVisibleOptions() {
+                return branchOptions.filter(opt => !opt.classList.contains('d-none'));
+            }
+
+            function setHighlight(index) {
+                const visible = getVisibleOptions();
+                visible.forEach(opt => opt.classList.remove('kb-highlight'));
+
+                if (index >= 0 && index < visible.length) {
+                    highlightedIndex = index;
+                    const activeOpt = visible[highlightedIndex];
+                    activeOpt.classList.add('kb-highlight');
+                    activeOpt.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                } else {
+                    highlightedIndex = -1;
+                }
+            }
+
+            function selectOption(opt) {
+                if (!opt) return;
+                const id = opt.getAttribute('data-id');
+                const label = opt.getAttribute('data-label');
+
+                hiddenBranchId.value = id;
+                branchInput.value = id ? label : '';
+                selectedLabel = branchInput.value;
+
+                branchOptions.forEach(function (o) {
+                    o.classList.remove('active', 'fw-bold', 'kb-highlight');
+                    const check = o.querySelector('.bi-check2');
+                    if (check) check.remove();
+                });
+
+                opt.classList.add('active', 'fw-bold');
+                const check = document.createElement('i');
+                check.className = 'bi bi-check2 text-success ms-2';
+                opt.appendChild(check);
+
+                hideDropdown();
+            }
+
+            function showDropdown(showAll = false) {
+                branchDropdown.classList.remove('d-none');
+                if (showAll) {
+                    filterOptions('', false);
+                    const currentId = hiddenBranchId.value;
+                    const visible = getVisibleOptions();
+                    let targetIdx = visible.findIndex(opt => opt.getAttribute('data-id') === currentId);
+                    if (targetIdx === -1) targetIdx = 0;
+                    setHighlight(targetIdx);
+                } else {
+                    filterOptions(branchInput.value.trim().toLowerCase(), true);
+                }
+            }
+
+            function hideDropdown() {
+                branchDropdown.classList.add('d-none');
+                setHighlight(-1);
+            }
+
+            function filterOptions(term, autoHighlightFirst = true) {
+                let visibleCount = 0;
+                branchOptions.forEach(function (opt) {
+                    const label = (opt.getAttribute('data-label') || '').toLowerCase();
+                    const id = opt.getAttribute('data-id');
+                    if (!term) {
+                        opt.classList.remove('d-none');
+                        visibleCount++;
+                    } else if (id === '') {
+                        opt.classList.add('d-none');
+                    } else if (label.includes(term)) {
+                        opt.classList.remove('d-none');
+                        visibleCount++;
+                    } else {
+                        opt.classList.add('d-none');
+                    }
+                });
+                if (noBranchFound) {
+                    noBranchFound.classList.toggle('d-none', visibleCount > 0);
+                }
+                if (autoHighlightFirst) {
+                    setHighlight(0); // auto-highlight the first match
+                }
+            }
+
+            branchInput.addEventListener('focus', function () {
+                this.select();
+                showDropdown(true);
+            });
+
+            branchInput.addEventListener('click', function () {
+                this.select();
+                showDropdown(true);
+            });
+
+            branchInput.addEventListener('input', function () {
+                const val = this.value.trim();
+                branchDropdown.classList.remove('d-none');
+                filterOptions(val.toLowerCase(), true);
+                if (!val) {
+                    hiddenBranchId.value = '';
+                }
+            });
+
+            branchOptions.forEach(function (opt) {
+                opt.addEventListener('mousedown', function (e) {
+                    e.preventDefault();
+                    selectOption(this);
+                });
+
+                opt.addEventListener('mouseenter', function () {
+                    const visible = getVisibleOptions();
+                    const idx = visible.indexOf(this);
+                    if (idx !== -1) {
+                        setHighlight(idx);
+                    }
+                });
+            });
+
+            branchInput.addEventListener('keydown', function (e) {
+                const isDropdownVisible = !branchDropdown.classList.contains('d-none');
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (!isDropdownVisible) {
+                        showDropdown(true);
+                        return;
+                    }
+                    const visible = getVisibleOptions();
+                    if (visible.length === 0) return;
+                    const nextIndex = highlightedIndex < visible.length - 1 ? highlightedIndex + 1 : 0;
+                    setHighlight(nextIndex);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (!isDropdownVisible) {
+                        showDropdown(true);
+                        return;
+                    }
+                    const visible = getVisibleOptions();
+                    if (visible.length === 0) return;
+                    const prevIndex = highlightedIndex > 0 ? highlightedIndex - 1 : visible.length - 1;
+                    setHighlight(prevIndex);
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (isDropdownVisible) {
+                        const visible = getVisibleOptions();
+                        if (visible.length > 0) {
+                            const target = highlightedIndex >= 0 && highlightedIndex < visible.length
+                                ? visible[highlightedIndex]
+                                : visible[0];
+                            selectOption(target);
+                        }
+                    } else {
+                        const filterForm = document.getElementById('filterForm');
+                        if (filterForm) filterForm.submit();
+                    }
+                } else if (e.key === 'Escape') {
+                    hideDropdown();
+                } else if (e.key === 'Tab') {
+                    const visible = getVisibleOptions();
+                    if (isDropdownVisible && visible.length > 0 && highlightedIndex >= 0) {
+                        selectOption(visible[highlightedIndex]);
+                    } else {
+                        hideDropdown();
+                    }
+                }
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!branchInput.contains(e.target) && !branchDropdown.contains(e.target)) {
+                    hideDropdown();
+                    if (!hiddenBranchId.value) {
+                        branchInput.value = '';
+                    } else {
+                        branchInput.value = selectedLabel;
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

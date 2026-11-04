@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>System Administration Portal - Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link th:href="@{/vendor/tabler/css/tabler.min.css}" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --bb-primary: #004D3A;
+            --bb-accent: #C9A227;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .login-layout {
+            min-height: 100vh;
+            display: flex;
+        }
+
+        .login-left {
+            background-color: var(--bb-primary);
+            color: white;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-left::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(201, 162, 39, 0.15) 0%, transparent 60%);
+            z-index: 0;
+        }
+
+        .login-left>* {
+            z-index: 1;
+        }
+
+        .login-right {
+            flex: 1.2;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 3rem;
+            position: relative;
+            overflow-y: auto;
+            min-height: 100vh;
+        }
+
+        .login-card {
+            max-width: 480px;
+            width: 100%;
+            margin: 0 auto;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+            border: none;
+            background: white;
+        }
+
+        .btn-primary {
+            background-color: var(--bb-primary);
+            border-color: var(--bb-primary);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: #00382A;
+            border-color: #00382A;
+            box-shadow: 0 4px 12px rgba(0, 77, 58, 0.25);
+        }
+
+        .form-control:focus {
+            border-color: var(--bb-primary);
+            box-shadow: 0 0 0 0.25rem rgba(0, 77, 58, 0.25);
+        }
+
+        .login-footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: #6c757d;
+            font-size: 0.875rem;
+        }
+
+        .password-toggle {
+            cursor: pointer;
+            background: transparent;
+            border-left: none;
+        }
+
+        .password-toggle:hover {
+            color: var(--bb-primary);
+        }
+
+        .admin-badge {
+            background-color: #FEF3C7;
+            color: #92400E;
+            border: 1px solid #FDE68A;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            padding: 0.4rem 1rem;
+            border-radius: 50rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .app-title {
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .app-subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            max-width: 420px;
+            text-align: center;
+            font-size: 1.15rem;
+            line-height: 1.6;
+        }
+
+        .qr-showcase {
+            width: 220px;
+            height: 220px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 1.5rem;
+            margin-bottom: 2.5rem;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-card {
+            background: white;
+            border-radius: 16px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .qr-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-layout">
+        <!-- Left Side: Branding & Visuals -->
+        <div class="login-left d-none d-lg-flex">
+            <div class="qr-showcase">
+                <div class="qr-card" style="padding: 0;">
+                    <img th:src="@{/images/favicon.png}" alt="POS Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+            </div>
+
+            <span class="badge bg-warning text-dark px-3 py-1.5 rounded-pill fw-bold text-uppercase mb-3 fs-6">
+                <i class="bi bi-shield-lock-fill me-1"></i> Admin Portal
+            </span>
+            <h1 class="app-title display-4 text-white mb-2">POS</h1>
+            <p class="app-subtitle mb-0">System Administration &amp; Operations</p>
+        </div>
+
+        <!-- Right Side: Admin Login Form -->
+        <div class="login-right">
+            <div class="login-card card">
+                <div class="card-body p-5">
+
+                    <!-- Logo & Portal Indicator -->
+                    <div class="text-center mb-4">
+                        <img th:src="@{/images/logo.png}" alt="Uttara Bank Logo"
+                            style="max-width: 240px; height: auto; margin-bottom: 0.75rem;">
+                        <div>
+                            <span class="admin-badge">
+                                <i class="bi bi-shield-lock-fill text-warning"></i> System Admin
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Alerts -->
+                    <div th:if="${param.error}" class="alert alert-danger alert-dismissible" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-exclamation-triangle-fill me-2 fs-4 text-danger"></i>
+                            <div class="small fw-semibold">
+                                <span th:if="${param.error[0] == 'locked'}">
+                                    <i class="bi bi-lock-fill me-1"></i>Account locked for <span th:text="${param.minutes != null ? param.minutes[0] : '5'}">5</span> minutes due to multiple failed attempts. Please wait or contact Admin.
+                                </span>
+                                <span th:if="${param.error[0] == 'attempts_left'}">
+                                    Invalid credentials. You have <strong class="text-dark font-monospace" th:text="${param.remaining != null ? param.remaining[0] : '1'}">1</strong> attempt(s) remaining before account lockout.
+                                </span>
+                                <span th:if="${param.error[0] == 'rate_limited'}">
+                                    <i class="bi bi-speedometer2 me-1"></i>Too many login attempts from your IP. Please wait a few minutes before trying again.
+                                </span>
+                                <span th:if="${param.error[0] == 'disabled'}">
+                                    <i class="bi bi-person-x-fill me-1"></i>Your account is deactivated. Please contact your system administrator.
+                                </span>
+                                <span th:if="${param.error[0] != 'locked' and param.error[0] != 'attempts_left' and param.error[0] != 'rate_limited' and param.error[0] != 'disabled'}">
+                                    Invalid administrator credentials or access restricted.
+                                </span>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="close"></button>
+                    </div>
+
+                    <div th:if="${param.logout}" class="alert alert-success alert-dismissible" role="alert">
+                        <div class="d-flex">
+                            <i class="bi bi-check-circle-fill me-2 fs-4"></i>
+                            <div>You have been securely logged out.</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="close"></button>
+                    </div>
+
+                    <div th:if="${param.expired}" class="alert alert-warning alert-dismissible" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-clock-history me-2 fs-4 text-warning-emphasis"></i>
+                            <div class="small fw-semibold">Your session expired after 30 minutes of inactivity. Please log in again.</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="close"></button>
+                    </div>
+
+                    <!-- Login Form submits to standard POST /login -->
+                    <form th:action="@{/login}" method="post" id="loginForm">
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold" for="username">Admin Employee ID</label>
+                            <div class="input-group input-group-flat">
+                                <span class="input-group-text"><i class="bi bi-person-badge-fill fs-5 text-muted"></i></span>
+                                <input type="text" class="form-control" id="username" name="username"
+                                    placeholder="Enter your Admin ID" autocomplete="username" required autofocus>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold" for="password">Admin Password</label>
+                            <div class="input-group input-group-flat">
+                                <span class="input-group-text"><i class="bi bi-lock-fill fs-5 text-muted"></i></span>
+                                <input type="password" class="form-control" id="password" name="password"
+                                    placeholder="Enter your secure password" autocomplete="current-password" required>
+                                <span class="input-group-text password-toggle" onclick="togglePassword()"
+                                    title="Show/Hide Password">
+                                    <i class="bi bi-eye" id="toggleIcon"></i>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="form-footer mt-4">
+                            <button type="submit" class="btn btn-primary w-100 py-2 fs-5" id="loginBtn">
+                                <i class="bi bi-shield-check me-2"></i> Log In as Administrator
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="login-footer">
+                <div class="mb-1">Version 1.0.0 &bull; &copy; Uttara Bank PLC</div>
+                <div class="small" style="opacity: 0.75;">Card Division &amp; ICT Department</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+
+    <!-- Vanilla JS Interactions -->
+    <script>
+
+        function togglePassword() {
+            var passwordInput = document.getElementById('password');
+            var toggleIcon = document.getElementById('toggleIcon');
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.classList.remove('bi-eye');
+                toggleIcon.classList.add('bi-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.classList.remove('bi-eye-slash');
+                toggleIcon.classList.add('bi-eye');
+            }
+        }
+
+        var formElem = document.getElementById('loginForm');
+        if (formElem) {
+            formElem.addEventListener('submit', function () {
+                var btn = document.getElementById('loginBtn');
+                if (btn) {
+                    btn.classList.add('btn-loading');
+                }
+            });
+        }
+
+        // Force reload on navigation back (BFCache) to clear login payload
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
+
+        // Reset dashboard autoreload flag when at login screen
+        sessionStorage.removeItem('dashboard_reloaded');
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>POS Management System - Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link th:href="@{/vendor/tabler/css/tabler.min.css}" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --bb-primary: #004D3A;
+            --bb-accent: #C9A227;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .login-layout {
+            min-height: 100vh;
+            display: flex;
+        }
+
+        .login-left {
+            background-color: var(--bb-primary);
+            color: white;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Soft background pattern for enterprise feel */
+        .login-left::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(201, 162, 39, 0.15) 0%, transparent 60%);
+            z-index: 0;
+        }
+
+        .login-left>* {
+            z-index: 1;
+        }
+
+        .login-right {
+            flex: 1.2;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 3rem;
+            position: relative;
+            overflow-y: auto;
+            min-height: 100vh;
+        }
+
+        .login-card {
+            max-width: 480px;
+            width: 100%;
+            margin: 0 auto;
+            border-radius: 16px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+            border: none;
+            background: white;
+        }
+
+        .bank-logo {
+            width: 120px;
+            height: 110px;
+            background-color: white;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--bb-primary);
+            font-size: 44px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-primary {
+            background-color: var(--bb-primary);
+            border-color: var(--bb-primary);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover,
+        .btn-primary:focus {
+            background-color: #00382A;
+            border-color: #00382A;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 77, 58, 0.25);
+        }
+
+        .quick-login-btn {
+            border-color: #e2e8f0;
+            background-color: #f8fafc;
+            transition: all 0.15s ease;
+        }
+        .quick-login-btn:hover {
+            border-color: #004D3A !important;
+            background-color: #f0fdf4 !important;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 77, 58, 0.12);
+        }
+
+        .form-control:focus {
+            border-color: var(--bb-primary);
+            box-shadow: 0 0 0 0.25rem rgba(0, 77, 58, 0.25);
+        }
+
+        .illustration {
+            font-size: 130px;
+            color: var(--bb-accent);
+            margin-bottom: 2rem;
+            filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.2));
+        }
+
+        .app-title {
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .app-subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            max-width: 420px;
+            text-align: center;
+            font-size: 1.15rem;
+            line-height: 1.6;
+        }
+
+        /* QR Showcase matching admin portal exactly */
+        .qr-showcase {
+            width: 220px;
+            height: 220px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 1.5rem;
+            margin-bottom: 2.5rem;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .qr-card {
+            background: white;
+            border-radius: 16px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .qr-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .password-toggle {
+            cursor: pointer;
+            color: #6c757d;
+            transition: color 0.2s;
+        }
+
+        .password-toggle:hover {
+            color: var(--bb-primary);
+        }
+
+        .login-footer {
+            margin-top: 2rem;
+            width: 100%;
+            text-align: center;
+            color: #8c939b;
+            font-size: 0.875rem;
+        }
+
+        .quick-login-btn {
+            border-color: #e2e8f0;
+            background-color: #f8fafc;
+            transition: all 0.15s ease;
+        }
+        .quick-login-btn:hover {
+            border-color: #004D3A !important;
+            background-color: #f0fdf4 !important;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 77, 58, 0.12);
+        }
+
+        .form-control:focus {
+            border-color: var(--bb-primary);
+            box-shadow: 0 0 0 0.25rem rgba(0, 106, 78, 0.25);
+        }
+
+        .input-group-text {
+            background-color: transparent;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--bb-primary);
+            border-color: var(--bb-primary);
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 991.98px) {
+            .login-left {
+                display: none;
+            }
+
+            .login-right {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Large screens (14" to 19" laptops/monitors - typically 1366x768 to 1920x1080) */
+        @media (min-width: 1400px) {
+            .login-card {
+                max-width: 480px;
+            }
+        }
+
+        /* Extra large screens (22" to 24" monitors - typically 1920x1080 to 2560x1440) */
+        @media (min-width: 1920px) {
+            .login-card {
+                max-width: 520px;
+            }
+
+            .app-title {
+                font-size: 4.5rem;
+            }
+
+            .app-subtitle {
+                font-size: 1.5rem;
+            }
+
+            .login-card .card-body {
+                padding: 4rem !important;
+            }
+        }
+
+        /* Ultra wide / 4K screens (32" monitors - typically 3840x2160) */
+        @media (min-width: 2560px) {
+            .login-card {
+                max-width: 600px;
+            }
+
+            .app-title {
+                font-size: 5rem;
+            }
+
+            .app-subtitle {
+                font-size: 1.75rem;
+            }
+
+            .login-card .card-body {
+                padding: 4rem !important;
+            }
+
+            .form-control,
+            .btn,
+            .input-group-text {
+                font-size: 1.1rem;
+                padding: 1rem;
+            }
+
+            h2.h3 {
+                font-size: 2rem !important;
+                margin-bottom: 2rem !important;
+            }
+
+            .bank-logo {
+                width: 140px;
+                height: 130px;
+                font-size: 50px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-layout">
+
+        <!-- Left Side: Corporate Branding -->
+        <div class="login-left d-none d-lg-flex">
+            <div class="qr-showcase">
+                <div class="qr-card" style="padding: 0;">
+                    <img th:src="@{/images/favicon.png}" alt="POS Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+            </div>
+
+            <h1 class="app-title text-white mb-0 text-center" style="font-size: 2.2rem; font-weight: 800; letter-spacing: 0.5px; white-space: nowrap;">POS Management System</h1>
+
+        </div>
+
+        <!-- Right Side: Login Form -->
+        <div class="login-right">
+            <div class="login-card card">
+                <div class="card-body p-5">
+
+                    <!-- Logo (Always visible above the form) -->
+                    <div class="text-center mb-4">
+                        <img th:src="@{/images/logo.png}" alt="Uttara Bank Logo"
+                            style="max-width: 260px; height: auto; margin-bottom: 0.5rem;">
+                        <!-- Show titles only on mobile since desktop already has them on the left -->
+                        <div class="d-lg-none mt-2">
+                            <h2 class="h3 mb-0" style="color: var(--bb-primary); font-weight: 800;">POS
+                                Management System</h2>
+                            <p class="text-muted small">Uttara Bank PLC</p>
+                        </div>
+                    </div>
+
+                    <h2 class="h3 text-center mb-4 font-weight-bold" style="color: #333;">Login to your account</h2>
+
+                    <!-- Alerts -->
+                    <div th:if="${param.error}" class="alert alert-danger alert-dismissible" role="alert">
+                        <div class="d-flex align-items-center">
+                            <div>
+                                <i class="bi bi-exclamation-triangle-fill me-2 fs-5 text-danger"></i>
+                            </div>
+                            <div class="small fw-semibold">
+                                <span th:if="${param.error[0] == 'locked'}">
+                                    <i class="bi bi-lock-fill me-1"></i>Account locked for <span th:text="${param.minutes != null ? param.minutes[0] : '5'}">5</span> minutes due to multiple failed attempts. Please wait or contact Admin.
+                                </span>
+                                <span th:if="${param.error[0] == 'attempts_left'}">
+                                    Invalid credentials. You have <strong class="text-dark font-monospace" th:text="${param.remaining != null ? param.remaining[0] : '1'}">1</strong> attempt(s) remaining before account lockout.
+                                </span>
+                                <span th:if="${param.error[0] == 'rate_limited'}">
+                                    <i class="bi bi-speedometer2 me-1"></i>Too many login attempts from your IP. Please wait a few minutes before trying again.
+                                </span>
+                                <span th:if="${param.error[0] == 'disabled'}">
+                                    <i class="bi bi-person-x-fill me-1"></i>Your account is deactivated. Please contact your system administrator.
+                                </span>
+                                <span th:if="${param.error[0] != 'locked' and param.error[0] != 'attempts_left' and param.error[0] != 'rate_limited' and param.error[0] != 'disabled'}">
+                                    Invalid username or password.
+                                </span>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="close"></button>
+                    </div>
+
+                    <div th:if="${param.logout}" class="alert alert-success alert-dismissible" role="alert">
+                        <div class="d-flex">
+                            <div>
+                                <i class="bi bi-check-circle-fill me-2"></i>
+                            </div>
+                            <div>
+                                You have been securely logged out.
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="close"></button>
+                    </div>
+
+                    <div th:if="${param.expired}" class="alert alert-warning alert-dismissible" role="alert">
+                        <div class="d-flex align-items-center">
+                            <div>
+                                <i class="bi bi-clock-history me-2 fs-5 text-warning-emphasis"></i>
+                            </div>
+                            <div class="small fw-semibold">
+                                Your session expired after 30 minutes of inactivity. Please log in again.
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="close"></button>
+                    </div>
+
+                    <form th:action="@{/login}" method="post" id="loginForm">
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold" for="username">Employee ID</label>
+                            <div class="input-group input-group-flat">
+                                <span class="input-group-text"><i class="bi bi-person-fill fs-5 text-muted"></i></span>
+                                <input type="text" class="form-control" id="username" name="username"
+                                    placeholder="Enter your Employee ID" autocomplete="username" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold" for="password">Password</label>
+                            <div class="input-group input-group-flat">
+                                <span class="input-group-text"><i class="bi bi-lock-fill fs-5 text-muted"></i></span>
+                                <input type="password" class="form-control" id="password" name="password"
+                                    placeholder="Enter your secure password" autocomplete="current-password" required>
+                                <span class="input-group-text password-toggle" onclick="togglePassword()"
+                                    title="Show/Hide Password">
+                                    <i class="bi bi-eye" id="toggleIcon"></i>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="form-footer mt-4">
+                            <button type="submit" class="btn btn-primary w-100 py-2 fs-5" id="loginBtn">
+                                <i class="bi bi-box-arrow-in-right me-2"></i> Login
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Quick Login (Demo / Testing) -->
+                    <div class="mt-4 pt-3 border-top text-center">
+                        <div class="text-muted small fw-bold text-uppercase mb-2" style="letter-spacing: 0.5px; font-size: 0.74rem;">
+                            <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Quick Login
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button type="button" class="btn btn-outline-secondary w-100 p-2 text-start d-flex align-items-center gap-2 rounded-3 quick-login-btn" onclick="quickLogin('maker', '123')">
+                                    <div class="avatar avatar-sm bg-primary-subtle text-primary rounded-2">
+                                        <i class="bi bi-person-fill fs-3"></i>
+                                    </div>
+                                    <div class="text-truncate">
+                                        <div class="fw-bold text-dark lh-sm" style="font-size: 0.82rem;">Branch Maker</div>
+                                        <small class="text-muted font-monospace" style="font-size: 0.70rem;">maker</small>
+                                    </div>
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="btn btn-outline-secondary w-100 p-2 text-start d-flex align-items-center gap-2 rounded-3 quick-login-btn" onclick="quickLogin('checker', '123')">
+                                    <div class="avatar avatar-sm bg-info-subtle text-info rounded-2">
+                                        <i class="bi bi-person-check-fill fs-3"></i>
+                                    </div>
+                                    <div class="text-truncate">
+                                        <div class="fw-bold text-dark lh-sm" style="font-size: 0.82rem;">Branch Checker</div>
+                                        <small class="text-muted font-monospace" style="font-size: 0.70rem;">checker</small>
+                                    </div>
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="btn btn-outline-secondary w-100 p-2 text-start d-flex align-items-center gap-2 rounded-3 quick-login-btn" onclick="quickLogin('posadmin', '123')">
+                                    <div class="avatar avatar-sm bg-success-subtle text-success rounded-2">
+                                        <i class="bi bi-display fs-3"></i>
+                                    </div>
+                                    <div class="text-truncate">
+                                        <div class="fw-bold text-dark lh-sm" style="font-size: 0.82rem;">POS Admin</div>
+                                        <small class="text-muted font-monospace" style="font-size: 0.70rem;">posadmin</small>
+                                    </div>
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="btn btn-outline-secondary w-100 p-2 text-start d-flex align-items-center gap-2 rounded-3 quick-login-btn" onclick="quickLogin('admin', '123')">
+                                    <div class="avatar avatar-sm bg-danger-subtle text-danger rounded-2">
+                                        <i class="bi bi-shield-lock-fill fs-3"></i>
+                                    </div>
+                                    <div class="text-truncate">
+                                        <div class="fw-bold text-dark lh-sm" style="font-size: 0.82rem;">System Admin</div>
+                                        <small class="text-muted font-monospace" style="font-size: 0.70rem;">admin</small>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="login-footer">
+                <div class="mb-1">Version 1.0.0 &bull; &copy; Uttara Bank PLC</div>
+                <div class="small" style="opacity: 0.75;">Developed and Maintained by ICT Division</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Scripts -->
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+
+    <!-- Vanilla JS Interactions -->
+    <script>
+
+        function quickLogin(username, password) {
+            var userInput = document.getElementById('username');
+            var passInput = document.getElementById('password');
+            if (userInput && passInput) {
+                userInput.value = username;
+                passInput.value = password;
+                var form = document.getElementById('loginForm');
+                if (form) {
+                    var btn = document.getElementById('loginBtn');
+                    if (btn) btn.classList.add('btn-loading');
+                    form.submit();
+                }
+            }
+        }
+
+        function togglePassword() {
+            var passwordInput = document.getElementById('password');
+            var toggleIcon = document.getElementById('toggleIcon');
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.classList.remove('bi-eye');
+                toggleIcon.classList.add('bi-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.classList.remove('bi-eye-slash');
+                toggleIcon.classList.add('bi-eye');
+            }
+        }
+
+        // Add loading spinner on form submit
+        var formElem = document.getElementById('loginForm');
+        if (formElem) {
+            formElem.addEventListener('submit', function () {
+                var btn = document.getElementById('loginBtn');
+                if (btn) {
+                    btn.classList.add('btn-loading');
+                }
+            });
+        }
+
+        // Force reload on navigation back (BFCache) to clear login payload
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
+
+        // Reset dashboard autoreload flag when at login screen
+        sessionStorage.removeItem('dashboard_reloaded');
+    </script>
+
+    <!-- Decorative QR Illustration (branding only, not a functional/scannable code) -->
+    <script th:inline="none">
+        (function () {
+            var canvas = document.getElementById('qrCanvas');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            var gridSize = 21;
+            var cell = canvas.width / gridSize;
+            var green = '#015730';
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            function drawFinder(gx, gy) {
+                ctx.fillStyle = green;
+                ctx.fillRect(gx * cell, gy * cell, 7 * cell, 7 * cell);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect((gx + 1) * cell, (gy + 1) * cell, 5 * cell, 5 * cell);
+                ctx.fillStyle = green;
+                ctx.fillRect((gx + 2) * cell, (gy + 2) * cell, 3 * cell, 3 * cell);
+            }
+
+            // Deterministic pseudo-random module pattern (decorative only)
+            var seed = 42;
+            function rand() {
+                seed = (seed * 9301 + 49297) % 233280;
+                return seed / 233280;
+            }
+
+            ctx.fillStyle = green;
+            for (var y = 0; y < gridSize; y++) {
+                for (var x = 0; x < gridSize; x++) {
+                    var inFinder =
+                        (x < 7 && y < 7) ||
+                        (x > gridSize - 8 && y < 7) ||
+                        (x < 7 && y > gridSize - 8);
+                    if (inFinder) continue;
+                    if (rand() > 0.58) {
+                        ctx.fillRect(x * cell, y * cell, cell - 1, cell - 1);
+                    }
+                }
+            }
+
+            drawFinder(0, 0);
+            drawFinder(gridSize - 7, 0);
+            drawFinder(0, gridSize - 7);
+        })();
+    </script>
+</body>
+
+</html>

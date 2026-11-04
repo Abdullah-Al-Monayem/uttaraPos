@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title th:text="${errorTitle != null ? errorTitle : 'Access Denied - Document Restricted'}">Unauthorized Document
+        Access - POS Management System</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --tblr-primary: #006A4E;
+            --brand-dark: #004D3A;
+            --brand-accent: #C9A227;
+        }
+
+        body {
+            background: linear-gradient(135deg, #F0F4F8 0%, #E2E8F0 100%);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 1.5rem;
+        }
+
+        .error-card {
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 20px 45px -15px rgba(0, 77, 58, 0.14), 0 0 1px 1px rgba(0, 0, 0, 0.05);
+            max-width: 520px;
+            width: 100%;
+            padding: 3rem 2.5rem;
+            text-align: center;
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            position: relative;
+        }
+
+        .icon-wrapper {
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            background: #FEF2F2;
+            border: 2px solid #FEE2E2;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.75rem;
+            box-shadow: 0 10px 20px -4px rgba(220, 38, 38, 0.16);
+        }
+
+        .btn-brand-primary {
+            background-color: #006A4E;
+            border-color: #006A4E;
+            color: #ffffff;
+            transition: all 0.2s ease;
+        }
+
+        .btn-brand-primary:hover {
+            background-color: #004D3A;
+            border-color: #004D3A;
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(0, 106, 78, 0.28);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="error-card">
+        <!-- Brand Header -->
+        <div class="d-flex align-items-center justify-content-center gap-2 mb-4">
+            <img th:src="@{/images/logo-dashboard.png}" src="/images/logo-dashboard.png" alt="Uttara Bank PLC"
+                style="height: 42px; width: 42px; object-fit: contain;" class="rounded p-1 bg-light border">
+            <div class="text-start">
+                <div class="fw-bold text-dark lh-1" style="font-size: 1.05rem; letter-spacing: 0.3px;">POS</div>
+                    Management</div>
+                <div class="text-uppercase"
+                    style="font-size: 0.72rem; font-weight: 800; letter-spacing: 0.9px; color: #006A4E;">UTTARA BANK PLC
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Lock Icon -->
+        <div class="icon-wrapper">
+            <i class="bi bi-shield-lock-fill text-danger" style="font-size: 44px;"></i>
+        </div>
+
+        <!-- Badge -->
+        <div class="mb-3">
+            <span
+                class="badge bg-danger-lt border border-danger-subtle text-danger px-3 py-2 rounded-pill fw-bold text-uppercase"
+                style="font-size: 0.88rem; letter-spacing: 0.6px;">
+                <i class="bi bi-exclamation-octagon-fill me-1"></i> <span
+                    th:text="${errorCode != null ? (errorCode == '404' ? '404 NOT FOUND' : errorCode + ' FORBIDDEN') : '403 FORBIDDEN'}">403
+                    FORBIDDEN</span>
+            </span>
+        </div>
+
+        <!-- Title -->
+        <h2 class="fw-bold text-dark mb-3" style="font-size: 1.85rem; letter-spacing: -0.5px;"
+            th:text="${errorTitle != null ? errorTitle : 'Unauthorized Document Access'}">
+            Unauthorized Document Access.
+        </h2>
+
+        <!-- Message -->
+        <p class="text-secondary mb-4 px-1" style="font-size: 1.15rem; line-height: 1.65; color: #475569;"
+            th:text="${errorMessage != null ? errorMessage : 'Access Denied: You are not authorized to view or access documents belonging to another branch.'}">
+            Access Denied: You are not authorized to view or access documents belonging to another branch.
+        </p>
+
+        <!-- Action Buttons -->
+        <div class="d-flex flex-column flex-sm-row justify-content-center gap-3 pt-2">
+            <a th:href="@{/applications}" class="btn btn-brand-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm"
+                style="font-size: 1.05rem;">
+                <i class="bi bi-card-checklist me-2"></i> Return to Applications
+            </a>
+            <a th:href="@{/dashboard}" class="btn btn-outline-secondary rounded-pill px-4 py-2.5 fw-bold shadow-sm"
+                style="font-size: 1.05rem;">
+                <i class="bi bi-grid-1x2-fill me-2"></i> Dashboard
+            </a>
+        </div>
+    </div>
+</body>
+
+</html>

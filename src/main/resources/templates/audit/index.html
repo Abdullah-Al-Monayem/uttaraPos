@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Audit Trail & System Logs - Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --tblr-primary: #006A4E;
+            --ub-deep-green: #004D3A;
+            --ub-gold: #C9A227;
+        }
+
+        body {
+            background-color: #F5F7FA;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        /* Enterprise Balanced & Clear Table Typography */
+        #auditTable {
+            table-layout: fixed;
+            width: 100%;
+            margin-bottom: 0;
+        }
+
+        #auditTable thead th {
+            font-size: 0.80rem !important;
+            font-weight: 700 !important;
+            color: #475569 !important;
+            padding: 10px 8px !important;
+            letter-spacing: 0.5px;
+            background-color: #f8fafc !important;
+            border-bottom: 2px solid #e2e8f0 !important;
+            white-space: nowrap;
+        }
+
+        #auditTable tbody td {
+            font-size: 0.86rem !important;
+            padding: 10px 8px !important;
+            vertical-align: middle !important;
+            color: #1e293b !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .audit-timestamp-badge {
+            font-size: 0.78rem !important;
+            font-weight: 600 !important;
+            padding: 3px 6px !important;
+            background-color: #f8fafc !important;
+            color: #334155 !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 6px !important;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .audit-user-badge {
+            font-size: 0.85rem !important;
+            font-weight: 600 !important;
+            color: #0f172a !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: inline-block;
+            max-width: calc(100% - 32px);
+        }
+
+        .audit-action-badge {
+            font-size: 0.70rem !important;
+            font-weight: 700 !important;
+            padding: 3px 8px !important;
+            border-radius: 50px !important;
+            letter-spacing: 0.2px;
+            display: inline-flex !important;
+            align-items: center !important;
+            white-space: nowrap !important;
+            gap: 4px;
+            line-height: 1.2 !important;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .audit-action-badge i {
+            font-size: 0.75rem !important;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .audit-action-badge span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .audit-module-badge {
+            font-size: 0.76rem !important;
+            font-weight: 600 !important;
+            padding: 2px 6px !important;
+            border-radius: 6px !important;
+            background-color: #f1f5f9 !important;
+            border: 1px solid #e2e8f0 !important;
+            color: #475569 !important;
+            display: inline-block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .audit-details-text {
+            font-size: 0.82rem !important;
+            color: #334155 !important;
+            font-weight: 500 !important;
+            line-height: 1.35 !important;
+            width: 100%;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            word-break: break-word;
+        }
+
+        .audit-ip-badge {
+            font-size: 0.78rem !important;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+            color: #64748b !important;
+            background-color: #f8fafc !important;
+            padding: 2px 6px !important;
+            border-radius: 6px !important;
+            border: 1px solid #e2e8f0 !important;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .audit-action-btn {
+            width: 30px !important;
+            height: 30px !important;
+            font-size: 0.85rem !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 6px !important;
+            padding: 0 !important;
+        }
+
+        .pagination-top-text {
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            color: #334155 !important;
+        }
+
+        #auditPageSizeSelect {
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            height: 38px !important;
+            padding: 4px 12px !important;
+        }
+
+        .page-link {
+            font-size: 0.92rem !important;
+            padding: 6px 12px !important;
+            font-weight: 600 !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <!-- Sidebar Navigation -->
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <!-- Navbar Header -->
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <!-- Page Body -->
+            <div class="page-body">
+                <div class="container-fluid px-4 py-3">
+
+                    <!-- Page Title & Header Actions -->
+                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+                        <div>
+                            <h2 class="page-title text-dark fw-bold mb-1 fs-2 d-flex align-items-center gap-2">
+                                <i class="bi bi-journal-text" style="color: #006A4E;"></i>
+                                Audit Trail & System Logs
+                            </h2>
+                            <p class="text-muted mb-0 fs-5">Track, monitor, and investigate all user activities, security events, and entity lifecycle changes.</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <!-- Export to Excel Button -->
+                            <a th:href="@{/audit/export(startDate=${filter.startDate}, endDate=${filter.endDate}, username=${filter.username}, action=${filter.action}, entityName=${filter.entityName}, searchTerm=${filter.searchTerm})}"
+                               class="btn btn-success d-inline-flex align-items-center gap-2 px-3 py-2 rounded-3 shadow-xs fs-5 fw-semibold"
+                               style="background-color: #006A4E; border-color: #006A4E;">
+                                <i class="bi bi-file-earmark-excel-fill fs-4"></i>
+                                Export to Excel
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Flash Message / Alerts -->
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-exclamation-triangle-fill fs-4 me-2 text-danger"></i>
+                            <span class="fs-5" th:text="${errorMessage}">An error occurred</span>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- ================= TOP KPI STAT CARDS ================= -->
+                    <div class="row row-deck row-cards mb-4 g-3">
+                        <!-- Total Events Card -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden"
+                                style="background: linear-gradient(135deg, #006A4E 0%, #004D3A 100%); color: white;">
+                                <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                                    <i class="bi bi-journal-text display-1 text-white"></i>
+                                </div>
+                                <div class="card-body position-relative z-1">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <span class="avatar rounded-circle bg-white shadow-sm" style="color: #006A4E !important;">
+                                            <i class="bi bi-journal-text fs-4"></i>
+                                        </span>
+                                        <span class="ms-3 fw-semibold text-white-50 text-uppercase fs-6 tracking-wide">Total Events</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <div class="display-4 fw-bolder text-white mb-0" th:text="${metrics.totalEventsFormatted}" th:title="${metrics.totalEvents}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Today's Events Card -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden"
+                                style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+                                <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                                    <i class="bi bi-clock-history display-1 text-primary"></i>
+                                </div>
+                                <div class="card-body position-relative z-1">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <span class="avatar rounded-circle text-white bg-primary shadow-sm">
+                                            <i class="bi bi-clock-history fs-4"></i>
+                                        </span>
+                                        <span class="ms-3 fw-semibold text-muted text-uppercase fs-6 tracking-wide">Today's Events</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <div class="display-4 fw-bolder text-primary mb-0" th:text="${metrics.todayEventsFormatted}" th:title="${metrics.todayEvents}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Security & Admin Events Card -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden"
+                                style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+                                <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                                    <i class="bi bi-shield-lock display-1 text-danger"></i>
+                                </div>
+                                <div class="card-body position-relative z-1">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <span class="avatar rounded-circle text-white bg-danger shadow-sm">
+                                            <i class="bi bi-shield-lock-fill fs-4"></i>
+                                        </span>
+                                        <span class="ms-3 fw-semibold text-muted text-uppercase fs-6 tracking-wide">Security & Admin</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <div class="display-4 fw-bolder text-danger mb-0" th:text="${metrics.securityAndAdminEventsFormatted}" th:title="${metrics.securityAndAdminEvents}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Users Today Card -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden"
+                                style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+                                <div class="position-absolute top-0 end-0 p-3 opacity-10">
+                                    <i class="bi bi-person-check display-1 text-warning"></i>
+                                </div>
+                                <div class="card-body position-relative z-1">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <span class="avatar rounded-circle text-white bg-warning shadow-sm">
+                                            <i class="bi bi-person-check-fill fs-4"></i>
+                                        </span>
+                                        <span class="ms-3 fw-semibold text-muted text-uppercase fs-6 tracking-wide">Active Users Today</span>
+                                    </div>
+                                    <div class="d-flex align-items-baseline">
+                                        <div class="display-4 fw-bolder text-warning mb-0" th:text="${metrics.activeUsersTodayFormatted}" th:title="${metrics.activeUsersToday}">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ================= SEARCH & FILTER CARD ================= -->
+                    <div class="card shadow-sm border-0 rounded-4 mb-4">
+                        <div class="card-body p-4">
+                            <form th:action="@{/audit}" method="get" id="auditFilterForm">
+                                <div class="row g-3">
+                                    <!-- Start Date -->
+                                    <div class="col-md-6 col-lg-2">
+                                        <label class="form-label fw-bold text-dark fs-6">From Date</label>
+                                        <input type="date" name="startDate" th:value="${filter.startDate}" class="form-control form-control-lg fs-6">
+                                    </div>
+
+                                    <!-- End Date -->
+                                    <div class="col-md-6 col-lg-2">
+                                        <label class="form-label fw-bold text-dark fs-6">To Date</label>
+                                        <input type="date" name="endDate" th:value="${filter.endDate}" class="form-control form-control-lg fs-6">
+                                    </div>
+
+                                    <!-- Action Type -->
+                                    <div class="col-md-6 col-lg-2">
+                                        <label class="form-label fw-bold text-dark fs-6">Action</label>
+                                        <select name="action" class="form-select form-select-lg fs-6"
+                                            onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit();}">
+                                            <option value="">All Actions</option>
+                                            <option value="LOGIN" th:selected="${filter.action == 'LOGIN'}">LOGIN</option>
+                                            <option value="LOGOUT" th:selected="${filter.action == 'LOGOUT'}">LOGOUT</option>
+                                            <option value="LOGIN_FAILED" th:selected="${filter.action == 'LOGIN_FAILED'}">LOGIN_FAILED</option>
+                                            <option value="APP_CREATE" th:selected="${filter.action == 'APP_CREATE'}">APP_CREATE</option>
+                                            <option value="APP_CHECK" th:selected="${filter.action == 'APP_CHECK'}">APP_CHECK</option>
+                                            <option value="APP_APPROVE" th:selected="${filter.action == 'APP_APPROVE'}">APP_APPROVE</option>
+                                            <option value="APP_REJECT" th:selected="${filter.action == 'APP_REJECT'}">APP_REJECT</option>
+                                            <option value="USER_CREATE" th:selected="${filter.action == 'USER_CREATE'}">USER_CREATE</option>
+                                            <option value="USER_UPDATE" th:selected="${filter.action == 'USER_UPDATE'}">USER_UPDATE</option>
+                                            <option value="USER_DELETE" th:selected="${filter.action == 'USER_DELETE'}">USER_DELETE</option>
+                                            <option value="ROLE_CREATE" th:selected="${filter.action == 'ROLE_CREATE'}">ROLE_CREATE</option>
+                                            <option value="ROLE_UPDATE" th:selected="${filter.action == 'ROLE_UPDATE'}">ROLE_UPDATE</option>
+                                            <option value="BRANCH_CREATE" th:selected="${filter.action == 'BRANCH_CREATE'}">BRANCH_CREATE</option>
+                                            <option value="BRANCH_IMPORT" th:selected="${filter.action == 'BRANCH_IMPORT'}">BRANCH_IMPORT</option>
+                                            <option value="UPLOAD_QR" th:selected="${filter.action == 'UPLOAD_QR'}">UPLOAD_QR</option>
+                                            <option value="EXPORT_ITCL" th:selected="${filter.action == 'EXPORT_ITCL'}">EXPORT_ITCL</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Module / Entity -->
+                                    <div class="col-md-6 col-lg-2">
+                                        <label class="form-label fw-bold text-dark fs-6">Module</label>
+                                        <select name="entityName" class="form-select form-select-lg fs-6"
+                                            onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit();}">
+                                            <option value="">All Modules</option>
+                                            <option value="Authentication" th:selected="${filter.entityName == 'Authentication'}">Authentication</option>
+                                            <option value="Application" th:selected="${filter.entityName == 'Application'}">Application</option>
+                                            <option value="User" th:selected="${filter.entityName == 'User'}">User</option>
+                                            <option value="Role" th:selected="${filter.entityName == 'Role'}">Role</option>
+                                            <option value="Branch" th:selected="${filter.entityName == 'Branch'}">Branch</option>
+                                            <option value="Terminal" th:selected="${filter.entityName == 'Terminal'}">Terminal</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Search Keyword -->
+                                    <div class="col-md-12 col-lg-4">
+                                        <label class="form-label fw-bold text-dark fs-6">Search Query</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                                            <input type="text" name="searchTerm" th:value="${filter.searchTerm}"
+                                                class="form-control form-control-lg fs-6" placeholder="Username, details, entity ID, IP...">
+                                            <button type="submit" class="btn btn-primary px-3 fs-6 fw-bold" style="background-color: #006A4E; border-color: #006A4E;">
+                                                Filter
+                                            </button>
+                                            <a th:href="@{/audit}" class="btn btn-outline-secondary px-3 fs-6">
+                                                Reset
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- ================= AUDIT LOGS TABLE CARD ================= -->
+                    <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white overflow-hidden">
+                        <!-- Top Table Controls Bar: Show entries + Counter on Right -->
+                        <div class="card-header bg-white border-bottom p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted fw-semibold fs-5">Show</span>
+                                <select id="auditPageSizeSelect" class="form-select form-select-md rounded-pill shadow-sm fs-5" style="width: 105px;"
+                                    onchange="location.href = updateQueryStringParameter(window.location.href, 'size', this.value);">
+                                    <option value="15" th:selected="${pageSize == '15' or auditLogs.size == 15}">15</option>
+                                    <option value="30" th:selected="${pageSize == '30' or auditLogs.size == 30}">30</option>
+                                    <option value="50" th:selected="${pageSize == '50' or auditLogs.size == 50}">50</option>
+                                    <option value="100" th:selected="${pageSize == '100' or pageSize == 100}">100</option>
+                                    <option value="all" th:selected="${pageSize == 'all' or (isAll != null and isAll)}">All</option>
+                                </select>
+                                <span class="text-muted fw-semibold fs-5">entries</span>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <span class="text-muted fs-5">
+                                    Showing <span class="fw-bold text-dark" id="auditStartItem" th:text="${startItem}">1</span>
+                                    to <span class="fw-bold text-dark" id="auditEndItem" th:text="${endItem}">15</span>
+                                    of <span class="fw-bold text-dark" id="auditTotalElements" th:text="${totalElements}">0</span> logs
+                                </span>
+                                
+                                <div th:if="${isAll}" class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill fs-6 fw-semibold d-inline-flex align-items-center gap-2">
+                                        <i class="bi bi-arrow-repeat"></i> Lazy Loading Active
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover table-vcenter align-middle mb-0" id="auditTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 15%;">TIMESTAMP</th>
+                                        <th style="width: 12%;">USER / ACTOR</th>
+                                        <th style="width: 14%;">ACTION</th>
+                                        <th style="width: 10%;">MODULE</th>
+                                        <th style="width: 9%;">ENTITY ID</th>
+                                        <th style="width: 26%;">DETAILS</th>
+                                        <th style="width: 9%;">IP ADDRESS</th>
+                                        <th class="pe-3 text-end" style="width: 5%;">VIEW</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="log : ${auditLogs.content}">
+                                        <!-- Timestamp -->
+                                        <td>
+                                            <span class="audit-timestamp-badge"
+                                                  th:text="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}">
+                                                2026-08-26 12:00:00
+                                            </span>
+                                        </td>
+
+                                        <!-- User / Actor -->
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="avatar avatar-sm rounded-circle bg-primary-subtle text-primary fw-bold"
+                                                     th:text="${#strings.substring(log.username != null ? log.username : 'S', 0, 1).toUpperCase()}">
+                                                    U
+                                                </div>
+                                                <div class="audit-user-badge" th:text="${log.username != null ? log.username : 'SYSTEM'}">username</div>
+                                            </div>
+                                        </td>
+
+                                        <!-- Action Badge -->
+                                        <td>
+                                            <!-- LOGIN -->
+                                            <span th:if="${log.action == 'LOGIN' or log.action == 'LOGIN_SUCCESS'}"
+                                                  class="audit-action-badge bg-primary-subtle text-primary border border-primary-subtle">
+                                                <i class="bi bi-box-arrow-in-right"></i>
+                                                <span th:text="${log.action}">LOGIN</span>
+                                            </span>
+
+                                            <!-- LOGOUT -->
+                                            <span th:if="${log.action == 'LOGOUT'}"
+                                                  class="audit-action-badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                                <i class="bi bi-box-arrow-right"></i>
+                                                <span th:text="${log.action}">LOGOUT</span>
+                                            </span>
+
+                                            <!-- LOGIN FAILED -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'FAILED')}"
+                                                  class="audit-action-badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                <i class="bi bi-shield-x"></i>
+                                                <span th:text="${log.action}">LOGIN_FAILED</span>
+                                            </span>
+
+                                            <!-- DELETE -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'DELETE')}"
+                                                  class="audit-action-badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                <i class="bi bi-trash3-fill"></i>
+                                                <span th:text="${log.action}">DELETE</span>
+                                            </span>
+
+                                            <!-- REJECT -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'REJECT')}"
+                                                  class="audit-action-badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                <i class="bi bi-x-circle-fill"></i>
+                                                <span th:text="${log.action}">REJECT</span>
+                                            </span>
+
+                                            <!-- DEACTIVATE -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'DEACTIVATE') and !#strings.containsIgnoreCase(log.action, 'DELETE') and !#strings.containsIgnoreCase(log.action, 'REJECT')}"
+                                                  class="audit-action-badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                <i class="bi bi-toggle-off"></i>
+                                                <span th:text="${log.action}">DEACTIVATE</span>
+                                            </span>
+
+                                            <!-- ACTIVATE (EXCLUDING DEACTIVATE) -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'ACTIVATE') and !#strings.containsIgnoreCase(log.action, 'DEACTIVATE')}"
+                                                  class="audit-action-badge bg-success-subtle text-success border border-success-subtle">
+                                                <i class="bi bi-toggle-on"></i>
+                                                <span th:text="${log.action}">ACTIVATE</span>
+                                            </span>
+
+                                            <!-- CREATE / IMPORT -->
+                                            <span th:if="${(#strings.containsIgnoreCase(log.action, 'CREATE') or #strings.containsIgnoreCase(log.action, 'IMPORT')) and !#strings.containsIgnoreCase(log.action, 'ACTIVATE') and !#strings.containsIgnoreCase(log.action, 'DEACTIVATE')}"
+                                                  class="audit-action-badge bg-success-subtle text-success border border-success-subtle">
+                                                <i th:class="${#strings.containsIgnoreCase(log.action, 'IMPORT') ? 'bi bi-file-earmark-arrow-up-fill' : 'bi bi-plus-circle-fill'}"></i>
+                                                <span th:text="${log.action}">CREATE</span>
+                                            </span>
+
+                                            <!-- APPROVE -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'APPROVE')}"
+                                                  class="audit-action-badge bg-success-subtle text-success border border-success-subtle">
+                                                <i class="bi bi-check-circle-fill"></i>
+                                                <span th:text="${log.action}">APPROVE</span>
+                                            </span>
+
+                                            <!-- SUBMIT / RESUBMIT -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'SUBMIT')}"
+                                                  class="audit-action-badge bg-info-subtle text-info border border-info-subtle">
+                                                <i class="bi bi-send-fill"></i>
+                                                <span th:text="${log.action}">SUBMIT</span>
+                                            </span>
+
+                                            <!-- QR CODE -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'QR')}"
+                                                  class="audit-action-badge bg-indigo-subtle text-primary border border-primary-subtle" style="background-color: #e0e7ff; color: #4338ca;">
+                                                <i th:class="${#strings.containsIgnoreCase(log.action, 'UPLOAD') ? 'bi bi-arrow-repeat' : 'bi bi-cloud-arrow-down-fill'}"></i>
+                                                <span th:text="${log.action}">QR</span>
+                                            </span>
+
+                                            <!-- EXPORT -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'EXPORT')}"
+                                                  class="audit-action-badge bg-teal-subtle text-success border border-success-subtle" style="background-color: #d1e7dd; color: #0f5132;">
+                                                <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+                                                <span th:text="${log.action}">EXPORT</span>
+                                            </span>
+
+                                            <!-- PASSWORD -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'PASSWORD')}"
+                                                  class="audit-action-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                                <i class="bi bi-key-fill"></i>
+                                                <span th:text="${log.action}">PASSWORD</span>
+                                            </span>
+
+                                            <!-- UPDATE -->
+                                            <span th:if="${#strings.containsIgnoreCase(log.action, 'UPDATE') and !#strings.containsIgnoreCase(log.action, 'PASSWORD') and !#strings.containsIgnoreCase(log.action, 'SUBMIT')}"
+                                                  class="audit-action-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                                <i class="bi bi-pencil-square"></i>
+                                                <span th:text="${log.action}">UPDATE</span>
+                                            </span>
+
+                                            <!-- FALLBACK -->
+                                            <span th:if="${!#strings.containsIgnoreCase(log.action, 'LOGIN') and !#strings.containsIgnoreCase(log.action, 'LOGOUT') and !#strings.containsIgnoreCase(log.action, 'FAILED') and !#strings.containsIgnoreCase(log.action, 'DELETE') and !#strings.containsIgnoreCase(log.action, 'REJECT') and !#strings.containsIgnoreCase(log.action, 'CREATE') and !#strings.containsIgnoreCase(log.action, 'IMPORT') and !#strings.containsIgnoreCase(log.action, 'ACTIVATE') and !#strings.containsIgnoreCase(log.action, 'DEACTIVATE') and !#strings.containsIgnoreCase(log.action, 'APPROVE') and !#strings.containsIgnoreCase(log.action, 'SUBMIT') and !#strings.containsIgnoreCase(log.action, 'QR') and !#strings.containsIgnoreCase(log.action, 'EXPORT') and !#strings.containsIgnoreCase(log.action, 'PASSWORD') and !#strings.containsIgnoreCase(log.action, 'UPDATE')}"
+                                                  class="audit-action-badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                                <i class="bi bi-tag-fill"></i>
+                                                <span th:text="${log.action}">ACTION</span>
+                                            </span>
+                                        </td>
+
+                                        <!-- Module / Entity -->
+                                        <td>
+                                            <span class="audit-module-badge" th:text="${log.entityName != null ? log.entityName : 'N/A'}">Module</span>
+                                        </td>
+
+                                        <!-- Entity ID -->
+                                        <td>
+                                            <span class="fw-bold text-dark font-monospace" th:text="${log.entityId != null ? log.entityId : '-'}">-</span>
+                                        </td>
+
+                                        <!-- Details -->
+                                        <td>
+                                            <div class="audit-details-text" th:text="${log.details}" th:title="${log.details}">Details</div>
+                                        </td>
+
+                                        <!-- IP Address -->
+                                        <td>
+                                            <span class="audit-ip-badge" th:text="${log.ipAddress != null ? log.ipAddress : '127.0.0.1'}">127.0.0.1</span>
+                                        </td>
+
+                                        <!-- View Details Action Button -->
+                                        <td class="pe-3 text-end">
+                                            <button type="button" class="btn btn-outline-primary audit-action-btn shadow-xs btn-view-audit"
+                                                    th:data-id="${log.id}"
+                                                    th:data-timestamp="${#temporals.format(log.timestamp, 'yyyy-MM-dd HH:mm:ss')}"
+                                                    th:data-username="${log.username}"
+                                                    th:data-action="${log.action}"
+                                                    th:data-module="${log.entityName}"
+                                                    th:data-entityid="${log.entityId}"
+                                                    th:data-details="${log.details}"
+                                                    th:data-ip="${log.ipAddress}"
+                                                    title="View Full Audit Details">
+                                                <i class="bi bi-eye-fill"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Empty Table State -->
+                                    <tr th:if="${auditLogs.empty}">
+                                        <td colspan="8" class="text-center py-5 text-muted fs-4">
+                                            <i class="bi bi-journal-x fs-1 d-block mb-3 text-secondary"></i>
+                                            No audit logs found matching the selected criteria.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bottom Table Pagination Controls Bar for Standard Paged Views -->
+                        <div class="card-footer bg-white border-top p-3 d-flex flex-wrap align-items-center justify-content-between gap-3"
+                             th:if="${!isAll and totalPages > 1}">
+                            <span class="text-muted fs-5">
+                                Showing <span class="fw-bold text-dark" th:text="${startItem}">1</span>
+                                to <span class="fw-bold text-dark" th:text="${endItem}">15</span>
+                                of <span class="fw-bold text-dark" th:text="${totalElements}">0</span> logs
+                            </span>
+
+                            <nav aria-label="Audit Pagination Bottom">
+                                <ul class="pagination pagination-md m-0 gap-1">
+                                    <!-- Previous Page -->
+                                    <li class="page-item" th:classappend="${currentPage <= 0 ? 'disabled' : ''}">
+                                        <a class="page-link rounded-pill px-3 fw-semibold fs-5"
+                                           th:href="@{/audit(page=${currentPage - 1}, size=${pageSize}, startDate=${filter.startDate}, endDate=${filter.endDate}, username=${filter.username}, action=${filter.action}, entityName=${filter.entityName}, searchTerm=${filter.searchTerm})}">
+                                            <i class="bi bi-chevron-left me-1"></i> Prev
+                                        </a>
+                                    </li>
+
+                                    <!-- First Page: 1 (if start of block is > 0) -->
+                                    <li class="page-item" th:if="${(currentPage / 4) * 4 > 0}">
+                                        <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
+                                           style="width: 38px; height: 38px;"
+                                           th:href="@{/audit(page=0, size=${pageSize}, startDate=${filter.startDate}, endDate=${filter.endDate}, username=${filter.username}, action=${filter.action}, entityName=${filter.entityName}, searchTerm=${filter.searchTerm})}">1</a>
+                                    </li>
+
+                                    <!-- Left Ellipsis -->
+                                    <li class="page-item disabled" th:if="${(currentPage / 4) * 4 > 1}">
+                                        <span class="page-link rounded-circle d-inline-flex align-items-center justify-content-center border-0 text-muted"
+                                              style="width: 38px; height: 38px;">&hellip;</span>
+                                    </li>
+
+                                    <!-- 5 Page Numbers in Current Block -->
+                                    <th:block th:each="i : ${#numbers.sequence((currentPage / 4) * 4, T(java.lang.Math).min(totalPages - 1, ((currentPage / 4) * 4) + 4))}">
+                                        <li class="page-item" th:classappend="${currentPage == i ? 'active' : ''}">
+                                            <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
+                                               style="width: 38px; height: 38px;"
+                                               th:styleappend="${currentPage == i ? 'background-color: #006A4E; border-color: #006A4E; color: #ffffff;' : ''}"
+                                               th:href="@{/audit(page=${i}, size=${pageSize}, startDate=${filter.startDate}, endDate=${filter.endDate}, username=${filter.username}, action=${filter.action}, entityName=${filter.entityName}, searchTerm=${filter.searchTerm})}"
+                                               th:text="${i + 1}">1</a>
+                                        </li>
+                                    </th:block>
+
+                                    <!-- Right Ellipsis (if end of block < last page - 1) -->
+                                    <li class="page-item disabled" th:if="${((currentPage / 4) * 4) + 4 < totalPages - 2}">
+                                        <span class="page-link rounded-circle d-inline-flex align-items-center justify-content-center border-0 text-muted"
+                                              style="width: 38px; height: 38px;">&hellip;</span>
+                                    </li>
+
+                                    <!-- Last Page: totalPages (if end of block < last page) -->
+                                    <li class="page-item" th:if="${((currentPage / 4) * 4) + 4 < totalPages - 1}">
+                                        <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
+                                           style="width: 38px; height: 38px;"
+                                           th:href="@{/audit(page=${totalPages - 1}, size=${pageSize}, startDate=${filter.startDate}, endDate=${filter.endDate}, username=${filter.username}, action=${filter.action}, entityName=${filter.entityName}, searchTerm=${filter.searchTerm})}"
+                                           th:text="${totalPages}">10</a>
+                                    </li>
+
+                                    <!-- Next Page -->
+                                    <li class="page-item" th:classappend="${currentPage >= totalPages - 1 ? 'disabled' : ''}">
+                                        <a class="page-link rounded-pill px-3 fw-semibold fs-5"
+                                           th:href="@{/audit(page=${currentPage + 1}, size=${pageSize}, startDate=${filter.startDate}, endDate=${filter.endDate}, username=${filter.username}, action=${filter.action}, entityName=${filter.entityName}, searchTerm=${filter.searchTerm})}">
+                                            Next <i class="bi bi-chevron-right ms-1"></i>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+
+                        <!-- Lazy Loading Sentinel & Completion Banner for 'All' -->
+                        <div id="auditLazyLoadingSentinel" th:if="${isAll}" class="text-center py-4 px-3 bg-light border-top" th:style="${endItem >= totalElements ? 'display: none !important;' : ''}">
+                            <div class="d-inline-flex align-items-center gap-2 text-success fw-semibold fs-5">
+                                <div class="spinner-border spinner-border-sm text-success" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <span>Loading more audit logs automatically as you scroll...</span>
+                            </div>
+                        </div>
+                        <div id="auditAllLoadedNotice" th:if="${isAll}" class="text-center py-3 px-3 bg-light border-top text-muted fs-5" th:style="${endItem < totalElements ? 'display: none !important;' : ''}">
+                            <i class="bi bi-check-circle-fill text-success me-1"></i> All <span class="fw-bold text-dark" th:text="${totalElements}">0</span> audit records loaded.
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <!-- ================= AUDIT DETAIL MODAL ================= -->
+    <div class="modal fade" id="auditDetailModal" tabindex="-1" aria-labelledby="auditDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header text-white p-4" style="background-color: #006A4E;">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="avatar avatar-md rounded-circle bg-white text-dark shadow-sm">
+                            <i class="bi bi-journal-check fs-3" style="color: #006A4E;"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0 text-white fs-3" id="auditDetailModalLabel">Audit Log Details</h5>
+                            <span class="text-white-50 fs-6">Comprehensive system event trace</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <label class="text-muted fs-7 text-uppercase fw-bold mb-1">Timestamp</label>
+                                <div class="fs-5 fw-bold text-dark font-monospace" id="modalAuditTimestamp">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <label class="text-muted fs-7 text-uppercase fw-bold mb-1">User / Actor</label>
+                                <div class="fs-5 fw-bold text-dark" id="modalAuditUser">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <label class="text-muted fs-7 text-uppercase fw-bold mb-1">Action Type</label>
+                                <div class="fs-5 fw-bold" id="modalAuditAction">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <label class="text-muted fs-7 text-uppercase fw-bold mb-1">Module / Entity</label>
+                                <div class="fs-5 fw-bold text-dark" id="modalAuditModule">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <label class="text-muted fs-7 text-uppercase fw-bold mb-1">Entity ID</label>
+                                <div class="fs-5 fw-bold text-dark font-monospace" id="modalAuditEntityId">-</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <label class="text-muted fs-7 text-uppercase fw-bold mb-1">Client IP Address</label>
+                                <div class="fs-5 fw-bold font-monospace text-dark" id="modalAuditIp">-</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <label class="text-muted fs-7 text-uppercase fw-bold mb-2">Event Description / Payload</label>
+                                <div class="p-3 bg-white rounded-3 border fs-5 text-dark" style="white-space: pre-wrap; line-height: 1.6;" id="modalAuditDetails">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 p-3">
+                    <button type="button" class="btn btn-secondary px-4 py-2 rounded-3 fs-5" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+    <script th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function () {
+            const auditModal = new bootstrap.Modal(document.getElementById('auditDetailModal'));
+
+            // Event delegation for opening modal details (works for SSR & lazy-loaded rows)
+            const auditTable = document.getElementById('auditTable');
+            if (auditTable) {
+                auditTable.addEventListener('click', function (e) {
+                    const btn = e.target.closest('.btn-view-audit');
+                    if (!btn) return;
+
+                    document.getElementById('modalAuditTimestamp').textContent = btn.getAttribute('data-timestamp') || 'N/A';
+                    document.getElementById('modalAuditUser').textContent = btn.getAttribute('data-username') || 'SYSTEM';
+                    document.getElementById('modalAuditAction').textContent = btn.getAttribute('data-action') || 'N/A';
+                    document.getElementById('modalAuditModule').textContent = btn.getAttribute('data-module') || 'N/A';
+                    document.getElementById('modalAuditEntityId').textContent = btn.getAttribute('data-entityid') || 'N/A';
+                    document.getElementById('modalAuditIp').textContent = btn.getAttribute('data-ip') || 'N/A';
+                    document.getElementById('modalAuditDetails').textContent = btn.getAttribute('data-details') || 'No additional details provided.';
+
+                    auditModal.show();
+                });
+            }
+
+            // Lazy Loading implementation for 'All' view
+            /*[# th:if="${isAll}"]*/
+            let currentPage = 0;
+            const totalPages = /*[[${totalPages}]]*/ 1;
+            const totalElements = /*[[${totalElements}]]*/ 0;
+            let loadedCount = /*[[${endItem}]]*/ 0;
+            let isLoading = false;
+
+            const sentinel = document.getElementById('auditLazyLoadingSentinel');
+            const loadedNotice = document.getElementById('auditAllLoadedNotice');
+            const endItemSpan = document.getElementById('auditEndItem');
+            const tableBody = document.querySelector('#auditTable tbody');
+
+            // Current filter parameters from model
+            const filterParams = {
+                startDate: /*[[${filter.startDate != null ? #temporals.format(filter.startDate, 'yyyy-MM-dd') : ''}]]*/ '',
+                endDate: /*[[${filter.endDate != null ? #temporals.format(filter.endDate, 'yyyy-MM-dd') : ''}]]*/ '',
+                username: /*[[${filter.username != null ? filter.username : ''}]]*/ '',
+                action: /*[[${filter.action != null ? filter.action : ''}]]*/ '',
+                entityName: /*[[${filter.entityName != null ? filter.entityName : ''}]]*/ '',
+                searchTerm: /*[[${filter.searchTerm != null ? filter.searchTerm : ''}]]*/ ''
+            };
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function formatTimestamp(ts) {
+                if (!ts) return 'N/A';
+                if (typeof ts === 'string') {
+                    return ts.replace('T', ' ').substring(0, 19);
+                }
+                return String(ts);
+            }
+
+            function getActionBadgeHtml(action) {
+                const act = (action || 'N/A').toUpperCase();
+                let cls = 'audit-action-badge bg-secondary-subtle text-secondary border border-secondary-subtle';
+                let icon = 'bi-tag-fill';
+
+                if (act === 'LOGIN' || act === 'LOGIN_SUCCESS') {
+                    cls = 'audit-action-badge bg-primary-subtle text-primary border border-primary-subtle';
+                    icon = 'bi-box-arrow-in-right';
+                } else if (act === 'LOGOUT') {
+                    cls = 'audit-action-badge bg-secondary-subtle text-secondary border border-secondary-subtle';
+                    icon = 'bi-box-arrow-right';
+                } else if (act.includes('FAILED')) {
+                    cls = 'audit-action-badge bg-danger-subtle text-danger border border-danger-subtle';
+                    icon = 'bi-shield-x';
+                } else if (act.includes('DELETE')) {
+                    cls = 'audit-action-badge bg-danger-subtle text-danger border border-danger-subtle';
+                    icon = 'bi-trash3-fill';
+                } else if (act.includes('REJECT')) {
+                    cls = 'audit-action-badge bg-danger-subtle text-danger border border-danger-subtle';
+                    icon = 'bi-x-circle-fill';
+                } else if (act.includes('DEACTIVATE')) {
+                    cls = 'audit-action-badge bg-danger-subtle text-danger border border-danger-subtle';
+                    icon = 'bi-toggle-off';
+                } else if (act.includes('ACTIVATE')) {
+                    cls = 'audit-action-badge bg-success-subtle text-success border border-success-subtle';
+                    icon = 'bi-toggle-on';
+                } else if (act.includes('CREATE') || act.includes('IMPORT')) {
+                    cls = 'audit-action-badge bg-success-subtle text-success border border-success-subtle';
+                    icon = act.includes('IMPORT') ? 'bi-file-earmark-arrow-up-fill' : 'bi-plus-circle-fill';
+                } else if (act.includes('APPROVE')) {
+                    cls = 'audit-action-badge bg-success-subtle text-success border border-success-subtle';
+                    icon = 'bi-check-circle-fill';
+                } else if (act.includes('SUBMIT')) {
+                    cls = 'audit-action-badge bg-info-subtle text-info border border-info-subtle';
+                    icon = 'bi-send-fill';
+                } else if (act.includes('QR')) {
+                    cls = 'audit-action-badge bg-indigo-subtle text-primary border border-primary-subtle" style="background-color: #e0e7ff; color: #4338ca;';
+                    icon = act.includes('UPLOAD') ? 'bi-arrow-repeat' : 'bi-cloud-arrow-down-fill';
+                } else if (act.includes('EXPORT')) {
+                    cls = 'audit-action-badge bg-teal-subtle text-success border border-success-subtle" style="background-color: #d1e7dd; color: #0f5132;';
+                    icon = 'bi-file-earmark-spreadsheet-fill';
+                } else if (act.includes('PASSWORD')) {
+                    cls = 'audit-action-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle';
+                    icon = 'bi-key-fill';
+                } else if (act.includes('UPDATE')) {
+                    cls = 'audit-action-badge bg-warning-subtle text-warning-emphasis border border-warning-subtle';
+                    icon = 'bi-pencil-square';
+                }
+
+                return `<span class="${cls}"><i class="bi ${icon}"></i> <span>${escapeHtml(act)}</span></span>`;
+            }
+
+            function loadNextAuditChunk() {
+                if (isLoading || (currentPage + 1) >= totalPages || loadedCount >= totalElements) {
+                    if (loadedCount >= totalElements || (currentPage + 1) >= totalPages) {
+                        if (sentinel) sentinel.style.display = 'none';
+                        if (loadedNotice) loadedNotice.style.display = 'block';
+                    }
+                    return;
+                }
+
+                isLoading = true;
+                const nextPage = currentPage + 1;
+                const url = new URL('/audit/api/logs', window.location.origin);
+                url.searchParams.set('page', nextPage);
+                url.searchParams.set('size', '50');
+                if (filterParams.startDate) url.searchParams.set('startDate', filterParams.startDate);
+                if (filterParams.endDate) url.searchParams.set('endDate', filterParams.endDate);
+                if (filterParams.username) url.searchParams.set('username', filterParams.username);
+                if (filterParams.action) url.searchParams.set('action', filterParams.action);
+                if (filterParams.entityName) url.searchParams.set('entityName', filterParams.entityName);
+                if (filterParams.searchTerm) url.searchParams.set('searchTerm', filterParams.searchTerm);
+
+                fetch(url)
+                    .then(res => {
+                        if (!res.ok) throw new Error('Network response was not ok');
+                        return res.json();
+                    })
+                    .then(data => {
+                        if (data && data.content && data.content.length > 0) {
+                            const frag = document.createDocumentFragment();
+                            data.content.forEach(log => {
+                                const tr = document.createElement('tr');
+                                const userFirstLetter = (log.username || 'S').charAt(0).toUpperCase();
+                                const formattedTime = formatTimestamp(log.timestamp);
+                                const safeDetails = escapeHtml(log.details || '');
+                                
+                                tr.innerHTML = `
+                                    <td>
+                                        <span class="audit-timestamp-badge">${formattedTime}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="avatar avatar-sm rounded-circle bg-primary-subtle text-primary fw-bold">${userFirstLetter}</div>
+                                            <div class="audit-user-badge">${escapeHtml(log.username || 'SYSTEM')}</div>
+                                        </div>
+                                    </td>
+                                    <td>${getActionBadgeHtml(log.action)}</td>
+                                    <td><span class="audit-module-badge">${escapeHtml(log.entityName || 'N/A')}</span></td>
+                                    <td><span class="fw-bold text-dark font-monospace">${escapeHtml(log.entityId || '-')}</span></td>
+                                    <td><div class="audit-details-text" title="${safeDetails}">${safeDetails}</div></td>
+                                    <td><span class="audit-ip-badge">${escapeHtml(log.ipAddress || '127.0.0.1')}</span></td>
+                                    <td class="pe-3 text-end">
+                                        <button type="button" class="btn btn-outline-primary audit-action-btn shadow-xs btn-view-audit"
+                                                data-id="${log.id || ''}"
+                                                data-timestamp="${formattedTime}"
+                                                data-username="${escapeHtml(log.username || 'SYSTEM')}"
+                                                data-action="${escapeHtml(log.action || 'N/A')}"
+                                                data-module="${escapeHtml(log.entityName || 'N/A')}"
+                                                data-entityid="${escapeHtml(log.entityId || '-')}"
+                                                data-details="${safeDetails}"
+                                                data-ip="${escapeHtml(log.ipAddress || '127.0.0.1')}"
+                                                title="View Full Audit Details">
+                                            <i class="bi bi-eye-fill"></i>
+                                        </button>
+                                    </td>
+                                `;
+                                frag.appendChild(tr);
+                            });
+                            tableBody.appendChild(frag);
+
+                            currentPage = nextPage;
+                            loadedCount += data.content.length;
+                            if (endItemSpan) endItemSpan.textContent = loadedCount;
+                        }
+
+                        if (currentPage + 1 >= totalPages || loadedCount >= totalElements) {
+                            if (sentinel) sentinel.style.display = 'none';
+                            if (loadedNotice) loadedNotice.style.display = 'block';
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Lazy loading error:', err);
+                    })
+                    .finally(() => {
+                        isLoading = false;
+                    });
+            }
+
+            if (sentinel && 'IntersectionObserver' in window) {
+                const observer = new IntersectionObserver((entries) => {
+                    if (entries[0].isIntersecting) {
+                        loadNextAuditChunk();
+                    }
+                }, { rootMargin: '200px' });
+                observer.observe(sentinel);
+            } else if (sentinel) {
+                window.addEventListener('scroll', function () {
+                    if ((window.innerHeight + window.scrollY) >= document.body.offsetHeight - 500) {
+                        loadNextAuditChunk();
+                    }
+                });
+            }
+            /*[/]*/
+        });
+
+        function updateQueryStringParameter(uri, key, value) {
+            const re = new RegExp("([?&])" + key + "=.*?(&|$)", "i");
+            const separator = uri.indexOf('?') !== -1 ? "&" : "?";
+            if (uri.match(re)) {
+                return uri.replace(re, '$1' + key + "=" + value + '$2');
+            } else {
+                return uri + separator + key + "=" + value;
+            }
+        }
+    </script>
+</body>
+
+</html>
+

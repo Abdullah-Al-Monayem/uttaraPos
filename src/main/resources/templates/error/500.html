@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>500 - Server Error | Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+
+    <style>
+        :root {
+            --brand-primary: #004D3A;
+            --brand-dark: #053716;
+            --brand-gold: #C9A227;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #F4F7FB;
+            background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .page-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .error-card {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px -5px rgba(0, 77, 58, 0.12), 0 0 1px 1px rgba(0, 0, 0, 0.05);
+            max-width: 480px;
+            width: 100%;
+            padding: 2.75rem 2.25rem 2.25rem;
+            text-align: center;
+            border: 1px solid #E2E8F0;
+            position: relative;
+        }
+
+        .error-badge {
+            display: inline-block;
+            background-color: #FEF2F2;
+            color: #DC2626;
+            border: 1px solid #FEE2E2;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            padding: 0.35rem 0.85rem;
+            border-radius: 50rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .icon-circle {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: #FEF2F2;
+            border: 2px solid #FCA5A5;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 8px 16px -4px rgba(220, 38, 38, 0.15);
+        }
+
+        .icon-circle svg {
+            width: 34px;
+            height: 34px;
+            fill: #DC2626;
+        }
+
+        .error-title {
+            color: #0F172A;
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            margin-bottom: 0.5rem;
+        }
+
+        .error-desc {
+            color: #64748B;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin-bottom: 1.75rem;
+        }
+
+        .btn-brand-primary {
+            background-color: var(--brand-primary);
+            border: 1px solid var(--brand-primary);
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border-radius: 10px;
+            padding: 0.65rem 1.5rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-brand-primary:hover {
+            background-color: var(--brand-dark);
+            border-color: var(--brand-dark);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 106, 78, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .btn-outline-custom {
+            background-color: transparent;
+            border: 1px solid #CBD5E1;
+            color: #475569;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border-radius: 10px;
+            padding: 0.65rem 1.5rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-outline-custom:hover {
+            background-color: #F1F5F9;
+            color: #0F172A;
+            border-color: #94A3B8;
+        }
+
+        .card-footer-note {
+            margin-top: 2rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid #F1F5F9;
+            color: #94A3B8;
+            font-size: 0.78rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page-container">
+        <div class="error-card">
+            <!-- Icon -->
+            <div class="icon-circle">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                </svg>
+            </div>
+
+            <!-- Error Badge -->
+            <div>
+                <span class="error-badge">Error 500 &bull; Server Error</span>
+            </div>
+
+            <!-- Title & Short Message -->
+            <h1 class="error-title">Something Went Wrong</h1>
+            <p class="error-desc">
+                An unexpected error occurred. Please try again or return to the dashboard.
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a th:href="@{/dashboard}" class="btn-brand-primary">Back to Dashboard</a>
+                <a th:href="@{/login}" class="btn-outline-custom">Back to Login</a>
+            </div>
+
+            <!-- Footer -->
+            <div class="card-footer-note">
+                Uttara Bank PLC &bull; POS Management System
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

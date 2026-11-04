@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <!-- Reusable Status Badge Fragment -->
+    <th:block th:fragment="badge(status)">
+        <span th:if="${status != null}"
+            class="badge px-2 py-0.5 rounded-pill fw-semibold border shadow-none d-inline-flex align-items-center text-nowrap"
+            style="font-size: 0.74rem; letter-spacing: 0.1px;"
+            th:classappend="${
+                (status.name() == 'SUBMITTED' or status.name() == 'PENDING_APPROVAL') ? 'bg-indigo-lt text-indigo border-indigo-subtle' : (
+                status.name() == 'AUTHORIZED_BY_BRANCH' ? 'bg-cyan-lt text-cyan border-cyan-subtle' : (
+                status.name() == 'APPROVED' ? 'bg-success-lt text-success border-success-subtle' : (
+                status.name() == 'REJECTED' ? 'bg-danger-lt text-danger border-danger-subtle' : (
+                status.name() == 'SENT_TO_VENDOR' ? 'bg-teal-lt text-teal border-teal-subtle' : (
+                status.name() == 'QR_CODE_UPLOADED' ? 'bg-orange-lt text-orange border-orange-subtle' : (
+                status.name() == 'QR_CODE_DOWNLOADED' ? 'bg-success text-white border-success' : 'bg-secondary-lt text-secondary border-secondary-subtle'))))))
+            }">
+            <i class="bi me-1" style="font-size: 0.85em;"
+               th:classappend="${
+                (status.name() == 'SUBMITTED' or status.name() == 'PENDING_APPROVAL') ? 'bi-hourglass-split' : (
+                status.name() == 'AUTHORIZED_BY_BRANCH' ? 'bi-patch-check-fill' : (
+                status.name() == 'APPROVED' ? 'bi-check-circle-fill' : (
+                status.name() == 'REJECTED' ? 'bi-x-circle-fill' : (
+                status.name() == 'SENT_TO_VENDOR' ? 'bi-gear-wide-connected' : (
+                status.name() == 'QR_CODE_UPLOADED' ? 'bi-qr-code' : (
+                status.name() == 'QR_CODE_DOWNLOADED' ? 'bi-check2-all' : 'bi-pencil-square'))))))
+               }"></i>
+            <span th:text="${status.displayName}">Status</span>
+        </span>
+    </th:block>
+</body>
+
+</html>

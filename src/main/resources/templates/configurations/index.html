@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Configuration - POS Management System</title>
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <!-- Custom Theme Styling -->
+    <link rel="stylesheet" th:href="@{/css/custom.css}">
+    <style>
+        :root {
+            --brand-primary: #006A4E;
+            --brand-dark: #004D3A;
+            --brand-light: rgba(0, 106, 78, 0.08);
+        }
+
+        .config-nav-tabs {
+            border-bottom: 2px solid #e2e8f0;
+            gap: 0.5rem;
+        }
+
+        .config-nav-tabs .nav-link {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #64748b;
+            padding: 0.75rem 1.25rem;
+            border: none;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            border-radius: 0;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .config-nav-tabs .nav-link:hover {
+            color: var(--brand-primary);
+            border-color: transparent;
+            background: transparent;
+        }
+
+        .config-nav-tabs .nav-link.active {
+            color: var(--brand-primary);
+            background: transparent;
+            border-bottom: 2px solid var(--brand-primary);
+            font-weight: 700;
+        }
+
+        .config-sub-pills .nav-link {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #475569;
+            background-color: #f1f5f9;
+            border-radius: 10px;
+            padding: 0.55rem 1rem;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid transparent;
+        }
+
+        .config-sub-pills .nav-link:hover {
+            background-color: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .config-sub-pills .nav-link.active {
+            background-color: var(--brand-primary) !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(0, 106, 78, 0.25);
+        }
+
+        .config-sub-pills .nav-link.active .badge {
+            background-color: #ffffff !important;
+            color: var(--brand-primary) !important;
+        }
+
+        .config-section-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .config-section-card:hover {
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        .config-section-header {
+            padding: 1.25rem 1.5rem;
+            background: #fafbfc;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .config-item {
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            transition: background 0.15s ease;
+        }
+
+        .config-item:last-child {
+            border-bottom: none;
+        }
+
+        .config-item:hover {
+            background: #f8fafc;
+        }
+
+        .form-switch .form-check-input {
+            width: 3rem;
+            height: 1.5rem;
+            cursor: pointer;
+        }
+
+        .form-switch .form-check-input:checked {
+            background-color: var(--brand-primary);
+            border-color: var(--brand-primary);
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.65rem;
+            border-radius: 50rem;
+        }
+
+        .btn-brand-primary {
+            background-color: var(--brand-primary);
+            color: #ffffff;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid var(--brand-primary);
+            transition: all 0.2s ease;
+        }
+
+        .btn-brand-primary:hover {
+            background-color: var(--brand-dark);
+            color: #ffffff;
+        }
+
+        .toast-notification {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 1055;
+            min-width: 280px;
+            display: none;
+        }
+
+        .table-custom th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.85rem 1.25rem;
+        }
+
+        .table-custom td {
+            padding: 0.85rem 1.25rem;
+            vertical-align: middle;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .table-custom tbody tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .lookup-scroll-table {
+            max-height: 480px;
+            overflow-y: auto;
+        }
+
+        .tab-content,
+        .tab-pane,
+        .tab-pane:focus,
+        .tab-pane:focus-visible,
+        .tab-pane:active {
+            outline: none !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+
+        #configTabsContent > .tab-pane {
+            display: none;
+            outline: none !important;
+        }
+
+        #configTabsContent > .tab-pane.active {
+            display: block !important;
+            outline: none !important;
+        }
+
+        #fieldConfigPillsContent > .tab-pane {
+            display: none;
+            outline: none !important;
+        }
+
+        #fieldConfigPillsContent > .tab-pane.active {
+            display: block !important;
+            outline: none !important;
+        }
+    </style>
+</head>
+
+<body class="layout-fluid">
+    <div class="page">
+        <!-- Sidebar Navigation -->
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <!-- Header -->
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <div class="page-body">
+                <div class="container-xl px-4">
+
+                    <!-- Page Title -->
+                    <div class="mb-4 mt-2">
+                        <h2 class="fw-bold text-dark mb-1 fs-2" style="letter-spacing: -0.5px;">
+                            <i class="bi bi-sliders text-success me-2" style="color: #006A4E !important;"></i>
+                            System Configuration
+                        </h2>
+                        <p class="text-muted mb-0">Manage merchant application settings, dynamic form fields, and feature options.</p>
+                    </div>
+
+                    <!-- Flash Messages -->
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible shadow-sm rounded-4 mb-4" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-check-circle-fill fs-3 me-3 text-success"></i>
+                            <div>
+                                <h4 class="alert-title mb-0 fw-bold">Success</h4>
+                                <div class="text-secondary" th:text="${successMessage}">Operation completed successfully.</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible shadow-sm rounded-4 mb-4" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-exclamation-triangle-fill fs-3 me-3 text-danger"></i>
+                            <div>
+                                <h4 class="alert-title mb-0 fw-bold">Error</h4>
+                                <div class="text-secondary" th:text="${errorMessage}">An error occurred.</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Toast Notification for Ajax Updates -->
+                    <div id="toastNotification" class="toast-notification alert alert-success alert-dismissible shadow-lg fade show rounded-4" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i>
+                        <span id="toastMessage">Configuration updated successfully.</span>
+                        <button type="button" class="btn-close" onclick="hideToast()"></button>
+                    </div>
+
+                    <!-- Top Tabs Navigation -->
+                    <div class="mb-4">
+                        <ul class="nav nav-tabs config-nav-tabs" id="configTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" 
+                                        id="tab-application-form" 
+                                        type="button" 
+                                        role="tab" 
+                                        aria-controls="pane-application-form" 
+                                        aria-selected="true"
+                                        onclick="switchTopTab(this, 'pane-application-form')">
+                                    <i class="bi bi-file-earmark-text fs-4 text-success" style="color: #006A4E !important;"></i>
+                                    <span>Application Form</span>
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" 
+                                        id="tab-security-policy" 
+                                        type="button" 
+                                        role="tab" 
+                                        aria-controls="pane-security-policy" 
+                                        aria-selected="false"
+                                        onclick="switchTopTab(this, 'pane-security-policy')">
+                                    <i class="bi bi-shield-lock-fill fs-4 text-primary"></i>
+                                    <span>Brute Force & IP Security</span>
+                                    <span th:if="${blockedIps != null and #lists.size(blockedIps) > 0}" class="badge bg-danger rounded-pill ms-1" th:text="${#lists.size(blockedIps)}">0</span>
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" 
+                                        id="tab-maintenance-mode" 
+                                        type="button" 
+                                        role="tab" 
+                                        aria-controls="pane-maintenance-mode" 
+                                        aria-selected="false"
+                                        onclick="switchTopTab(this, 'pane-maintenance-mode')">
+                                    <i class="bi bi-tools fs-4 text-warning"></i>
+                                    <span>Maintenance Mode</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Tabs Content -->
+                    <div class="tab-content" id="configTabsContent">
+
+                        <!-- Tab Pane: Application Form -->
+                        <div class="tab-pane active show" id="pane-application-form" role="tabpanel" aria-labelledby="tab-application-form">
+                            
+                            <!-- Section: Feature Toggles -->
+                            <div class="row g-4 mb-4">
+                                <!-- Card 1: Payment Method -->
+                                <div class="col-lg-6">
+                                    <div class="config-section-card h-100 mb-0" id="payment-method-section">
+                                        <div class="config-section-header">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded-3 p-2 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                                    <i class="bi bi-credit-card-2-front fs-4" style="color: #006A4E;"></i>
+                                                </div>
+                                                <div>
+                                                    <h5 class="fw-bold text-dark mb-0 fs-3">Payment Method</h5>
+                                                    <span class="text-muted small">Enable or disable payment methods in application forms.</span>
+                                                </div>
+                                            </div>
+                                            <span class="badge bg-light text-secondary border px-3 py-1.5 rounded-pill fw-medium">2 Options</span>
+                                        </div>
+                                        <div class="card-body p-0">
+                                            
+                                            <!-- Own Account -->
+                                            <div class="config-item">
+                                                <div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="fw-bold text-dark fs-4">Own Account</span>
+                                                        <span id="badge-FEATURE_OWN_ACCOUNT_PAYMENT_METHOD" 
+                                                              class="status-badge"
+                                                              th:classappend="${isOwnAccountEnabled ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                              th:text="${isOwnAccountEnabled ? 'Enabled' : 'Disabled'}">Enabled</span>
+                                                    </div>
+                                                    <p class="text-muted small mb-0 mt-1">Default payment method for Uttara Bank account settlement.</p>
+                                                </div>
+                                                <div class="form-check form-switch m-0" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                    <input class="form-check-input config-toggle" type="checkbox" role="switch"
+                                                           data-key="FEATURE_OWN_ACCOUNT_PAYMENT_METHOD"
+                                                           th:checked="${isOwnAccountEnabled}">
+                                                </div>
+                                            </div>
+
+                                            <!-- IBFT -->
+                                            <div class="config-item">
+                                                <div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="fw-bold text-dark fs-4">IBFT (Inter-Bank Fund Transfer)</span>
+                                                        <span id="badge-FEATURE_IBFT_PAYMENT_METHOD" 
+                                                              class="status-badge"
+                                                              th:classappend="${isIbftEnabled ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                              th:text="${isIbftEnabled ? 'Enabled' : 'Disabled'}">Disabled</span>
+                                                    </div>
+                                                    <p class="text-muted small mb-0 mt-1">Allows merchant settlement through other bank accounts via IBFT.</p>
+                                                </div>
+                                                <div class="form-check form-switch m-0" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                    <input class="form-check-input config-toggle" type="checkbox" role="switch"
+                                                           data-key="FEATURE_IBFT_PAYMENT_METHOD"
+                                                           th:checked="${isIbftEnabled}">
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 2: Settlement Account & Remote Branch -->
+                                <div class="col-lg-6">
+                                    <div class="config-section-card h-100 mb-0" id="settlement-account-section">
+                                        <div class="config-section-header">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded-3 p-2 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                                    <i class="bi bi-bank fs-4" style="color: #006A4E;"></i>
+                                                </div>
+                                                <div>
+                                                    <h5 class="fw-bold text-dark mb-0 fs-3">Settlement Account Options</h5>
+                                                    <span class="text-muted small">Configure branch and settlement account constraints.</span>
+                                                </div>
+                                            </div>
+                                            <span class="badge bg-light text-secondary border px-3 py-1.5 rounded-pill fw-medium">1 Option</span>
+                                        </div>
+                                        <div class="card-body p-0">
+                                            
+                                            <!-- Remote Branch -->
+                                            <div class="config-item">
+                                                <div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="fw-bold text-dark fs-4">Enable Remote Branch</span>
+                                                        <span id="badge-FEATURE_REMOTE_BRANCH" 
+                                                              class="status-badge"
+                                                              th:classappend="${isRemoteBranchEnabled ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                              th:text="${isRemoteBranchEnabled ? 'Enabled' : 'Disabled'}">Enabled</span>
+                                                    </div>
+                                                    <p class="text-muted small mb-0 mt-1">Show "Enable Remote Branch" checkbox in application create/edit forms.</p>
+                                                </div>
+                                                <div class="form-check form-switch m-0" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                    <input class="form-check-input config-toggle" type="checkbox" role="switch"
+                                                           data-key="FEATURE_REMOTE_BRANCH"
+                                                           th:checked="${isRemoteBranchEnabled}">
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 3: MDR Configuration & Rate Lock Policy -->
+                                <div class="col-12">
+                                    <div class="config-section-card mb-0" id="mdr-configuration-section">
+                                        <div class="config-section-header flex-wrap gap-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded-3 p-2 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                                    <i class="bi bi-percent fs-4" style="color: #006A4E;"></i>
+                                                </div>
+                                                <div>
+                                                    <h5 class="fw-bold text-dark mb-0 fs-3">MDR (Merchant Discount Rate) Policy & Defaults</h5>
+                                                    <span class="text-muted small">Individually enable/disable custom entry and set default percentage rates for each transaction type.</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card-body p-4">
+                                            <form th:action="@{/configurations/mdr/update}" method="post">
+                                                <div class="row g-4">
+                                                    <!-- Tile 1: On-us (Account) -->
+                                                    <div class="col-12 col-md-6 col-xl-3">
+                                                        <div class="p-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
+                                                            <div>
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="fw-bold text-dark fs-4">On-us (Acc.)</span>
+                                                                    <div class="form-check form-switch m-0" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                                        <input class="form-check-input config-toggle" type="checkbox" role="switch"
+                                                                               id="switch-FEATURE_MDR_ON_US_ACCOUNT_EDITABLE"
+                                                                               name="isOnUsAccountMdrEditable" value="true"
+                                                                               data-key="FEATURE_MDR_ON_US_ACCOUNT_EDITABLE"
+                                                                               th:checked="${isOnUsAccountMdrEditable}">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="mb-2">
+                                                                    <span id="badge-FEATURE_MDR_ON_US_ACCOUNT_EDITABLE" 
+                                                                          class="status-badge"
+                                                                          th:classappend="${isOnUsAccountMdrEditable ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                                          th:text="${isOnUsAccountMdrEditable ? 'Custom Entry Enabled' : 'Locked to Default'}">Locked to Default</span>
+                                                                </div>
+                                                                <p class="text-muted small mb-3">Uttara Bank account settlement transactions.</p>
+                                                            </div>
+                                                            <div>
+                                                                <label class="form-label fw-semibold small text-secondary mb-1">Default Rate %</label>
+                                                                <div class="input-group">
+                                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
+                                                                           name="onUsMdrAccount" class="form-control text-end fw-semibold"
+                                                                           th:value="${mdrDefaultOnUsAccount}"
+                                                                           onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
+                                                                           placeholder="0.00" required>
+                                                                    <span class="input-group-text bg-white text-muted">%</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Tile 2: On-us (Credit) -->
+                                                    <div class="col-12 col-md-6 col-xl-3">
+                                                        <div class="p-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
+                                                            <div>
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="fw-bold text-dark fs-4">On-us (Credit)</span>
+                                                                    <div class="form-check form-switch m-0" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                                        <input class="form-check-input config-toggle" type="checkbox" role="switch"
+                                                                               id="switch-FEATURE_MDR_ON_US_CREDIT_EDITABLE"
+                                                                               name="isOnUsCreditMdrEditable" value="true"
+                                                                               data-key="FEATURE_MDR_ON_US_CREDIT_EDITABLE"
+                                                                               th:checked="${isOnUsCreditMdrEditable}">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="mb-2">
+                                                                    <span id="badge-FEATURE_MDR_ON_US_CREDIT_EDITABLE" 
+                                                                          class="status-badge"
+                                                                          th:classappend="${isOnUsCreditMdrEditable ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                                          th:text="${isOnUsCreditMdrEditable ? 'Custom Entry Enabled' : 'Locked to Default'}">Locked to Default</span>
+                                                                </div>
+                                                                <p class="text-muted small mb-3">Uttara Bank credit card settlement transactions.</p>
+                                                            </div>
+                                                            <div>
+                                                                <label class="form-label fw-semibold small text-secondary mb-1">Default Rate %</label>
+                                                                <div class="input-group">
+                                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
+                                                                           name="onUsMdrCredit" class="form-control text-end fw-semibold"
+                                                                           th:value="${mdrDefaultOnUsCredit}"
+                                                                           onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
+                                                                           placeholder="0.00" required>
+                                                                    <span class="input-group-text bg-white text-muted">%</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Tile 3: Other (Account) -->
+                                                    <div class="col-12 col-md-6 col-xl-3">
+                                                        <div class="p-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
+                                                            <div>
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="fw-bold text-dark fs-4">Other (Acc.)</span>
+                                                                    <div class="form-check form-switch m-0" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                                        <input class="form-check-input config-toggle" type="checkbox" role="switch"
+                                                                               id="switch-FEATURE_MDR_OTHER_ACCOUNT_EDITABLE"
+                                                                               name="isOtherAccountMdrEditable" value="true"
+                                                                               data-key="FEATURE_MDR_OTHER_ACCOUNT_EDITABLE"
+                                                                               th:checked="${isOtherAccountMdrEditable}">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="mb-2">
+                                                                    <span id="badge-FEATURE_MDR_OTHER_ACCOUNT_EDITABLE" 
+                                                                          class="status-badge"
+                                                                          th:classappend="${isOtherAccountMdrEditable ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                                          th:text="${isOtherAccountMdrEditable ? 'Custom Entry Enabled' : 'Locked to Default'}">Locked to Default</span>
+                                                                </div>
+                                                                <p class="text-muted small mb-3">Other bank account settlement transactions.</p>
+                                                            </div>
+                                                            <div>
+                                                                <label class="form-label fw-semibold small text-secondary mb-1">Default Rate %</label>
+                                                                <div class="input-group">
+                                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
+                                                                           name="otherMdrAccount" class="form-control text-end fw-semibold"
+                                                                           th:value="${mdrDefaultOtherAccount}"
+                                                                           onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
+                                                                           placeholder="0.00" required>
+                                                                    <span class="input-group-text bg-white text-muted">%</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Tile 4: Other (Credit) -->
+                                                    <div class="col-12 col-md-6 col-xl-3">
+                                                        <div class="p-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
+                                                            <div>
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="fw-bold text-dark fs-4">Other (Credit)</span>
+                                                                    <div class="form-check form-switch m-0" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                                        <input class="form-check-input config-toggle" type="checkbox" role="switch"
+                                                                               id="switch-FEATURE_MDR_OTHER_CREDIT_EDITABLE"
+                                                                               name="isOtherCreditMdrEditable" value="true"
+                                                                               data-key="FEATURE_MDR_OTHER_CREDIT_EDITABLE"
+                                                                               th:checked="${isOtherCreditMdrEditable}">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="mb-2">
+                                                                    <span id="badge-FEATURE_MDR_OTHER_CREDIT_EDITABLE" 
+                                                                          class="status-badge"
+                                                                          th:classappend="${isOtherCreditMdrEditable ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                                          th:text="${isOtherCreditMdrEditable ? 'Custom Entry Enabled' : 'Locked to Default'}">Locked to Default</span>
+                                                                </div>
+                                                                <p class="text-muted small mb-3">Other bank credit card settlement transactions.</p>
+                                                            </div>
+                                                            <div>
+                                                                <label class="form-label fw-semibold small text-secondary mb-1">Default Rate %</label>
+                                                                <div class="input-group">
+                                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
+                                                                           name="otherMdrCredit" class="form-control text-end fw-semibold"
+                                                                           th:value="${mdrDefaultOtherCredit}"
+                                                                           onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
+                                                                           placeholder="0.00" required>
+                                                                    <span class="input-group-text bg-white text-muted">%</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="d-flex justify-content-end mt-4" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                    <button type="submit" class="btn btn-brand-primary px-4 d-flex align-items-center gap-2">
+                                                        <i class="bi bi-check-circle"></i> Save MDR Settings
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Section: File Upload Size Limits -->
+                            <div class="config-section-card">
+                                <div class="config-section-header flex-wrap gap-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded-3 p-2 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                            <i class="bi bi-cloud-arrow-up fs-4" style="color: #006A4E;"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="fw-bold text-dark mb-0 fs-3">File Upload Size Limits</h5>
+                                            <span class="text-muted small">Configure maximum allowable upload file size for Merchant Application Forms and supporting documents.</span>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-secondary-subtle text-secondary px-3 py-1.5 fs-6 border border-secondary-subtle">
+                                        <i class="bi bi-shield-check me-1 text-success"></i> Dynamic Storage Guard
+                                    </span>
+                                </div>
+
+                                <div class="p-4">
+                                    <form th:action="@{/configurations/file-sizes/update}" method="post">
+                                        <div class="row g-4">
+                                            <!-- Application Form File Limit -->
+                                            <div class="col-md-6">
+                                                <div class="p-3 border rounded-3 bg-light h-100 d-flex flex-column justify-content-between">
+                                                    <div>
+                                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                                            <span class="fw-bold text-dark fs-5">
+                                                                <i class="bi bi-file-earmark-pdf text-danger me-1"></i> Application Form PDF
+                                                            </span>
+                                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle"
+                                                                  th:text="${'Current: ' + appFormMaxFileSizeFormatted}">Current: 1 MB</span>
+                                                        </div>
+                                                        <p class="text-muted small mb-3">Maximum file size allowed when uploading the signed merchant application document in create and edit forms.</p>
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label fw-semibold small text-secondary mb-1">Max Upload Limit</label>
+                                                        <div class="input-group">
+                                                            <input type="number" min="1" max="10000" step="1" inputmode="numeric"
+                                                                   name="appFormSize" class="form-control text-end fw-semibold"
+                                                                   th:value="${appFormMaxFileSizeValue}"
+                                                                   onkeydown="if(['e','E','+','-','.'].includes(event.key)) event.preventDefault();"
+                                                                   placeholder="1" required>
+                                                            <select name="appFormUnit" class="form-select bg-white text-dark fw-bold" style="max-width: 100px;">
+                                                                <option value="KB" th:selected="${appFormMaxFileSizeUnit == 'KB'}">KB</option>
+                                                                <option value="MB" th:selected="${appFormMaxFileSizeUnit == 'MB'}">MB</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- QR Code PDF Limit -->
+                                            <div class="col-md-6">
+                                                <div class="p-3 border rounded-3 bg-light h-100 d-flex flex-column justify-content-between">
+                                                    <div>
+                                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                                            <span class="fw-bold text-dark fs-5">
+                                                                <i class="bi bi-file-earmark-pdf text-success me-1"></i> Supporting PDF Document
+                                                            </span>
+                                                            <span class="badge bg-success-subtle text-success border border-success-subtle"
+                                                                  th:text="${'Current: ' + qrMaxFileSizeFormatted}">Current: 1 MB</span>
+                                                        </div>
+                                                        <p class="text-muted small mb-3">Maximum file size allowed when uploading supporting PDF documents.</p>
+                                                    </div>
+                                                    <div>
+                                                        <label class="form-label fw-semibold small text-secondary mb-1">Max Upload Limit</label>
+                                                        <div class="input-group">
+                                                            <input type="number" min="1" max="10000" step="1" inputmode="numeric"
+                                                                   name="qrSize" class="form-control text-end fw-semibold"
+                                                                   th:value="${qrMaxFileSizeValue}"
+                                                                   onkeydown="if(['e','E','+','-','.'].includes(event.key)) event.preventDefault();"
+                                                                   placeholder="1" required>
+                                                            <select name="qrUnit" class="form-select bg-white text-dark fw-bold" style="max-width: 100px;">
+                                                                <option value="KB" th:selected="${qrMaxFileSizeUnit == 'KB'}">KB</option>
+                                                                <option value="MB" th:selected="${qrMaxFileSizeUnit == 'MB'}">MB</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex justify-content-end mt-4" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                            <button type="submit" class="btn btn-brand-primary px-4 d-flex align-items-center gap-2">
+                                                <i class="bi bi-check-circle"></i> Save File Size Settings
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Section: Dynamic Form Fields Management -->
+                            <div class="config-section-card">
+                                <div class="config-section-header flex-wrap gap-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded-3 p-2 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                            <i class="bi bi-ui-checks-grid fs-4" style="color: #006A4E;"></i>
+                                        </div>
+                                        <div>
+                                            <h5 class="fw-bold text-dark mb-0 fs-3">Application Form Dropdowns & Fields</h5>
+                                            <span class="text-muted small">Manage dynamic options for Business Types, Merchant Types, Districts, and MCC codes.</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Sub-Tabs for Fields -->
+                                <div class="p-3 border-bottom bg-light">
+                                    <ul class="nav nav-pills config-sub-pills gap-2" id="fieldConfigPills" role="tablist">
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link active" 
+                                                    id="pill-business-types-tab" 
+                                                    type="button" 
+                                                    role="tab" 
+                                                    aria-selected="true"
+                                                    onclick="switchFieldTab(this, 'pill-business-types')">
+                                                <i class="bi bi-briefcase"></i>
+                                                <span>Business Type</span>
+                                                <span class="badge bg-secondary-subtle text-dark rounded-pill px-2 py-0.5" th:text="${businessTypes != null ? #lists.size(businessTypes) : 0}">0</span>
+                                            </button>
+                                        </li>
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link" 
+                                                    id="pill-merchant-types-tab" 
+                                                    type="button" 
+                                                    role="tab" 
+                                                    aria-selected="false"
+                                                    onclick="switchFieldTab(this, 'pill-merchant-types')">
+                                                <i class="bi bi-person-badge"></i>
+                                                <span>Merchant Type</span>
+                                                <span class="badge bg-secondary-subtle text-dark rounded-pill px-2 py-0.5" th:text="${merchantTypes != null ? #lists.size(merchantTypes) : 0}">0</span>
+                                            </button>
+                                        </li>
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link" 
+                                                    id="pill-districts-tab" 
+                                                    type="button" 
+                                                    role="tab" 
+                                                    aria-selected="false"
+                                                    onclick="switchFieldTab(this, 'pill-districts')">
+                                                <i class="bi bi-geo-alt"></i>
+                                                <span>District</span>
+                                                <span class="badge bg-secondary-subtle text-dark rounded-pill px-2 py-0.5" th:text="${districts != null ? #lists.size(districts) : 0}">0</span>
+                                            </button>
+                                        </li>
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link" 
+                                                    id="pill-mcc-tab" 
+                                                    type="button" 
+                                                    role="tab" 
+                                                    aria-selected="false"
+                                                    onclick="switchFieldTab(this, 'pill-mcc')">
+                                                <i class="bi bi-upc-scan"></i>
+                                                <span>MCC</span>
+                                                <span class="badge bg-secondary-subtle text-dark rounded-pill px-2 py-0.5" th:text="${mccCodes != null ? #lists.size(mccCodes) : 0}">0</span>
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+
+                                <div class="tab-content" id="fieldConfigPillsContent">
+
+                                    <!-- Sub-Pane 1: Business Types -->
+                                    <div class="tab-pane active show p-4" id="pill-business-types" role="tabpanel" aria-labelledby="pill-business-types-tab">
+                                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="input-icon">
+                                                    <span class="input-icon-addon"><i class="bi bi-search"></i></span>
+                                                    <input type="text" class="form-control" style="width: 260px;" placeholder="Search business types..." onkeyup="filterTable('businessTypeTable', this.value)">
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-brand-primary d-flex align-items-center gap-2" onclick="openBusinessTypeModal()" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                <i class="bi bi-plus-circle"></i>
+                                                <span>Add Business Type</span>
+                                            </button>
+                                        </div>
+
+                                        <div class="table-responsive lookup-scroll-table border rounded-3">
+                                            <table class="table table-custom mb-0" id="businessTypeTable">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 80px;">ID</th>
+                                                        <th>Business Type / Description</th>
+                                                        <th class="text-end" style="width: 140px;" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr th:each="item : ${businessTypes}">
+                                                        <td class="fw-semibold text-muted" th:text="${item.id}">1</td>
+                                                        <td class="fw-bold text-dark search-col" th:text="${item.description}">Hotel & Resort</td>
+                                                        <td class="text-end" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                            <button type="button" class="btn btn-sm btn-outline-primary border-0 rounded-circle" 
+                                                                    th:data-id="${item.id}" 
+                                                                    th:data-description="${item.description}" 
+                                                                    onclick="openBusinessTypeModal(this.getAttribute('data-id'), this.getAttribute('data-description'))" 
+                                                                    title="Edit">
+                                                                <i class="bi bi-pencil-square"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-danger border-0 rounded-circle ms-1" 
+                                                                    th:data-id="${item.id}" 
+                                                                    th:data-name="${item.description}" 
+                                                                    th:data-url="@{/configurations/business-types/{id}/delete(id=${item.id})}"
+                                                                    onclick="confirmDelete(this.getAttribute('data-url'), 'Business Type', this.getAttribute('data-name'))" 
+                                                                    title="Delete">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                    <tr th:if="${#lists.isEmpty(businessTypes)}">
+                                                        <td colspan="3" class="text-center py-4 text-muted">No business types configured yet.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- Sub-Pane 2: Merchant Types -->
+                                    <div class="tab-pane p-4" id="pill-merchant-types" role="tabpanel" aria-labelledby="pill-merchant-types-tab">
+                                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="input-icon">
+                                                    <span class="input-icon-addon"><i class="bi bi-search"></i></span>
+                                                    <input type="text" class="form-control" style="width: 260px;" placeholder="Search merchant types..." onkeyup="filterTable('merchantTypeTable', this.value)">
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-brand-primary d-flex align-items-center gap-2" onclick="openMerchantTypeModal()" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                <i class="bi bi-plus-circle"></i>
+                                                <span>Add Merchant Type</span>
+                                            </button>
+                                        </div>
+
+                                        <div class="table-responsive lookup-scroll-table border rounded-3">
+                                            <table class="table table-custom mb-0" id="merchantTypeTable">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 80px;">ID</th>
+                                                        <th>Merchant Type Name</th>
+                                                        <th class="text-end" style="width: 140px;" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr th:each="item : ${merchantTypes}">
+                                                        <td class="fw-semibold text-muted" th:text="${item.id}">1</td>
+                                                        <td class="fw-bold text-dark search-col" th:text="${item.merchantType}">Regular Merchant</td>
+                                                        <td class="text-end" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                            <button type="button" class="btn btn-sm btn-outline-primary border-0 rounded-circle" 
+                                                                    th:data-id="${item.id}" 
+                                                                    th:data-name="${item.merchantType}" 
+                                                                    onclick="openMerchantTypeModal(this.getAttribute('data-id'), this.getAttribute('data-name'))" 
+                                                                    title="Edit">
+                                                                <i class="bi bi-pencil-square"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-danger border-0 rounded-circle ms-1" 
+                                                                    th:data-id="${item.id}" 
+                                                                    th:data-name="${item.merchantType}" 
+                                                                    th:data-url="@{/configurations/merchant-types/{id}/delete(id=${item.id})}"
+                                                                    onclick="confirmDelete(this.getAttribute('data-url'), 'Merchant Type', this.getAttribute('data-name'))" 
+                                                                    title="Delete">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                    <tr th:if="${#lists.isEmpty(merchantTypes)}">
+                                                        <td colspan="3" class="text-center py-4 text-muted">No merchant types configured yet.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- Sub-Pane 3: Districts -->
+                                    <div class="tab-pane p-4" id="pill-districts" role="tabpanel" aria-labelledby="pill-districts-tab">
+                                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="input-icon">
+                                                    <span class="input-icon-addon"><i class="bi bi-search"></i></span>
+                                                    <input type="text" class="form-control" style="width: 280px;" placeholder="Search districts or division..." onkeyup="filterTable('districtTable', this.value)">
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-brand-primary d-flex align-items-center gap-2" onclick="openDistrictModal()" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                <i class="bi bi-plus-circle"></i>
+                                                <span>Add District</span>
+                                            </button>
+                                        </div>
+
+                                        <div class="table-responsive lookup-scroll-table border rounded-3">
+                                            <table class="table table-custom mb-0" id="districtTable">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 70px;">ID</th>
+                                                        <th>District Name</th>
+                                                        <th>District Code</th>
+                                                        <th>Division</th>
+                                                        <th class="text-end" style="width: 140px;" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr th:each="item : ${districts}">
+                                                        <td class="fw-semibold text-muted" th:text="${item.id}">1</td>
+                                                        <td class="fw-bold text-dark search-col" th:text="${item.districtName}">DHAKA</td>
+                                                        <td>
+                                                            <span class="badge bg-light text-secondary border px-2 py-1 search-col" th:text="${item.districtCode}">01</span>
+                                                        </td>
+                                                        <td>
+                                                            <span class="badge bg-success-subtle text-success border border-success-subtle search-col" th:text="${item.division != null ? item.division.divisionName : 'N/A'}">DHAKA</span>
+                                                        </td>
+                                                        <td class="text-end" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                            <button type="button" class="btn btn-sm btn-outline-primary border-0 rounded-circle" 
+                                                                    th:data-id="${item.id}" 
+                                                                    th:data-name="${item.districtName}" 
+                                                                    th:data-code="${item.districtCode}" 
+                                                                    th:data-division="${item.division != null ? item.division.id : ''}"
+                                                                    onclick="openDistrictModal(this.getAttribute('data-id'), this.getAttribute('data-name'), this.getAttribute('data-code'), this.getAttribute('data-division'))" 
+                                                                    title="Edit">
+                                                                <i class="bi bi-pencil-square"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-danger border-0 rounded-circle ms-1" 
+                                                                    th:data-id="${item.id}" 
+                                                                    th:data-name="${item.districtName}" 
+                                                                    th:data-url="@{/configurations/districts/{id}/delete(id=${item.id})}"
+                                                                    onclick="confirmDelete(this.getAttribute('data-url'), 'District', this.getAttribute('data-name'))" 
+                                                                    title="Delete">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                    <tr th:if="${#lists.isEmpty(districts)}">
+                                                        <td colspan="5" class="text-center py-4 text-muted">No districts configured yet.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- Sub-Pane 4: MCC Codes -->
+                                    <div class="tab-pane p-4" id="pill-mcc" role="tabpanel" aria-labelledby="pill-mcc-tab">
+                                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="input-icon">
+                                                    <span class="input-icon-addon"><i class="bi bi-search"></i></span>
+                                                    <input type="text" class="form-control" style="width: 280px;" placeholder="Search MCC code or description..." onkeyup="filterTable('mccTable', this.value)">
+                                                </div>
+                                            </div>
+                                            <button type="button" class="btn btn-brand-primary d-flex align-items-center gap-2" onclick="openMccModal()" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                <i class="bi bi-plus-circle"></i>
+                                                <span>Add MCC Code</span>
+                                            </button>
+                                        </div>
+
+                                        <div class="table-responsive lookup-scroll-table border rounded-3">
+                                            <table class="table table-custom mb-0" id="mccTable">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 100px;">MCC Code</th>
+                                                        <th>Category Description</th>
+                                                        <th style="width: 120px;">Status</th>
+                                                        <th class="text-end" style="width: 140px;" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr th:each="item : ${mccCodes}">
+                                                        <td>
+                                                            <span class="badge bg-dark text-white px-2.5 py-1 font-monospace search-col" th:text="${item.code}">5411</span>
+                                                        </td>
+                                                        <td class="fw-semibold text-dark search-col" th:text="${item.categoryName}">Grocery Stores, Supermarkets</td>
+                                                        <td>
+                                                            <span th:id="'mcc-badge-' + ${item.id}"
+                                                                  class="status-badge cursor-pointer"
+                                                                  th:classappend="${item.status ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary border border-secondary-subtle'}"
+                                                                  th:text="${item.status ? 'Active' : 'Inactive'}"
+                                                                  th:data-id="${item.id}"
+                                                                  onclick="toggleMccStatus(this.getAttribute('data-id'))"
+                                                                  title="Click to toggle status">Active</span>
+                                                        </td>
+                                                        <td class="text-end" sec:authorize="hasAnyAuthority('CONFIG_EDIT')">
+                                                            <button type="button" class="btn btn-sm btn-outline-primary border-0 rounded-circle" 
+                                                                    th:data-id="${item.id}" 
+                                                                    th:data-code="${item.code}" 
+                                                                    th:data-name="${item.categoryName}" 
+                                                                    th:data-status="${item.status}"
+                                                                    onclick="openMccModal(this.getAttribute('data-id'), this.getAttribute('data-code'), this.getAttribute('data-name'), this.getAttribute('data-status') === 'true')" 
+                                                                    title="Edit">
+                                                                <i class="bi bi-pencil-square"></i>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-danger border-0 rounded-circle ms-1" 
+                                                                    th:data-id="${item.id}" 
+                                                                    th:data-name="${item.code + ' - ' + item.categoryName}" 
+                                                                    th:data-url="@{/configurations/mcc-codes/{id}/delete(id=${item.id})}"
+                                                                    onclick="confirmDelete(this.getAttribute('data-url'), 'MCC Code', this.getAttribute('data-name'))" 
+                                                                    title="Delete">
+                                                                <i class="bi bi-trash"></i>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                    <tr th:if="${#lists.isEmpty(mccCodes)}">
+                                                        <td colspan="4" class="text-center py-4 text-muted">No MCC codes configured yet.</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Tab Pane: Maintenance Mode -->
+                        <div class="tab-pane" id="pane-maintenance-mode" role="tabpanel" aria-labelledby="tab-maintenance-mode" style="display: none;">
+                            <div class="row g-4 mb-4">
+                                <div class="col-lg-8">
+                                    <div class="config-section-card mb-0 shadow-sm rounded-4 border-0 bg-white overflow-hidden">
+                                        <div class="config-section-header bg-light py-3 px-4 border-bottom d-flex align-items-center justify-content-between">
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div class="rounded-3 p-2 bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+                                                    <i class="bi bi-tools fs-3"></i>
+                                                </div>
+                                                <div>
+                                                    <h5 class="fw-bold text-dark mb-0 fs-3">System Maintenance Mode</h5>
+                                                    <span class="text-muted small">Restrict system access to Super Administrators during scheduled updates or database maintenance.</span>
+                                                </div>
+                                            </div>
+                                            <span id="badge-SYSTEM_MAINTENANCE_MODE"
+                                                  class="status-badge px-3 py-1.5 fs-6"
+                                                  th:classappend="${isMaintenanceModeEnabled ? 'bg-danger-subtle text-danger border border-danger-subtle' : 'bg-success-subtle text-success border border-success-subtle'}"
+                                                  th:text="${isMaintenanceModeEnabled ? 'Maintenance Active' : 'System Live'}">
+                                                System Live
+                                            </span>
+                                        </div>
+
+                                        <div class="p-4">
+                                            <!-- Dynamic Alert Banner -->
+                                            <div class="alert rounded-3 mb-4" th:classappend="${isMaintenanceModeEnabled ? 'alert-danger border-danger-subtle' : 'alert-success border-success-subtle'}" id="maintenance-status-alert">
+                                                <div class="d-flex align-items-center">
+                                                    <i class="bi fs-2 me-3" th:classappend="${isMaintenanceModeEnabled ? 'bi-exclamation-triangle-fill text-danger' : 'bi-check-circle-fill text-success'}" id="maintenance-alert-icon"></i>
+                                                    <div>
+                                                        <h4 class="alert-title mb-1 fw-bold fs-4" id="maintenance-alert-title" th:text="${isMaintenanceModeEnabled ? 'Maintenance Mode is currently ACTIVE' : 'System is currently LIVE & Operational'}"></h4>
+                                                        <div class="text-secondary small" id="maintenance-alert-desc" th:text="${isMaintenanceModeEnabled ? 'All regular users (Branch Makers, CD Admin, Checkers, Auditors) are restricted and redirected to the Maintenance Mode page. Super Administrators (ADMIN) retain full access.' : 'All authorized bank staff and branch officers can log in and access their respective modules normally.'}"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Toggle Switch Container -->
+                                            <div class="d-flex align-items-center justify-content-between p-3.5 bg-light rounded-3 border mb-4">
+                                                <div class="me-3">
+                                                    <span class="fw-bold text-dark fs-4 d-block mb-1">Enable Scheduled Maintenance</span>
+                                                    <span class="text-muted small">Toggle to immediately activate or deactivate system maintenance mode.</span>
+                                                </div>
+                                                <div class="form-check form-switch m-0">
+                                                    <input class="form-check-input config-toggle"
+                                                           type="checkbox"
+                                                           data-key="SYSTEM_MAINTENANCE_MODE"
+                                                           id="toggle-SYSTEM_MAINTENANCE_MODE"
+                                                           th:checked="${isMaintenanceModeEnabled}">
+                                                </div>
+                                            </div>
+
+                                            <!-- Preview & Info Action Buttons -->
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-2">
+                                                <a th:href="@{/maintenance}" target="_blank" class="btn btn-outline-secondary rounded-3 px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2">
+                                                    <i class="bi bi-box-arrow-up-right"></i> Preview Maintenance Page
+                                                </a>
+                                                <span class="text-muted small">
+                                                    <i class="bi bi-info-circle me-1"></i> Changes take effect immediately across all sessions.
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab Pane: Security & Brute Force Policy -->
+                        <div class="tab-pane" id="pane-security-policy" role="tabpanel" aria-labelledby="tab-security-policy" style="display: none;">
+                            
+                            <!-- Security Policy Form & IP Management -->
+                            <div class="row g-4 mb-4">
+                                <!-- Card 1: Brute Force & Rate Limit Settings -->
+                                <div class="col-lg-6">
+                                    <div class="config-section-card h-100 mb-0">
+                                        <div class="config-section-header">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded-3 p-2 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                                    <i class="bi bi-shield-lock-fill fs-4 text-primary"></i>
+                                                </div>
+                                                <div>
+                                                    <h5 class="fw-bold text-dark mb-0 fs-3">Brute Force & Lockout Policy</h5>
+                                                    <span class="text-muted small">Configure failed login thresholds, lock durations, and delay throttling.</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card-body p-4">
+                                            <form th:action="@{/configurations/security/update-policy}" method="post">
+                                                <!-- Max Login Attempts -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold text-dark">
+                                                        <i class="bi bi-person-x me-1 text-danger"></i>Max Consecutive Failed Login Attempts
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <input type="number" class="form-control rounded-start-3" name="maxLoginAttempts" 
+                                                               th:value="${maxLoginAttempts}" min="1" max="20" required>
+                                                        <span class="input-group-text bg-light text-muted rounded-end-3">attempts</span>
+                                                    </div>
+                                                    <div class="form-text small">Account is automatically locked after reaching this number of consecutive failed passwords.</div>
+                                                </div>
+
+                                                <!-- Lockout Duration -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold text-dark">
+                                                        <i class="bi bi-clock-history me-1 text-warning"></i>Account Lockout Duration
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <input type="number" class="form-control rounded-start-3" name="lockoutDurationMinutes" 
+                                                               th:value="${lockoutDurationMinutes}" min="1" max="1440" required>
+                                                        <span class="input-group-text bg-light text-muted rounded-end-3">minutes</span>
+                                                    </div>
+                                                    <div class="form-text small">Duration before the account automatically unlocks. Super Admins can also unlock accounts instantly.</div>
+                                                </div>
+
+                                                <!-- Session Inactivity Timeout -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold text-dark">
+                                                        <i class="bi bi-hourglass-split me-1 text-primary"></i>Session Inactivity Timeout
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <input type="number" class="form-control rounded-start-3" name="sessionTimeoutMinutes" 
+                                                               th:value="${sessionTimeoutMinutes}" min="5" max="180" required>
+                                                        <span class="input-group-text bg-light text-muted rounded-end-3">minutes</span>
+                                                    </div>
+                                                    <div class="form-text small">Inactivity duration before the security warning triggers and the user session automatically terminates across the application.</div>
+                                                </div>
+
+                                                <!-- Max Concurrent Sessions -->
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-bold text-dark">
+                                                        <i class="bi bi-laptop me-1 text-primary"></i>Max Concurrent Sessions (Devices)
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <input type="number" class="form-control rounded-start-3" name="maxConcurrentSessions"
+                                                               th:value="${maxConcurrentSessions}" min="1" max="10" required>
+                                                        <span class="input-group-text bg-light text-muted rounded-end-3">devices</span>
+                                                    </div>
+                                                    <div class="form-text small">Maximum devices/browsers a single user can be logged into at once. When exceeded, the oldest session is signed out automatically. Set to 1 to allow only one active login per user.</div>
+                                                </div>
+
+                                                <!-- Rate Limit Toggle & Limit -->
+                                                <div class="p-3 bg-light rounded-3 border mb-3">
+                                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                                        <span class="fw-bold text-dark">IP-Level Rate Limiting</span>
+                                                        <div class="form-check form-switch m-0">
+                                                            <input class="form-check-input" type="checkbox" name="rateLimitEnabled" value="true"
+                                                                   th:checked="${isRateLimitEnabled}">
+                                                        </div>
+                                                    </div>
+                                                    <p class="text-muted small mb-2">Restricts high-frequency requests to <code>/login</code> from a single IP address to thwart automated password sprays.</p>
+                                                    <div class="input-group mt-2">
+                                                        <span class="input-group-text bg-white small">Max requests / min / IP</span>
+                                                        <input type="number" class="form-control" name="rateLimitMaxPerMin" 
+                                                               th:value="${rateLimitMaxPerMin}" min="3" max="100" required>
+                                                    </div>
+                                                </div>
+
+                                                <!-- Progressive Artificial Delay -->
+                                                <div class="p-3 bg-light rounded-3 border mb-4">
+                                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                                        <span class="fw-bold text-dark">Progressive Artificial Delay</span>
+                                                        <div class="form-check form-switch m-0">
+                                                            <input class="form-check-input" type="checkbox" name="progressiveDelayEnabled" value="true"
+                                                                   th:checked="${isProgressiveDelayEnabled}">
+                                                        </div>
+                                                    </div>
+                                                    <p class="text-muted small mb-0">Introduces a 1 to 3-second progressive pause on repeated failed attempts to dramatically slow down brute force scripts.</p>
+                                                </div>
+
+                                                <div class="d-flex justify-content-end" sec:authorize="hasAnyAuthority('SECURITY_MANAGE', 'CONFIG_EDIT')">
+                                                    <button type="submit" class="btn btn-brand-primary rounded-3 px-4 py-2 fw-semibold">
+                                                        <i class="bi bi-check2-circle me-1"></i> Save Security Policy
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 2: Blocked IPs Management -->
+                                <div class="col-lg-6">
+                                    <div class="config-section-card h-100 mb-0">
+                                        <div class="config-section-header">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="rounded-3 p-2 bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                                    <i class="bi bi-hdd-network-fill fs-4 text-danger"></i>
+                                                </div>
+                                                <div>
+                                                    <h5 class="fw-bold text-dark mb-0 fs-3">Rate-Limited & Blocked IPs</h5>
+                                                    <span class="text-muted small">View active client IP restrictions and unblock legitimate users.</span>
+                                                </div>
+                                            </div>
+                                            <form th:if="${blockedIps != null and #lists.size(blockedIps) > 0}" th:action="@{/configurations/security/unblock-all-ips}" method="post" class="m-0"
+                                                  sec:authorize="hasAnyAuthority('SECURITY_MANAGE', 'CONFIG_EDIT')">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold">
+                                                    <i class="bi bi-trash3-fill me-1"></i>Clear All Blocks
+                                                </button>
+                                            </form>
+                                        </div>
+                                        <div class="card-body p-0">
+                                            <div th:if="${blockedIps == null or #lists.size(blockedIps) == 0}" class="text-center py-5 px-4">
+                                                <div class="avatar avatar-lg rounded-circle bg-success-subtle text-success mb-3 mx-auto d-flex align-items-center justify-content-center" style="width: 56px; height: 56px;">
+                                                    <i class="bi bi-shield-check fs-2"></i>
+                                                </div>
+                                                <h5 class="fw-bold text-dark mb-1">No Blocked IP Addresses</h5>
+                                                <p class="text-muted small mb-0" style="max-width: 340px; margin: 0 auto;">
+                                                    No client IP addresses are currently throttled or blocked. Legitimate traffic is flowing normally.
+                                                </p>
+                                            </div>
+
+                                            <div th:if="${blockedIps != null and #lists.size(blockedIps) > 0}" class="table-responsive">
+                                                <table class="table table-hover table-vcenter align-middle mb-0">
+                                                    <thead class="bg-light text-muted fs-7 text-uppercase border-bottom">
+                                                        <tr>
+                                                            <th class="ps-4">IP Address</th>
+                                                            <th>Requests</th>
+                                                            <th>Remaining</th>
+                                                            <th class="pe-4 text-end">Action</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr th:each="b : ${blockedIps}">
+                                                            <td class="ps-4 font-monospace fw-bold text-dark">
+                                                                <span th:text="${b.ipAddress}">192.168.1.1</span>
+                                                            </td>
+                                                            <td>
+                                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 rounded-pill fw-semibold" th:text="${b.requestCount + ' reqs'}">15 reqs</span>
+                                                            </td>
+                                                            <td>
+                                                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1 rounded-pill fw-semibold" th:text="${b.remainingSeconds + 's left'}">120s left</span>
+                                                            </td>
+                                                            <td class="pe-4 text-end">
+                                                                <form th:action="@{/configurations/security/unblock-ip}" method="post" class="d-inline m-0">
+                                                                    <input type="hidden" name="ipAddress" th:value="${b.ipAddress}">
+                                                                    <button type="submit" class="btn btn-sm btn-outline-success rounded-3 fw-semibold px-2.5 py-1"
+                                                                            title="Unblock this IP immediately">
+                                                                        <i class="bi bi-unlock-fill me-1"></i>Unblock
+                                                                    </button>
+                                                                </form>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODALS                                                                    -->
+    <!-- ========================================================================= -->
+
+    <!-- Business Type Modal -->
+    <div class="modal fade" id="businessTypeModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/configurations/business-types/save}" method="post">
+                    <div class="modal-header border-bottom-0 pb-0">
+                        <h5 class="modal-title fw-bold" id="businessTypeModalTitle">Add Business Type</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body py-4">
+                        <input type="hidden" id="businessTypeId" name="id">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Business Type / Description <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="businessTypeDescription" name="description" placeholder="e.g. Supermarkets, Medicine, Wholesale" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-primary rounded-3 px-4">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Merchant Type Modal -->
+    <div class="modal fade" id="merchantTypeModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/configurations/merchant-types/save}" method="post">
+                    <div class="modal-header border-bottom-0 pb-0">
+                        <h5 class="modal-title fw-bold" id="merchantTypeModalTitle">Add Merchant Type</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body py-4">
+                        <input type="hidden" id="merchantTypeId" name="id">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Merchant Type Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="merchantTypeName" name="merchantType" placeholder="e.g. Regular Merchant, Micro Merchant" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-primary rounded-3 px-4">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- District Modal -->
+    <div class="modal fade" id="districtModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/configurations/districts/save}" method="post">
+                    <div class="modal-header border-bottom-0 pb-0">
+                        <h5 class="modal-title fw-bold" id="districtModalTitle">Add District</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body py-4">
+                        <input type="hidden" id="districtId" name="id">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">District Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="districtName" name="districtName" placeholder="e.g. DHAKA, CHITTAGONG" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">District Code <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="districtCode" name="districtCode" placeholder="e.g. 01, 26, 48" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Division <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="districtDivisionId" name="divisionId" required>
+                                <option value="">-- Select Division --</option>
+                                <option th:each="divisionItem : ${divisions}" th:value="${divisionItem.id}" th:text="${divisionItem.divisionName}">DHAKA</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-primary rounded-3 px-4">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MCC Modal -->
+    <div class="modal fade" id="mccModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form th:action="@{/configurations/mcc-codes/save}" method="post">
+                    <div class="modal-header border-bottom-0 pb-0">
+                        <h5 class="modal-title fw-bold" id="mccModalTitle">Add MCC Code</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body py-4">
+                        <input type="hidden" id="mccId" name="id">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">MCC Code (4 Digits) <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3 font-monospace" id="mccCode" name="code" placeholder="e.g. 5411" maxlength="4" pattern="\d{4}" title="Exactly 4 numeric digits" required>
+                            <div class="form-text small">Must be exactly 4 numeric digits.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Category Description <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="mccCategoryName" name="categoryName" placeholder="e.g. Grocery Stores, Supermarkets" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-check form-switch cursor-pointer">
+                                <input class="form-check-input" type="checkbox" id="mccStatus" name="status" value="true" checked>
+                                <span class="form-check-label fw-semibold">Active Status</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-brand-primary rounded-3 px-4">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generic Delete Confirmation Modal -->
+    <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <form id="deleteForm" method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-body text-center py-4">
+                        <i class="bi bi-exclamation-circle text-danger fs-1 mb-2 d-block"></i>
+                        <h5 class="fw-bold mb-1">Confirm Deletion</h5>
+                        <p class="text-muted small mb-0">Are you sure you want to delete <span id="deleteItemType" class="fw-bold text-dark"></span>: "<strong id="deleteItemName"></strong>"?</p>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0 justify-content-center">
+                        <button type="button" class="btn btn-light rounded-3 px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-3 px-3">Yes, Delete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 & Tabler Core JS -->
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+
+    <script>
+        let toastTimeout = null;
+
+        function showToast(message, isSuccess = true) {
+            const toast = document.getElementById('toastNotification');
+            const msgEl = document.getElementById('toastMessage');
+            if (!toast || !msgEl) return;
+
+            toast.className = 'toast-notification alert alert-dismissible shadow-lg fade show rounded-4 ' + 
+                              (isSuccess ? 'alert-success' : 'alert-danger');
+            msgEl.textContent = message;
+            toast.style.display = 'block';
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                hideToast();
+            }, 3500);
+        }
+
+        function hideToast() {
+            const toast = document.getElementById('toastNotification');
+            if (toast) toast.style.display = 'none';
+        }
+
+        // Direct Infallible Tab Switchers
+        function switchTopTab(btn, paneId) {
+            const nav = document.getElementById('configTabs');
+            if (nav) {
+                nav.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
+                    link.setAttribute('aria-selected', 'false');
+                });
+            }
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
+
+            const container = document.getElementById('configTabsContent');
+            if (container) {
+                Array.from(container.children).forEach(pane => {
+                    if (pane.classList.contains('tab-pane')) {
+                        pane.classList.remove('show', 'active');
+                        pane.style.display = 'none';
+                    }
+                });
+                const target = document.getElementById(paneId);
+                if (target) {
+                    target.classList.add('show', 'active');
+                    target.style.display = 'block';
+                }
+            }
+        }
+
+        function switchFieldTab(btn, paneId) {
+            const pillNav = document.getElementById('fieldConfigPills');
+            if (pillNav) {
+                pillNav.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
+                    link.setAttribute('aria-selected', 'false');
+                });
+            }
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
+
+            const container = document.getElementById('fieldConfigPillsContent');
+            if (container) {
+                Array.from(container.children).forEach(pane => {
+                    if (pane.classList.contains('tab-pane')) {
+                        pane.classList.remove('show', 'active');
+                        pane.style.display = 'none';
+                    }
+                });
+                const target = document.getElementById(paneId);
+                if (target) {
+                    target.classList.add('show', 'active');
+                    target.style.display = 'block';
+                }
+            }
+        }
+
+        // Live Table Search Filter
+        function filterTable(tableId, query) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            const rows = table.querySelectorAll('tbody tr');
+            const q = query.toLowerCase().trim();
+
+            rows.forEach(row => {
+                const searchCols = row.querySelectorAll('.search-col');
+                if (searchCols.length === 0) return;
+                let matched = false;
+                searchCols.forEach(col => {
+                    if (col.textContent.toLowerCase().includes(q)) {
+                        matched = true;
+                    }
+                });
+                row.style.display = matched ? '' : 'none';
+            });
+        }
+
+        // Business Type Modal Functions
+        function openBusinessTypeModal(id = null, description = '') {
+            document.getElementById('businessTypeId').value = id || '';
+            document.getElementById('businessTypeDescription').value = description || '';
+            document.getElementById('businessTypeModalTitle').textContent = id ? 'Edit Business Type' : 'Add Business Type';
+            const modal = new bootstrap.Modal(document.getElementById('businessTypeModal'));
+            modal.show();
+        }
+
+        // Merchant Type Modal Functions
+        function openMerchantTypeModal(id = null, name = '') {
+            document.getElementById('merchantTypeId').value = id || '';
+            document.getElementById('merchantTypeName').value = name || '';
+            document.getElementById('merchantTypeModalTitle').textContent = id ? 'Edit Merchant Type' : 'Add Merchant Type';
+            const modal = new bootstrap.Modal(document.getElementById('merchantTypeModal'));
+            modal.show();
+        }
+
+        // District Modal Functions
+        function openDistrictModal(id = null, name = '', code = '', divisionId = '') {
+            document.getElementById('districtId').value = id || '';
+            document.getElementById('districtName').value = name || '';
+            document.getElementById('districtCode').value = code || '';
+            document.getElementById('districtDivisionId').value = divisionId || '';
+            document.getElementById('districtModalTitle').textContent = id ? 'Edit District' : 'Add District';
+            const modal = new bootstrap.Modal(document.getElementById('districtModal'));
+            modal.show();
+        }
+
+        // MCC Modal Functions
+        function openMccModal(id = null, code = '', categoryName = '', status = true) {
+            document.getElementById('mccId').value = id || '';
+            document.getElementById('mccCode').value = code || '';
+            document.getElementById('mccCategoryName').value = categoryName || '';
+            document.getElementById('mccStatus').checked = (status !== false);
+            document.getElementById('mccModalTitle').textContent = id ? 'Edit MCC Code' : 'Add MCC Code';
+            const modal = new bootstrap.Modal(document.getElementById('mccModal'));
+            modal.show();
+        }
+
+        // Delete Confirmation Modal
+        function confirmDelete(url, typeName, itemName) {
+            document.getElementById('deleteForm').action = url;
+            document.getElementById('deleteItemType').textContent = typeName;
+            document.getElementById('deleteItemName').textContent = itemName;
+            const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+            modal.show();
+        }
+
+        // Toggle MCC status via Ajax
+        function toggleMccStatus(id) {
+            fetch('/configurations/mcc-codes/' + id + '/toggle', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    const badge = document.getElementById('mcc-badge-' + id);
+                    if (badge) {
+                        badge.textContent = data.status ? 'Active' : 'Inactive';
+                        badge.className = 'status-badge cursor-pointer ' + (data.status 
+                            ? 'bg-success-subtle text-success border border-success-subtle' 
+                            : 'bg-secondary-subtle text-secondary border border-secondary-subtle');
+                    }
+                    showToast(data.message, true);
+                } else {
+                    showToast(data.message || 'Failed to toggle status.', false);
+                }
+            })
+            .catch(err => {
+                showToast('Error: ' + err.message, false);
+            });
+        }
+
+        // Top Tabs Switching
+        function switchTopTab(btn, paneId) {
+            document.querySelectorAll('#configTabs .nav-link').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-selected', 'false');
+            });
+            if (btn) {
+                btn.classList.add('active');
+                btn.setAttribute('aria-selected', 'true');
+            }
+
+            document.querySelectorAll('#configTabsContent > .tab-pane').forEach(p => {
+                p.classList.remove('active', 'show');
+                p.style.display = 'none';
+            });
+            const target = document.getElementById(paneId);
+            if (target) {
+                target.classList.add('active', 'show');
+                target.style.display = 'block';
+            }
+
+            if (paneId === 'pane-application-form') {
+                const activeSubPill = document.querySelector('#fieldConfigPills .nav-link.active') || document.getElementById('pill-business-types-tab');
+                if (activeSubPill) {
+                    switchFieldTab(activeSubPill, 'pill-business-types');
+                }
+            }
+        }
+
+        function switchFieldTab(btn, paneId) {
+            document.querySelectorAll('#fieldConfigPills .nav-link').forEach(link => {
+                link.classList.remove('active');
+                link.setAttribute('aria-selected', 'false');
+            });
+            if (btn) {
+                btn.classList.add('active');
+                btn.setAttribute('aria-selected', 'true');
+            }
+
+            document.querySelectorAll('#fieldConfigPillsContent > .tab-pane').forEach(pane => {
+                pane.classList.remove('show', 'active');
+                pane.style.display = 'none';
+            });
+            const target = document.getElementById(paneId);
+            if (target) {
+                target.classList.add('show', 'active');
+                target.style.display = 'block';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // Initial Sub-tab Activation
+            const initialSubPane = document.getElementById('pill-business-types');
+            if (initialSubPane) {
+                initialSubPane.classList.add('active', 'show');
+                initialSubPane.style.display = 'block';
+            }
+
+            function syncToggleUI(key, isEnabled) {
+                const t = document.querySelector(`.config-toggle[data-key="${key}"]`);
+                const b = document.getElementById('badge-' + key);
+                if (t) {
+                    t.checked = isEnabled;
+                    t.disabled = false;
+                }
+                if (b) {
+                    if (key === 'SYSTEM_MAINTENANCE_MODE') {
+                        b.textContent = isEnabled ? 'Maintenance Active' : 'System Live';
+                        b.className = 'status-badge px-3 py-1.5 fs-6 ' + (isEnabled 
+                            ? 'bg-danger-subtle text-danger border border-danger-subtle' 
+                            : 'bg-success-subtle text-success border border-success-subtle');
+                        
+                        const alertBox = document.getElementById('maintenance-status-alert');
+                        const alertIcon = document.getElementById('maintenance-alert-icon');
+                        const alertTitle = document.getElementById('maintenance-alert-title');
+                        const alertDesc = document.getElementById('maintenance-alert-desc');
+                        if (alertBox && alertIcon && alertTitle && alertDesc) {
+                            alertBox.className = 'alert rounded-3 mb-4 ' + (isEnabled ? 'alert-danger border-danger-subtle' : 'alert-success border-success-subtle');
+                            alertIcon.className = 'bi fs-2 me-3 ' + (isEnabled ? 'bi-exclamation-triangle-fill text-danger' : 'bi-check-circle-fill text-success');
+                            alertTitle.textContent = isEnabled ? 'Maintenance Mode is currently ACTIVE' : 'System is currently LIVE & Operational';
+                            alertDesc.textContent = isEnabled 
+                                ? 'All regular users (Branch Makers, CD Admin, Checkers, Auditors) are restricted and redirected to the Maintenance Mode page. Super Administrators (ADMIN) retain full access.' 
+                                : 'All authorized bank staff and branch officers can log in and access their respective modules normally.';
+                        }
+                    } else if (key.startsWith('FEATURE_MDR_')) {
+                        b.textContent = isEnabled ? 'Custom Entry Enabled' : 'Locked to Default';
+                        b.className = 'status-badge ' + (isEnabled 
+                            ? 'bg-success-subtle text-success border border-success-subtle' 
+                            : 'bg-secondary-subtle text-secondary border border-secondary-subtle');
+                    } else {
+                        b.textContent = isEnabled ? 'Enabled' : 'Disabled';
+                        b.className = 'status-badge ' + (isEnabled 
+                            ? 'bg-success-subtle text-success border border-success-subtle' 
+                            : 'bg-secondary-subtle text-secondary border border-secondary-subtle');
+                    }
+                }
+            }
+
+            // Feature Toggle Switch Handler
+            document.querySelectorAll('.config-toggle').forEach(function (toggle) {
+                toggle.addEventListener('change', function () {
+                    const configKey = this.getAttribute('data-key');
+                    const isChecked = this.checked;
+
+                    // Disable toggle while processing
+                    this.disabled = true;
+
+                    const formData = new URLSearchParams();
+                    formData.append('configKey', configKey);
+                    formData.append('enabled', isChecked);
+
+                    fetch('/configurations/toggle-by-key', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        body: formData.toString()
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        this.disabled = false;
+                        if (data.success) {
+                            if (data.isOwnAccountEnabled !== undefined) syncToggleUI('FEATURE_OWN_ACCOUNT_PAYMENT_METHOD', data.isOwnAccountEnabled);
+                            if (data.isIbftEnabled !== undefined) syncToggleUI('FEATURE_IBFT_PAYMENT_METHOD', data.isIbftEnabled);
+                            if (data.isRemoteBranchEnabled !== undefined) syncToggleUI('FEATURE_REMOTE_BRANCH', data.isRemoteBranchEnabled);
+                            if (data.isOnUsAccountMdrEditable !== undefined) syncToggleUI('FEATURE_MDR_ON_US_ACCOUNT_EDITABLE', data.isOnUsAccountMdrEditable);
+                            if (data.isOnUsCreditMdrEditable !== undefined) syncToggleUI('FEATURE_MDR_ON_US_CREDIT_EDITABLE', data.isOnUsCreditMdrEditable);
+                            if (data.isOtherAccountMdrEditable !== undefined) syncToggleUI('FEATURE_MDR_OTHER_ACCOUNT_EDITABLE', data.isOtherAccountMdrEditable);
+                            if (data.isOtherCreditMdrEditable !== undefined) syncToggleUI('FEATURE_MDR_OTHER_CREDIT_EDITABLE', data.isOtherCreditMdrEditable);
+                            if (data.isMaintenanceModeEnabled !== undefined) syncToggleUI('SYSTEM_MAINTENANCE_MODE', data.isMaintenanceModeEnabled);
+                            showToast(data.message || 'Configuration updated successfully.', true);
+                        } else {
+                            this.checked = !isChecked; // Revert
+                            showToast(data.message || 'Failed to update configuration.', false);
+                        }
+                    })
+                    .catch(err => {
+                        this.disabled = false;
+                        this.checked = !isChecked; // Revert
+                        showToast('Error communicating with server: ' + err.message, false);
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+    <title>Role & Permission Management - Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --tblr-primary: #006A4E;
+            --ub-deep-green: #004D3A;
+            --ub-gold: #C9A227;
+        }
+        body {
+            background-color: #F5F7FA;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .fs-7 { font-size: 0.75rem; }
+        .fs-8 { font-size: 0.68rem; }
+        .cursor-pointer { cursor: pointer; }
+        .shadow-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+
+        /* Assigned Permissions modal, in order of what was tried:
+           1) Bootstrap row.g-3 + h-100 stretched every card to match its tallest row-neighbor -
+              a 1-permission module got a huge empty gap below its single item.
+           2) CSS multi-column masonry (column-count) fixed the stretching but broke row
+              alignment instead: each column packs independently top-to-bottom, so a short card
+              on the left can end up next to a tall card on the right with no relation between
+              them - looked jagged.
+           3) Single column fixed both, but made the modal very tall (needs to scroll to see it
+              all), which isn't acceptable for this modal.
+           4) A real CSS Grid (row-major, align-items:start) fixed stretching and alignment, but
+              a plain grid always sizes a whole ROW to its tallest card - a short card next to a
+              tall one leaves dead space below it that nothing can ever flow up into, no matter
+              how many other modules are waiting further down the list.
+           5) The only way to actually fill that dead space is a true masonry flow: each card
+              goes into whichever column is currently shortest (JS-computed, since CSS has no
+              cross-browser masonry yet). This sacrifices strict left-to-right reading order -
+              module N+1 might land in the same column as N instead of the next one - but for a
+              reference list like this (not a step-by-step sequence), density matters more than
+              order, which is what was explicitly asked for. */
+        .permission-modules-grid {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .permission-modules-grid > .masonry-column {
+            flex: 1 1 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            min-width: 0;
+        }
+
+        /* High-visibility Checkboxes */
+        .form-check-input {
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #64748b !important;
+            border-radius: 4px !important;
+            background-color: #ffffff;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+        }
+
+        .form-check-input:hover {
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.15);
+        }
+
+        .form-check-input:checked {
+            background-color: #006A4E !important;
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 1px #006A4E;
+        }
+
+        .form-check-input:focus {
+            border-color: #006A4E !important;
+            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.25) !important;
+        }
+
+        .form-switch .form-check-input {
+            width: 2.2em;
+            height: 1.2em;
+            border-radius: 2em !important;
+        }
+
+        /* Action Buttons with Proper Spacing and Size */
+        .btn-action-icon, .btn-icon {
+            width: 34px !important;
+            height: 34px !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            border-radius: 8px !important;
+            transition: all 0.15s ease-in-out !important;
+        }
+        .btn-action-icon:hover, .btn-icon:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .stat-card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08) !important;
+        }
+
+        .badge-role-admin {
+            background-color: #F8FAFC !important;
+            color: #0F172A !important;
+            border: 1px solid #CBD5E1 !important;
+        }
+        .badge-role-maker {
+            background-color: #F0FDF4 !important;
+            color: #166534 !important;
+            border: 1px solid #BBF7D0 !important;
+        }
+        .badge-role-checker {
+            background-color: #EFF6FF !important;
+            color: #1E40AF !important;
+            border: 1px solid #BFDBFE !important;
+        }
+        .badge-role-ho {
+            background-color: #FEFCE8 !important;
+            color: #854D0E !important;
+            border: 1px solid #FEF08A !important;
+        }
+        .badge-role-custom {
+            background-color: #FAF5FF !important;
+            color: #6B21A8 !important;
+            border: 1px solid #E9D5FF !important;
+        }
+
+        /* Clean Permission Matrix Table & Chips with comfortable readability */
+        .perm-checkbox-chip {
+            background-color: #F8FAFC;
+            border-color: #CBD5E1 !important;
+            padding: 0.55rem 0.95rem;
+            transition: all 0.15s ease-in-out;
+            user-select: none;
+        }
+        .perm-checkbox-chip:hover {
+            background-color: #F0FDF4;
+            border-color: #86EFAC !important;
+        }
+        .perm-checkbox-chip:has(.perm-checkbox-input:checked) {
+            background-color: #ECFDF5;
+            border-color: #006A4E !important;
+            box-shadow: 0 1px 3px rgba(0, 106, 78, 0.12);
+        }
+        .perm-checkbox-chip:has(.perm-checkbox-input:checked) span {
+            color: #004D3A !important;
+            font-weight: 700 !important;
+        }
+        .perm-checkbox-input {
+            width: 1.15em;
+            height: 1.15em;
+            cursor: pointer;
+        }
+        .perm-checkbox-input:checked {
+            background-color: #006A4E;
+            border-color: #006A4E;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Sidebar -->
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <!-- Header -->
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <div class="page-body">
+                <div class="container-fluid px-4">
+                    
+                    <!-- Alert Banners -->
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+                        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                        <span th:text="${successMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                        <span th:text="${errorMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Page Header Bar -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                        <div>
+                            <h2 class="page-title text-dark fw-bold mb-1">
+                                <i class="bi bi-shield-lock-fill me-2" style="color: #006A4E;"></i>Role & Permission Management
+                            </h2>
+                            <p class="text-muted mb-0 fs-7">Configure system security roles, define granular module permissions (View, Edit, Delete, Approve), and control access levels</p>
+                        </div>
+                        <div>
+                            <button type="button" class="btn text-white px-3 py-2 shadow-sm border-0 rounded-3 fw-semibold"
+                                style="background-color: #006A4E;" data-bs-toggle="modal" data-bs-target="#addRoleModal">
+                                <i class="bi bi-plus-circle-fill me-1"></i>Create New Role
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Stat KPI Cards -->
+                    <div class="row g-3 mb-4">
+                        <!-- Total Roles -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card shadow-sm border-0 rounded-3 h-100 stat-card-hover">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-3 rounded-3 me-3 text-white" style="background-color: #006A4E;">
+                                            <i class="bi bi-shield-fill fs-2"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold fs-7 tracking-wide">Total Roles</div>
+                                            <div class="fs-2 fw-bold text-dark mb-0" th:text="${#lists.size(roles)}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Roles -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card shadow-sm border-0 rounded-3 h-100 stat-card-hover">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-3 rounded-3 me-3 text-white bg-success">
+                                            <i class="bi bi-shield-check fs-2"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold fs-7 tracking-wide">Active Roles</div>
+                                            <div class="fs-2 fw-bold text-dark mb-0" th:text="${#lists.size(roles.?[status == true])}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Deactivated Roles -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card shadow-sm border-0 rounded-3 h-100 stat-card-hover">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-3 rounded-3 me-3 text-white bg-secondary">
+                                            <i class="bi bi-shield-x fs-2"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold fs-7 tracking-wide">Deactivated</div>
+                                            <div class="fs-2 fw-bold text-dark mb-0" th:text="${#lists.size(roles.?[status == false])}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Total Assigned Users -->
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="card shadow-sm border-0 rounded-3 h-100 stat-card-hover">
+                                <div class="card-body p-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="p-3 rounded-3 me-3 text-white" style="background-color: #C9A227;">
+                                            <i class="bi bi-people-fill fs-2"></i>
+                                        </div>
+                                        <div>
+                                            <div class="text-uppercase text-muted fw-bold fs-7 tracking-wide">Assigned Users</div>
+                                            <div class="fs-2 fw-bold text-dark mb-0" th:text="${#aggregates.sum(roles.![assignedUsersCount])}">0</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filter Card -->
+                    <div class="card shadow-sm border-0 rounded-3 mb-4">
+                        <div class="card-body p-3">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-7">
+                                    <div class="input-icon">
+                                        <span class="input-icon-addon">
+                                            <i class="bi bi-search text-muted"></i>
+                                        </span>
+                                        <input type="text" id="roleSearchInput" class="form-control rounded-3" placeholder="Search by role name, description, or permission...">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="roleStatusFilter" class="form-select rounded-3">
+                                        <option value="">-- All Statuses --</option>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <button type="button" id="roleResetFilterBtn" class="btn btn-outline-secondary w-100 rounded-3">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Roles Table Card -->
+                    <div class="card shadow-sm border-0 rounded-4 mb-4 bg-white overflow-hidden">
+                        <!-- Top Table Controls Bar -->
+                        <div class="card-header bg-white border-bottom p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted fw-semibold fs-5">Show</span>
+                                <select id="rolePageSizeSelect" class="form-select form-select-md rounded-pill shadow-sm fs-5" style="width: 105px;">
+                                    <option value="15" selected>15</option>
+                                    <option value="30">30</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                    <option value="all">All</option>
+                                </select>
+                                <span class="text-muted fw-semibold fs-5">entries</span>
+                            </div>
+
+                            <div class="d-flex align-items-center">
+                                <span class="text-muted fs-5" id="rolePaginationInfo">Showing 1 to 15 of 0 roles</span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover table-vcenter align-middle mb-0" id="rolesTable">
+                                <thead class="bg-light text-muted fs-7 text-uppercase border-bottom">
+                                    <tr>
+                                        <th class="ps-4" style="width: 220px;">Role Name</th>
+                                        <th>Description</th>
+                                        <th style="width: 200px;">Assigned Permissions</th>
+                                        <th class="text-center" style="width: 140px;">Assigned Users</th>
+                                        <th class="text-center" style="width: 130px;">Status</th>
+                                        <th class="pe-4 text-end" style="width: 220px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rolesTableBody">
+                                    <tr th:each="role : ${roles}" class="role-table-row" th:data-status="${role.status ? 'Active' : 'Inactive'}">
+                                        <!-- Role Name -->
+                                        <td class="ps-4">
+                                            <span class="badge py-2 px-3 rounded-pill fw-bold fs-6"
+                                                  th:classappend="${role.name.contains('ADMIN') ? 'badge-role-admin' : (role.name.contains('MAKER') ? 'badge-role-maker' : (role.name.contains('CHECKER') ? 'badge-role-checker' : (role.name.contains('CD') ? 'badge-role-ho' : 'badge-role-custom')))}">
+                                                <i class="bi bi-shield-lock me-1"></i>
+                                                <span th:text="${role.name}">ROLE_NAME</span>
+                                            </span>
+                                        </td>
+
+                                        <!-- Description -->
+                                        <td>
+                                            <div class="text-dark fw-semibold" th:text="${role.description != null and !role.description.isBlank() ? role.description : 'No description provided'}">Role Description</div>
+                                        </td>
+
+                                        <!-- Assigned Permissions Preview -->
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 btn-view-permissions"
+                                                    th:data-id="${role.id}" th:data-name="${role.name}" data-bs-toggle="modal" data-bs-target="#viewPermissionsModal">
+                                                <i class="bi bi-key-fill text-warning me-1"></i>
+                                                <strong th:text="${role.permissionCount}">0</strong> Permissions
+                                                <i class="bi bi-eye ms-1 text-muted"></i>
+                                            </button>
+                                        </td>
+
+                                        <!-- Assigned Users Count -->
+                                        <td class="text-center">
+                                            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill font-monospace fw-bold">
+                                                <i class="bi bi-people-fill me-1 text-primary"></i>
+                                                <span th:text="${role.assignedUsersCount}">0</span> Users
+                                            </span>
+                                        </td>
+
+                                        <!-- Status Badge -->
+                                        <td class="text-center">
+                                            <span th:if="${role.status}" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill fs-7 fw-semibold">
+                                                <i class="bi bi-check-circle-fill me-1"></i>Active
+                                            </span>
+                                            <span th:unless="${role.status}" class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 rounded-pill fs-7 fw-semibold">
+                                                <i class="bi bi-x-circle-fill me-1"></i>Deactivated
+                                            </span>
+                                        </td>
+
+                                        <!-- Actions -->
+                                        <td class="pe-4 text-end">
+                                            <div class="d-inline-flex align-items-center gap-2">
+                                                <!-- Edit Permissions Button -->
+                                                <button type="button" class="btn btn-sm btn-icon btn-outline-primary rounded-2 btn-edit-role"
+                                                        th:data-id="${role.id}" data-bs-toggle="modal" data-bs-target="#editRoleModal" title="Configure Role & Permissions">
+                                                    <i class="bi bi-sliders fs-6"></i>
+                                                </button>
+
+                                                <!-- Activate/Deactivate Toggle Button -->
+                                                <form th:action="@{/roles/{id}/toggle-status(id=${role.id})}" method="post" class="d-inline-flex m-0 p-0">
+                                                    <button type="submit" class="btn btn-sm btn-icon rounded-2"
+                                                            th:classappend="${role.status ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                                            th:title="${role.status ? 'Deactivate Role' : 'Activate Role'}">
+                                                        <i class="bi fs-6" th:classappend="${role.status ? 'bi-pause-circle-fill' : 'bi-play-circle-fill'}"></i>
+                                                    </button>
+                                                </form>
+
+                                                <!-- Delete Button -->
+                                                <button type="button" class="btn btn-sm btn-icon btn-outline-danger rounded-2 btn-delete-role"
+                                                        th:data-id="${role.id}"
+                                                        th:data-name="${role.name}"
+                                                        th:data-users="${role.assignedUsersCount}"
+                                                        data-bs-toggle="modal" data-bs-target="#deleteRoleModal" title="Delete Role">
+                                                    <i class="bi bi-trash3-fill fs-6"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr id="noRoleResultsRow" class="d-none">
+                                        <td colspan="6" class="text-center py-5 text-muted">
+                                            <i class="bi bi-search fs-1 d-block mb-2 text-secondary"></i>
+                                            No security roles match your search and filter criteria.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bottom Table Pagination Controls Bar -->
+                        <div class="card-footer bg-white border-top p-3 d-flex flex-wrap align-items-center justify-content-between gap-3" id="rolePaginationFooter">
+                            <span class="text-muted fs-5" id="rolePaginationInfoBottom">Showing 1 to 15 of 0 roles</span>
+                            <nav aria-label="Role Pagination Bottom">
+                                <ul class="pagination pagination-md m-0 gap-1" id="rolePaginationList">
+                                    <!-- Rendered dynamically -->
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <!-- ================= ADD ROLE MODAL WITH CLEAN PERMISSION MATRIX ================= -->
+    <div class="modal fade" id="addRoleModal" tabindex="-1" aria-labelledby="addRoleModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <form th:action="@{/roles/create}" th:object="${roleForm}" method="post" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <!-- Clean Header -->
+                <div class="modal-header bg-white border-bottom px-4 py-3 flex-shrink-0">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center"
+                             style="background-color: #E8F5E9; color: #006A4E; width: 42px; height: 42px; font-size: 1.3rem;">
+                            <i class="bi bi-shield-plus"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0" id="addRoleModalLabel">
+                                Create New Security Role
+                            </h5>
+                            <span class="text-muted fs-7">Define role identifier and assign module action permissions</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4" style="overflow-y: auto; max-height: calc(85vh - 140px);">
+                    
+                    <!-- Role Details Form Card -->
+                    <div class="card border rounded-3 p-3 mb-4 bg-white shadow-xs">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold text-dark mb-1 fs-6">Role Name <span class="text-danger">*</span></label>
+                                <input type="text" th:field="*{name}" class="form-control form-control-lg fs-6 text-uppercase font-monospace" placeholder="e.g. AUDIT_OFFICER or RISK_ANALYST" required>
+                                <div class="form-text fs-7 text-muted mt-1">Unique security role identifier.</div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold text-dark mb-1 fs-6">Description</label>
+                                <input type="text" th:field="*{description}" class="form-control form-control-lg fs-6" placeholder="e.g. Internal audit view-only and export permissions">
+                                <div class="form-text fs-7 text-muted mt-1">Brief summary of responsibilities.</div>
+                            </div>
+                            <div class="col-md-2 text-center">
+                                <label class="form-label fw-bold text-dark mb-1 fs-6 d-block">Status</label>
+                                <div class="form-check form-switch d-inline-block mt-2">
+                                    <input class="form-check-input cursor-pointer" style="width: 2.2em; height: 1.2em;" type="checkbox" th:field="*{status}" id="addRoleStatusSwitch" checked>
+                                    <label class="form-check-label fw-bold text-success fs-6 ms-1" for="addRoleStatusSwitch">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Permission Matrix Header & Batch Actions -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge rounded-pill px-3 py-1.5 text-white fw-bold fs-7" style="background-color: #006A4E;">
+                                <i class="bi bi-grid-fill me-1"></i> Permissions
+                            </span>
+                            <span class="fw-bold text-dark fs-5">Module Permissions Matrix</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-success rounded-pill px-3 py-1.5 fs-7 fw-bold btn-select-all-matrix" data-target="#addRoleModal">
+                                <i class="bi bi-check-all me-1 fs-6"></i>Select All
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 fs-7 fw-semibold btn-deselect-all-matrix" data-target="#addRoleModal">
+                                <i class="bi bi-x-lg me-1 fs-7"></i>Clear All
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Clean Structured Table Matrix -->
+                    <div class="table-responsive border rounded-3 bg-white shadow-xs">
+                        <table class="table table-vcenter table-hover align-middle mb-0">
+                            <thead class="bg-light text-muted fs-6 text-uppercase border-bottom">
+                                <tr>
+                                    <th class="ps-3 py-3" style="width: 250px;">Module</th>
+                                    <th class="py-3">Available Action Permissions</th>
+                                    <th class="text-center pe-3 py-3" style="width: 130px;">All in Module</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="group : ${groupedPermissions}" class="perm-module-card border-bottom">
+                                    <!-- Module Info -->
+                                    <td class="ps-3 py-3 bg-light bg-opacity-25 align-top">
+                                        <div class="d-flex align-items-start gap-2">
+                                            <i class="bi fs-4 text-success mt-0.5" th:classappend="${group.moduleIcon}"></i>
+                                            <div>
+                                                <div class="fw-bold text-dark fs-5" th:text="${group.moduleName}">Module Name</div>
+                                                <div class="text-muted fs-7" th:text="${group.description}">Module description</div>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Permissions Chips Grid -->
+                                    <td class="py-3">
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <div th:each="perm : ${group.permissions}">
+                                                <label th:for="${'add_perm_' + perm.id}"
+                                                       class="perm-checkbox-chip d-flex align-items-center gap-2 rounded-3 border cursor-pointer">
+                                                    <input type="checkbox" name="permissionIds" th:value="${perm.id}" th:id="${'add_perm_' + perm.id}"
+                                                           class="perm-checkbox-input form-check-input m-0 cursor-pointer">
+                                                    <span class="fw-semibold text-dark fs-6" th:text="${perm.name}">Permission Name</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Module Toggle All Switch -->
+                                    <td class="text-center pe-3 py-3 bg-light bg-opacity-25 align-middle">
+                                        <div class="form-check form-switch d-inline-block m-0">
+                                            <input class="form-check-input module-select-all-toggle cursor-pointer" style="width: 2.2em; height: 1.2em;" type="checkbox" title="Toggle all permissions in this module">
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+                <div class="modal-footer bg-light px-4 py-3 flex-shrink-0 border-top">
+                    <button type="button" class="btn btn-secondary px-4 py-2 rounded-3 fs-6" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn text-white px-4 py-2 rounded-3 shadow-sm border-0 fw-bold fs-6" style="background-color: #006A4E;">
+                        <i class="bi bi-check2-circle me-1"></i>Create Role
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= EDIT ROLE MODAL WITH CLEAN PERMISSION MATRIX ================= -->
+    <div class="modal fade" id="editRoleModal" tabindex="-1" aria-labelledby="editRoleModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <form th:action="@{/roles/update}" method="post" class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <input type="hidden" id="editRoleId" name="id">
+
+                <!-- Clean Header -->
+                <div class="modal-header bg-white border-bottom px-4 py-3 flex-shrink-0">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center"
+                             style="background-color: #E8F5E9; color: #006A4E; width: 44px; height: 44px; font-size: 1.4rem;">
+                            <i class="bi bi-sliders"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0 fs-4" id="editRoleModalLabel">
+                                Configure Role & Permissions
+                            </h5>
+                            <span class="text-muted fs-7">Modify role details and configure assigned security permissions</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4" style="overflow-y: auto; max-height: calc(85vh - 140px);">
+                    
+                    <!-- Role Details Form Card -->
+                    <div class="card border rounded-3 p-3 mb-4 bg-white shadow-xs">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold text-dark mb-1 fs-6">Role Name <span class="text-danger">*</span></label>
+                                <input type="text" id="editRoleName" name="name" class="form-control form-control-lg fs-6 text-uppercase font-monospace" required>
+                                <div class="form-text fs-7 text-muted mt-1">Unique security role identifier.</div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold text-dark mb-1 fs-6">Description</label>
+                                <input type="text" id="editRoleDescription" name="description" class="form-control form-control-lg fs-6">
+                                <div class="form-text fs-7 text-muted mt-1">Brief summary of responsibilities.</div>
+                            </div>
+                            <div class="col-md-2 text-center">
+                                <label class="form-label fw-bold text-dark mb-1 fs-6 d-block">Status</label>
+                                <div class="form-check form-switch d-inline-block mt-2">
+                                    <input class="form-check-input cursor-pointer" style="width: 2.2em; height: 1.2em;" type="checkbox" id="editRoleStatusSwitch" name="status" value="true">
+                                    <label class="form-check-label fw-bold text-success fs-6 ms-1" for="editRoleStatusSwitch">Active</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Permission Matrix Header & Batch Actions -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge rounded-pill px-3 py-1.5 text-white fw-bold fs-7" style="background-color: #006A4E;">
+                                <i class="bi bi-grid-fill me-1"></i> Permissions
+                            </span>
+                            <span class="fw-bold text-dark fs-5">Module Permissions Matrix</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-success rounded-pill px-3 py-1.5 fs-7 fw-bold btn-select-all-matrix" data-target="#editRoleModal">
+                                <i class="bi bi-check-all me-1 fs-6"></i>Select All
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary rounded-pill px-3 py-1.5 fs-7 fw-semibold btn-deselect-all-matrix" data-target="#editRoleModal">
+                                <i class="bi bi-x-lg me-1 fs-7"></i>Clear All
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Clean Structured Table Matrix -->
+                    <div class="table-responsive border rounded-3 bg-white shadow-xs">
+                        <table class="table table-vcenter table-hover align-middle mb-0">
+                            <thead class="bg-light text-muted fs-6 text-uppercase border-bottom">
+                                <tr>
+                                    <th class="ps-3 py-3" style="width: 250px;">Module</th>
+                                    <th class="py-3">Available Action Permissions</th>
+                                    <th class="text-center pe-3 py-3" style="width: 130px;">All in Module</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="group : ${groupedPermissions}" class="perm-module-card border-bottom">
+                                    <!-- Module Info -->
+                                    <td class="ps-3 py-3 bg-light bg-opacity-25 align-top">
+                                        <div class="d-flex align-items-start gap-2">
+                                            <i class="bi fs-4 text-success mt-0.5" th:classappend="${group.moduleIcon}"></i>
+                                            <div>
+                                                <div class="fw-bold text-dark fs-5" th:text="${group.moduleName}">Module Name</div>
+                                                <div class="text-muted fs-7" th:text="${group.description}">Module description</div>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Permissions Chips Grid -->
+                                    <td class="py-3">
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <div th:each="perm : ${group.permissions}">
+                                                <label th:for="${'edit_perm_' + perm.id}"
+                                                       class="perm-checkbox-chip d-flex align-items-center gap-2 rounded-3 border cursor-pointer">
+                                                    <input type="checkbox" name="permissionIds" th:value="${perm.id}" th:id="${'edit_perm_' + perm.id}"
+                                                           class="perm-checkbox-input edit-perm-checkbox form-check-input m-0 cursor-pointer">
+                                                    <span class="fw-semibold text-dark fs-6" th:text="${perm.name}">Permission Name</span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- Module Toggle All Switch -->
+                                    <td class="text-center pe-3 py-3 bg-light bg-opacity-25 align-middle">
+                                        <div class="form-check form-switch d-inline-block m-0">
+                                            <input class="form-check-input module-select-all-toggle cursor-pointer" style="width: 2.2em; height: 1.2em;" type="checkbox" title="Toggle all permissions in this module">
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+                <div class="modal-footer bg-light px-4 py-3 flex-shrink-0 border-top">
+                    <button type="button" class="btn btn-secondary px-4 py-2 rounded-3 fs-6" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn text-white px-4 py-2 rounded-3 shadow-sm border-0 fw-bold fs-6" style="background-color: #006A4E;">
+                        <i class="bi bi-check2-circle me-1"></i>Update Role & Permissions
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= VIEW PERMISSIONS MODAL ================= -->
+    <div class="modal fade" id="viewPermissionsModal" tabindex="-1" aria-labelledby="viewPermissionsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-light border-bottom px-4 py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-shield-lock-fill fs-4 text-success"></i>
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0">
+                                Assigned Permissions: <span id="viewPermRoleName" class="badge bg-success font-monospace fs-6 ms-1">ROLE</span>
+                            </h5>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div id="viewPermissionsContainer" class="permission-modules-grid">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+                <div class="modal-footer bg-light px-4 py-2.5">
+                    <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DELETE ROLE MODAL ================= -->
+    <div class="modal fade" id="deleteRoleModal" tabindex="-1" aria-labelledby="deleteRoleModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4">
+                <div class="modal-header bg-danger text-white rounded-top-4">
+                    <h5 class="modal-header-title text-white fw-bold mb-0" id="deleteRoleModalLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Role Deletion
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="deleteRoleForm" method="post" action="">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-body p-4">
+                        <div class="alert alert-danger border-0 rounded-3 mb-3 d-flex align-items-start">
+                            <i class="bi bi-shield-slash-fill fs-1 me-3 flex-shrink-0"></i>
+                            <div>
+                                <div class="fw-bold fs-5">Warning: Permanent Action!</div>
+                                <div class="fs-7">You are about to delete role <strong id="modalDeleteRoleName" class="font-monospace text-decoration-underline text-danger fw-bold">ROLE_NAME</strong>. This action cannot be undone.</div>
+                            </div>
+                        </div>
+
+                        <!-- Notice if assigned users exist -->
+                        <div id="deleteRoleWarningUsers" class="alert alert-warning border-0 rounded-3 mb-3 d-none">
+                            <i class="bi bi-people-fill me-2 fs-5"></i>
+                            <strong>Warning:</strong> <span id="modalRoleAssignedCount">N</span> user(s) currently have this role assigned. Deletion is blocked until users are reassigned to another role.
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">
+                                To confirm, please type <code class="text-danger fw-bold fs-6">DELETE</code> in uppercase below:
+                            </label>
+                            <input type="text" id="confirmRoleDeleteInput"
+                                class="form-control form-control-lg font-monospace text-center rounded-3 border-danger shadow-sm"
+                                placeholder="Type DELETE to confirm" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light rounded-bottom-4 px-4 py-3">
+                        <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="confirmRoleDeleteBtn" class="btn btn-danger px-4 rounded-3 shadow-sm fw-bold" disabled>
+                            <i class="bi bi-trash3-fill me-1"></i>Permanently Delete Role
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // ================= POPULATE EDIT ROLE MODAL & PRE-CHECK PERMISSIONS =================
+            document.querySelectorAll('.btn-edit-role').forEach(button => {
+                button.addEventListener('click', function () {
+                    const roleId = this.getAttribute('data-id');
+                    fetch(`/roles/${roleId}`)
+                        .then(response => response.json())
+                        .then(role => {
+                            document.getElementById('editRoleId').value = role.id;
+                            document.getElementById('editRoleName').value = role.name;
+                            document.getElementById('editRoleDescription').value = role.description || '';
+                            document.getElementById('editRoleStatusSwitch').checked = role.status;
+
+                            // Reset all checkboxes in Edit Modal
+                            const editCheckboxes = document.querySelectorAll('#editRoleModal .edit-perm-checkbox');
+                            editCheckboxes.forEach(cb => cb.checked = false);
+
+                            // Pre-check assigned permission IDs
+                            if (role.permissions && role.permissions.length > 0) {
+                                const assignedIds = new Set(role.permissions.map(p => p.id));
+                                editCheckboxes.forEach(cb => {
+                                    const id = parseInt(cb.value, 10);
+                                    cb.checked = assignedIds.has(id);
+                                });
+                            }
+
+                            // Update Module "Select All" switches in edit modal
+                            updateModuleToggles('#editRoleModal');
+                        })
+                        .catch(err => console.error("Error loading role details:", err));
+                });
+            });
+
+            // ================= VIEW PERMISSIONS BREAKDOWN MODAL =================
+            document.querySelectorAll('.btn-view-permissions').forEach(button => {
+                button.addEventListener('click', function () {
+                    const roleId = this.getAttribute('data-id');
+                    const roleName = this.getAttribute('data-name');
+                    document.getElementById('viewPermRoleName').textContent = roleName;
+                    const container = document.getElementById('viewPermissionsContainer');
+                    container.innerHTML = '<div class="text-center py-4"><span class="spinner-border text-success"></span></div>';
+
+                    fetch(`/roles/${roleId}`)
+                        .then(response => response.json())
+                        .then(role => {
+                            container.innerHTML = '';
+                            if (!role.permissions || role.permissions.length === 0) {
+                                container.innerHTML = '<div class="text-center py-4 text-muted"><i class="bi bi-shield-x fs-1 d-block mb-2"></i>No permissions assigned to this role.</div>';
+                                return;
+                            }
+
+                            // Group permissions by module
+                            const grouped = {};
+                            role.permissions.forEach(p => {
+                                if (!grouped[p.module]) grouped[p.module] = [];
+                                grouped[p.module].push(p);
+                            });
+
+                            // Largest modules first: placing the biggest cards into empty
+                            // columns before the small ones gives the greedy packer below a
+                            // much more even result than placing them in arbitrary order.
+                            const modules = Object.entries(grouped)
+                                .sort((a, b) => b[1].length - a[1].length);
+
+                            // True masonry flow: each card goes into whichever column is
+                            // currently shortest, so short modules backfill the gaps left by
+                            // tall ones instead of leaving dead space in their own row.
+                            const columnCount = window.innerWidth >= 1100 ? 3 : (window.innerWidth >= 768 ? 2 : 1);
+                            const columns = [];
+                            const columnHeights = [];
+                            for (let i = 0; i < columnCount; i++) {
+                                const col = document.createElement('div');
+                                col.className = 'masonry-column';
+                                container.appendChild(col);
+                                columns.push(col);
+                                columnHeights.push(0);
+                            }
+
+                            modules.forEach(([module, perms]) => {
+                                const card = document.createElement('div');
+
+                                let permsHtml = '';
+                                perms.forEach(p => {
+                                    permsHtml += `
+                                        <div style="display:flex; align-items:center; margin-bottom:6px;">
+                                            <i class="bi bi-check-circle-fill text-success" style="margin-right:8px; font-size:0.72rem; flex-shrink:0;"></i>
+                                            <span class="text-dark fw-medium" style="font-size:0.7rem;">${p.name}</span>
+                                        </div>
+                                    `;
+                                });
+
+                                card.innerHTML = `
+                                    <div class="card border rounded-3 shadow-xs bg-white" style="padding:12px;">
+                                        <div class="fw-bold text-dark d-flex align-items-center justify-content-between"
+                                             style="border-bottom:1px solid #e2e8f0; padding-bottom:7px; margin-bottom:10px; font-size:0.72rem;">
+                                            <span style="display:flex; align-items:center;">
+                                                <i class="bi bi-folder2-open text-success" style="margin-right:8px; font-size:0.82rem; flex-shrink:0;"></i>${module}
+                                            </span>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="padding:2px 7px; font-size:0.6rem; flex-shrink:0; margin-left:6px;">${perms.length}</span>
+                                        </div>
+                                        <div>${permsHtml}</div>
+                                    </div>
+                                `;
+
+                                // Estimate card height from its permission count (header + N rows)
+                                // rather than measuring the DOM - cheap, and accurate enough since
+                                // every row is a fixed height by design.
+                                const estimatedHeight = 40 + perms.length * 22;
+                                let shortestIdx = 0;
+                                for (let i = 1; i < columnCount; i++) {
+                                    if (columnHeights[i] < columnHeights[shortestIdx]) shortestIdx = i;
+                                }
+                                columns[shortestIdx].appendChild(card);
+                                columnHeights[shortestIdx] += estimatedHeight;
+                            });
+                        })
+                        .catch(err => {
+                            container.innerHTML = `<div class="text-danger">Failed to load permissions: ${err.message}</div>`;
+                        });
+                });
+            });
+
+            // ================= MATRIX SELECTION UTILITIES =================
+            function updateModuleToggles(modalSelector) {
+                const modal = document.querySelector(modalSelector);
+                if (!modal) return;
+
+                modal.querySelectorAll('.perm-module-card').forEach(card => {
+                    const toggle = card.querySelector('.module-select-all-toggle');
+                    const checkboxes = Array.from(card.querySelectorAll('.perm-checkbox-input'));
+                    if (toggle && checkboxes.length > 0) {
+                        const allChecked = checkboxes.every(cb => cb.checked);
+                        const someChecked = checkboxes.some(cb => cb.checked);
+                        toggle.checked = allChecked;
+                        toggle.indeterminate = !allChecked && someChecked;
+                    }
+                });
+            }
+
+            // Handle Module Select All switch changes
+            document.querySelectorAll('.module-select-all-toggle').forEach(toggle => {
+                toggle.addEventListener('change', function () {
+                    const card = this.closest('.perm-module-card');
+                    if (card) {
+                        const checkboxes = card.querySelectorAll('.perm-checkbox-input');
+                        checkboxes.forEach(cb => cb.checked = toggle.checked);
+                    }
+                });
+            });
+
+            // Handle individual checkbox changes to update module toggle
+            document.querySelectorAll('.perm-checkbox-input').forEach(cb => {
+                cb.addEventListener('change', function () {
+                    const modal = this.closest('.modal');
+                    if (modal) updateModuleToggles('#' + modal.id);
+                });
+            });
+
+            // Handle Global Select All / Deselect All
+            document.querySelectorAll('.btn-select-all-matrix').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const target = this.getAttribute('data-target');
+                    const modal = document.querySelector(target);
+                    if (modal) {
+                        modal.querySelectorAll('.perm-checkbox-input').forEach(cb => cb.checked = true);
+                        updateModuleToggles(target);
+                    }
+                });
+            });
+
+            document.querySelectorAll('.btn-deselect-all-matrix').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const target = this.getAttribute('data-target');
+                    const modal = document.querySelector(target);
+                    if (modal) {
+                        modal.querySelectorAll('.perm-checkbox-input').forEach(cb => cb.checked = false);
+                        updateModuleToggles(target);
+                    }
+                });
+            });
+
+            // ================= SINGLE DELETE ROLE MODAL & 'DELETE' KEYWORD =================
+            const deleteRoleForm = document.getElementById('deleteRoleForm');
+            const confirmRoleDeleteInput = document.getElementById('confirmRoleDeleteInput');
+            const confirmRoleDeleteBtn = document.getElementById('confirmRoleDeleteBtn');
+            const modalDeleteRoleName = document.getElementById('modalDeleteRoleName');
+            const deleteRoleWarningUsers = document.getElementById('deleteRoleWarningUsers');
+            const modalRoleAssignedCount = document.getElementById('modalRoleAssignedCount');
+
+            document.querySelectorAll('.btn-delete-role').forEach(button => {
+                button.addEventListener('click', function () {
+                    const roleId = this.getAttribute('data-id');
+                    const roleName = this.getAttribute('data-name');
+                    const assignedUsers = parseInt(this.getAttribute('data-users') || '0', 10);
+
+                    deleteRoleForm.action = `/roles/${roleId}/delete`;
+                    modalDeleteRoleName.textContent = roleName;
+                    confirmRoleDeleteInput.value = '';
+                    confirmRoleDeleteBtn.disabled = true;
+
+                    if (assignedUsers > 0) {
+                        modalRoleAssignedCount.textContent = assignedUsers;
+                        deleteRoleWarningUsers.classList.remove('d-none');
+                    } else {
+                        deleteRoleWarningUsers.classList.add('d-none');
+                    }
+                });
+            });
+
+            if (confirmRoleDeleteInput) {
+                confirmRoleDeleteInput.addEventListener('input', function () {
+                    confirmRoleDeleteBtn.disabled = (this.value.trim() !== 'DELETE');
+                });
+            }
+
+            // ================= TABLE SEARCH, FILTER & PAGINATION =================
+            const roleSearchInput = document.getElementById('roleSearchInput');
+            const roleStatusFilter = document.getElementById('roleStatusFilter');
+            const roleResetFilterBtn = document.getElementById('roleResetFilterBtn');
+            const roleRows = document.querySelectorAll('#rolesTableBody tr.role-table-row');
+            const noRoleResultsRow = document.getElementById('noRoleResultsRow');
+            const rolePageSizeSelect = document.getElementById('rolePageSizeSelect');
+
+            let currentRolePage = 1;
+            let rolePageSize = 15;
+            let matchingRoleRows = Array.from(roleRows);
+
+            function renderRolePagination() {
+                const totalMatching = matchingRoleRows.length;
+                const effectivePageSize = rolePageSize === 'all' ? totalMatching : parseInt(rolePageSize, 10);
+                const totalPages = effectivePageSize === 0 ? 1 : Math.ceil(totalMatching / effectivePageSize) || 1;
+
+                if (currentRolePage > totalPages) currentRolePage = totalPages;
+                if (currentRolePage < 1) currentRolePage = 1;
+
+                const startIdx = (currentRolePage - 1) * effectivePageSize;
+                const endIdx = rolePageSize === 'all' ? totalMatching : Math.min(startIdx + effectivePageSize, totalMatching);
+
+                roleRows.forEach(row => row.classList.add('d-none'));
+
+                for (let i = startIdx; i < endIdx; i++) {
+                    if (matchingRoleRows[i]) matchingRoleRows[i].classList.remove('d-none');
+                }
+
+                const infoText = totalMatching === 0 ? 'Showing 0 to 0 of 0 roles' : `Showing ${startIdx + 1} to ${endIdx} of ${totalMatching} roles`;
+                const paginationInfo = document.getElementById('rolePaginationInfo');
+                if (paginationInfo) paginationInfo.textContent = infoText;
+                const paginationInfoBottom = document.getElementById('rolePaginationInfoBottom');
+                if (paginationInfoBottom) paginationInfoBottom.textContent = infoText;
+
+                const paginationFooter = document.getElementById('rolePaginationFooter');
+                if (paginationFooter) {
+                    paginationFooter.style.display = (totalPages > 1) ? 'flex' : 'none';
+                }
+
+                const paginationList = document.getElementById('rolePaginationList');
+                if (!paginationList) return;
+                paginationList.innerHTML = '';
+
+                if (totalPages <= 1) return;
+
+                function createPageItem(page, text, isActive, isDisabled) {
+                    const li = document.createElement('li');
+                    li.className = `page-item ${isActive ? 'active' : ''} ${isDisabled ? 'disabled' : ''}`;
+                    const a = document.createElement('a');
+                    a.className = 'page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-6';
+                    a.style.width = '36px';
+                    a.style.height = '36px';
+                    if (isActive) {
+                        a.style.backgroundColor = '#006A4E';
+                        a.style.borderColor = '#006A4E';
+                        a.style.color = '#ffffff';
+                    }
+                    a.innerHTML = text;
+                    a.href = '#';
+                    if (!isDisabled && !isActive) {
+                        a.addEventListener('click', e => {
+                            e.preventDefault();
+                            currentRolePage = page;
+                            renderRolePagination();
+                        });
+                    }
+                    li.appendChild(a);
+                    return li;
+                }
+
+                // Prev button
+                const prevLi = document.createElement('li');
+                prevLi.className = `page-item ${currentRolePage === 1 ? 'disabled' : ''}`;
+                const prevA = document.createElement('a');
+                prevA.className = 'page-link rounded-pill px-3 fw-semibold fs-6';
+                prevA.innerHTML = '<i class="bi bi-chevron-left me-1"></i> Prev';
+                prevA.href = '#';
+                if (currentRolePage > 1) {
+                    prevA.addEventListener('click', e => {
+                        e.preventDefault();
+                        currentRolePage--;
+                        renderRolePagination();
+                    });
+                }
+                prevLi.appendChild(prevA);
+                paginationList.appendChild(prevLi);
+
+                const blockIndex = Math.floor((currentRolePage - 1) / 4);
+                const startPage = 1 + blockIndex * 4;
+                const endPage = Math.min(totalPages, startPage + 4);
+
+                // First Page: 1 (if start of block is > 1)
+                if (startPage > 1) {
+                    paginationList.appendChild(createPageItem(1, '1', currentRolePage === 1, false));
+                    if (startPage > 2) {
+                        const elLi = document.createElement('li');
+                        elLi.className = 'page-item disabled';
+                        elLi.innerHTML = '<span class="page-link rounded-circle d-inline-flex align-items-center justify-content-center border-0 text-muted" style="width:36px;height:36px;">&hellip;</span>';
+                        paginationList.appendChild(elLi);
+                    }
+                }
+
+                // 5 Page Numbers in Current Block
+                for (let p = startPage; p <= endPage; p++) {
+                    paginationList.appendChild(createPageItem(p, p.toString(), currentRolePage === p, false));
+                }
+
+                // Right ellipsis (if end of block < last page - 1)
+                if (endPage < totalPages - 1) {
+                    const elLi = document.createElement('li');
+                    elLi.className = 'page-item disabled';
+                    elLi.innerHTML = '<span class="page-link rounded-circle d-inline-flex align-items-center justify-content-center border-0 text-muted" style="width:36px;height:36px;">&hellip;</span>';
+                    paginationList.appendChild(elLi);
+                }
+
+                // Last page: totalPages (if end of block < last page)
+                if (endPage < totalPages) {
+                    paginationList.appendChild(createPageItem(totalPages, totalPages.toString(), currentRolePage === totalPages, false));
+                }
+
+                // Next button
+                const nextLi = document.createElement('li');
+                nextLi.className = `page-item ${currentRolePage === totalPages ? 'disabled' : ''}`;
+                const nextA = document.createElement('a');
+                nextA.className = 'page-link rounded-pill px-3 fw-semibold fs-6';
+                nextA.innerHTML = 'Next <i class="bi bi-chevron-right ms-1"></i>';
+                nextA.href = '#';
+                if (currentRolePage < totalPages) {
+                    nextA.addEventListener('click', e => {
+                        e.preventDefault();
+                        currentRolePage++;
+                        renderRolePagination();
+                    });
+                }
+                nextLi.appendChild(nextA);
+                paginationList.appendChild(nextLi);
+            }
+
+            function filterRoles() {
+                const search = (roleSearchInput ? roleSearchInput.value : '').toLowerCase().trim();
+                const status = (roleStatusFilter ? roleStatusFilter.value : '').toLowerCase();
+                matchingRoleRows = [];
+
+                roleRows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    const statusAttr = (row.getAttribute('data-status') || '').toLowerCase();
+
+                    const matchesSearch = !search || text.includes(search);
+                    const matchesStatus = !status || statusAttr === status;
+
+                    if (matchesSearch && matchesStatus) {
+                        matchingRoleRows.push(row);
+                    }
+                });
+
+                if (matchingRoleRows.length === 0) {
+                    if (noRoleResultsRow) noRoleResultsRow.classList.remove('d-none');
+                } else {
+                    if (noRoleResultsRow) noRoleResultsRow.classList.add('d-none');
+                }
+
+                currentRolePage = 1;
+                renderRolePagination();
+            }
+
+            if (roleSearchInput) roleSearchInput.addEventListener('input', filterRoles);
+            if (roleStatusFilter) roleStatusFilter.addEventListener('change', filterRoles);
+            if (roleResetFilterBtn) {
+                roleResetFilterBtn.addEventListener('click', function () {
+                    if (roleSearchInput) roleSearchInput.value = '';
+                    if (roleStatusFilter) roleStatusFilter.value = '';
+                    filterRoles();
+                });
+            }
+            if (rolePageSizeSelect) {
+                rolePageSizeSelect.addEventListener('change', function () {
+                    rolePageSize = this.value;
+                    currentRolePage = 1;
+                    renderRolePagination();
+                });
+            }
+
+            // Initial pagination render
+            renderRolePagination();
+        });
+    </script>
+</body>
+</html>

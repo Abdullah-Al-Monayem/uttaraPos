@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <style>
+        /* Automatically scale down to 90% for 19-inch and smaller screens */
+        @media (max-width: 1600px) {
+            body {
+                zoom: 0.9;
+            }
+        }
+    </style>
+    <header th:fragment="header"
+        class="navbar navbar-expand-lg d-print-none sticky-top bg-white border-bottom shadow-sm py-2"
+        style="min-height: 64px; border-color: rgba(0,0,0,0.06) !important;">
+        
+        <!-- CSRF Meta Tags for Client-Side Scripting -->
+        <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}"/>
+        <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}"/>
+        <meta name="_csrf_parameter" th:content="${_csrf != null ? _csrf.parameterName : '_csrf'}"/>
+
+        <!-- Automatic Global CSRF Interceptor for fetch() -->
+        <script>
+            (function() {
+                if (window._csrfInterceptorInstalled) return;
+                window._csrfInterceptorInstalled = true;
+
+                const originalFetch = window.fetch;
+                window.fetch = function(url, options = {}) {
+                    options = options || {};
+                    const method = (options.method || 'GET').toUpperCase();
+                    if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+                        const csrfMeta = document.querySelector('meta[name="_csrf"]');
+                        const csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+                        const headerName = (csrfHeaderMeta && csrfHeaderMeta.getAttribute('content')) ? csrfHeaderMeta.getAttribute('content') : 'X-CSRF-TOKEN';
+                        const token = (csrfMeta && csrfMeta.getAttribute('content')) ? csrfMeta.getAttribute('content') : getCsrfCookie('XSRF-TOKEN');
+
+                        if (token) {
+                            if (!options.headers) {
+                                options.headers = {};
+                            }
+                            if (options.headers instanceof Headers) {
+                                if (!options.headers.has(headerName)) {
+                                    options.headers.append(headerName, token);
+                                }
+                            } else if (Array.isArray(options.headers)) {
+                                const exists = options.headers.some(([k]) => k.toLowerCase() === headerName.toLowerCase());
+                                if (!exists) {
+                                    options.headers.push([headerName, token]);
+                                }
+                            } else {
+                                if (!options.headers[headerName] && !options.headers['X-CSRF-TOKEN'] && !options.headers['X-XSRF-TOKEN']) {
+                                    options.headers[headerName] = token;
+                                }
+                            }
+                        }
+                    }
+                    return originalFetch.call(this, url, options);
+                };
+
+                function getCsrfCookie(name) {
+                    const match = document.cookie.match(new RegExp('(^|;\\s*)(' + name + ')=([^;]*)'));
+                    return match ? decodeURIComponent(match[3]) : null;
+                }
+            })();
+        </script>
+        <div class="container-fluid px-3 px-md-4">
+            <!-- Left: Sidebar Toggle Button (Both desktop collapse and mobile offcanvas/toggle) -->
+            <div class="d-flex align-items-center">
+                <a href="#" class="btn btn-icon btn-ghost-secondary rounded-circle me-2 me-md-3" id="sidebar-toggle"
+                    title="Toggle Navigation">
+                    <i class="bi bi-list fs-2 text-dark"></i>
+                </a>
+                
+                <!-- Mobile Brand (shown on screens < 992px) -->
+                <div class="d-flex d-lg-none align-items-center">
+                    <img th:src="@{/images/logo-dashboard.png}" src="/images/logo-dashboard.png"
+                        alt="Uttara Bank PLC Logo"
+                        style="height: 32px; width: 32px; object-fit: contain;"
+                        class="me-2 rounded p-1 border">
+                    <span class="fw-bold text-dark fs-5 text-nowrap">POS</span>
+                </div>
+
+                <span class="fw-semibold text-muted d-none d-lg-inline-block">POS Management System</span>
+            </div>
+
+            <!-- Right Actions: Badges, Notifications & User Profile -->
+            <div class="navbar-nav flex-row order-md-last ms-auto align-items-center gap-2 gap-md-3">
+                <!-- Role & Branch & Date Badges -->
+                <div class="d-none d-md-flex align-items-center gap-2 me-2">
+                    <div class="badge d-flex align-items-center gap-2 px-3 py-2 rounded-pill border shadow-sm" style="background-color: var(--ubl-primary, #006A4E); color: #ffffff;">
+                        <i class="bi bi-shield-lock-fill fs-6"></i>
+                        <span class="fw-bold" style="letter-spacing: 0.5px;" th:text="${#authentication != null and #authentication.principal instanceof T(com.uttarabank.bqrmerchantacquisition.authentication.security.CustomUserDetails) and #authentication.principal.user.role != null ? #authentication.principal.user.role.name.replace('ROLE_', '') : 'ADMIN'}">ADMIN</span>
+                    </div>
+                    <div class="d-flex align-items-center bg-light px-2 py-1 rounded-3 border">
+                        <i class="bi bi-building me-2 text-muted"></i>
+                        <span class="small text-muted fw-medium"
+                            th:text="${#authentication != null and #authentication.principal instanceof T(com.uttarabank.bqrmerchantacquisition.authentication.security.CustomUserDetails) and #authentication.principal.branchName != null and #authentication.principal.branchName != 'N/A' ? #authentication.principal.branchName : 'System Admin'}">Main Branch</span>
+                    </div>
+                    <div class="d-flex align-items-center bg-light px-2 py-1 rounded-3 border">
+                        <i class="bi bi-calendar3 me-2 text-muted"></i>
+                        <span class="small text-muted fw-medium"
+                            th:text="${#dates.format(#dates.createNow(), 'dd MMM yyyy')}">28 Jul 2026</span>
+                    </div>
+                </div>
+
+
+
+                <!-- Vertical Divider -->
+                <div class="vr opacity-20 d-none d-md-block align-self-center" style="height: 36px;"></div>
+
+                <!-- Logout Button -->
+                <form th:action="@{/logout}" method="post" class="m-0" id="globalLogoutForm">
+                    <button type="submit"
+                        class="btn btn-outline-danger d-flex align-items-center gap-2 rounded-3 px-3 py-1 shadow-sm"
+                        title="Logout" style="transition: all 0.2s ease;">
+                        <i class="bi bi-box-arrow-right fs-5"></i>
+                        <span class="fw-semibold d-none d-sm-inline">Logout</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Inactivity Warning Modal (Dynamic Session Security from System Configurations) -->
+        <div class="modal fade" id="sessionInactivityModal" 
+             th:data-timeout-minutes="${sessionTimeoutMinutes != null ? sessionTimeoutMinutes : 30}"
+             tabindex="-1" aria-labelledby="sessionInactivityModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 10000 !important;">
+            <style>
+                #sessionInactivityModal {
+                    z-index: 10000 !important;
+                }
+                .modal-backdrop.session-inactivity-backdrop {
+                    z-index: 9999 !important;
+                }
+                .btn-session-stay {
+                    background-color: #006A4E;
+                    border: 1px solid #006A4E;
+                    color: #ffffff !important;
+                    transition: all 0.2s ease-in-out;
+                }
+                .btn-session-stay:hover, .btn-session-stay:focus {
+                    background-color: #00523C !important;
+                    border-color: #00523C !important;
+                    color: #ffffff !important;
+                    box-shadow: 0 4px 12px rgba(0, 106, 78, 0.25);
+                    transform: translateY(-1px);
+                }
+                .btn-session-logout {
+                    background-color: #ffffff;
+                    border: 1px solid #e2e8f0;
+                    color: #64748b !important;
+                    font-size: 0.88rem;
+                    transition: all 0.2s ease-in-out;
+                }
+                .btn-session-logout:hover, .btn-session-logout:focus {
+                    background-color: #fef2f2 !important;
+                    border-color: #fca5a5 !important;
+                    color: #dc2626 !important;
+                    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.15);
+                    transform: translateY(-1px);
+                }
+            </style>
+            <div class="modal-dialog modal-dialog-centered modal-sm" style="z-index: 10005 !important;">
+                <div class="modal-content rounded-4 border-0 shadow-lg">
+                    <div class="modal-body text-center p-4">
+                        <div class="avatar avatar-lg rounded-circle bg-warning-subtle text-warning mb-3 mx-auto d-flex align-items-center justify-content-center" style="width: 56px; height: 56px;">
+                            <i class="bi bi-clock-history fs-2 text-warning"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-1" id="sessionInactivityModalLabel">Session Timeout Warning</h4>
+                        <p class="text-muted small mb-3">
+                            You have been inactive. For your banking security, your session will terminate in:
+                        </p>
+                        <div class="mb-3">
+                            <span id="sessionCountdownBadge" class="badge bg-danger font-monospace fs-4 px-3 py-1.5 rounded-pill shadow-xs">120s</span>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn rounded-3 py-2 fw-semibold btn-session-stay" id="btnExtendSession" onclick="window.extendSessionSecurity()">
+                                <i class="bi bi-shield-check me-1"></i> Stay Logged In
+                            </button>
+                            <button type="button" class="btn rounded-3 py-2 fw-semibold btn-session-logout" onclick="window.logoutNowSecurity()">
+                                <i class="bi bi-box-arrow-right me-1"></i> Logout Now
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inactivity Monitor Script with Dynamic System Configured Timeout & Form Auto-Heartbeat -->
+        <script>
+            (function() {
+                if (window._sessionMonitorInstalled) return;
+                window._sessionMonitorInstalled = true;
+
+                const modalEl = document.getElementById('sessionInactivityModal');
+                const configuredMinutes = parseInt(modalEl && modalEl.getAttribute('data-timeout-minutes') ? modalEl.getAttribute('data-timeout-minutes') : '30', 10) || 30;
+                const TOTAL_TIMEOUT_MS = configuredMinutes * 60 * 1000;
+                const WARNING_BEFORE_MS = configuredMinutes <= 5 ? 60 * 1000 : 2 * 60 * 1000; // 1 min warning for short timeouts, 2 mins for normal
+                const WARNING_TRIGGER_MS = Math.max(30 * 1000, TOTAL_TIMEOUT_MS - WARNING_BEFORE_MS);
+                const KEEP_ALIVE_INTERVAL_MS = Math.min(5 * 60 * 1000, Math.max(60 * 1000, (configuredMinutes * 60 * 1000) / 4)); // 5 minutes or proportional
+
+                let lastActivityTime = Date.now();
+                let lastServerPingTime = Date.now();
+                let isWarningShown = false;
+                let countdownInterval = null;
+
+                // Check if current page is an application form or editor page
+                const isFormPage = window.location.pathname.includes('/applications/create') ||
+                                   window.location.pathname.includes('/applications/edit') ||
+                                   window.location.pathname.includes('/applications/draft') ||
+                                   window.location.pathname.includes('/edit');
+
+                function pingServerKeepAlive() {
+                    lastServerPingTime = Date.now();
+                    fetch('/profile/keep-alive', {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(response => {
+                        if (response.redirected || !response.ok || response.status === 401 || response.status === 403) {
+                            window.location.href = '/login?expired=true';
+                            return;
+                        }
+                        return response.json().then(data => {
+                            if (data && data.status === 'active') {
+                                lastActivityTime = Date.now();
+                            }
+                        }).catch(() => {});
+                    })
+                    .catch(() => {});
+                }
+
+                // Throttle activity recording on DOM events when warning is NOT shown
+                let activityThrottle = null;
+                ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(eventType => {
+                    window.addEventListener(eventType, () => {
+                        if (!activityThrottle) {
+                            activityThrottle = setTimeout(() => {
+                                if (!isWarningShown) {
+                                    lastActivityTime = Date.now();
+                                    // Send background keep-alive ping if more than 5 minutes have passed since last ping
+                                    const timeSinceLastPing = Date.now() - lastServerPingTime;
+                                    if (timeSinceLastPing >= KEEP_ALIVE_INTERVAL_MS) {
+                                        pingServerKeepAlive();
+                                    }
+                                }
+                                activityThrottle = null;
+                            }, 1000);
+                        }
+                    }, { passive: true });
+                });
+
+                // Periodic auto-ping on form pages every 5 minutes so long-form filling or file searching doesn't expire session
+                if (isFormPage) {
+                    setInterval(() => {
+                        if (!isWarningShown) {
+                            pingServerKeepAlive();
+                        }
+                    }, KEEP_ALIVE_INTERVAL_MS);
+                }
+
+
+
+                function ensureModalInBody() {
+                    const el = document.getElementById('sessionInactivityModal');
+                    if (el && el.parentElement && el.parentElement !== document.body) {
+                        document.body.appendChild(el);
+                    }
+                    return el;
+                }
+
+                function updateCountdown() {
+                    const countdownEl = document.getElementById('sessionCountdownBadge');
+                    const elapsed = Date.now() - lastActivityTime;
+                    const remainingMs = TOTAL_TIMEOUT_MS - elapsed;
+                    const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+
+                    if (countdownEl) {
+                        countdownEl.textContent = remainingSec + 's';
+                    }
+
+                    if (remainingSec <= 0 || elapsed >= TOTAL_TIMEOUT_MS) {
+                        if (countdownInterval) {
+                            clearInterval(countdownInterval);
+                            countdownInterval = null;
+                        }
+                        window.location.href = '/login?expired=true';
+                    }
+                }
+
+                function showWarning() {
+                    isWarningShown = true;
+                    const el = ensureModalInBody();
+                    if (!el) return;
+
+                    // Try Bootstrap Modal instance
+                    if (window.bootstrap && window.bootstrap.Modal) {
+                        try {
+                            const modal = bootstrap.Modal.getOrCreateInstance(el);
+                            modal.show();
+                        } catch (e) {
+                            fallbackShowModal(el);
+                        }
+                    } else {
+                        fallbackShowModal(el);
+                    }
+
+                    updateCountdown();
+                    if (countdownInterval) clearInterval(countdownInterval);
+                    countdownInterval = setInterval(updateCountdown, 1000);
+                }
+
+                function fallbackShowModal(el) {
+                    el.style.display = 'block';
+                    el.classList.add('show');
+                    if (!document.getElementById('customSessionBackdrop')) {
+                        const backdrop = document.createElement('div');
+                        backdrop.id = 'customSessionBackdrop';
+                        backdrop.className = 'modal-backdrop fade show session-inactivity-backdrop';
+                        document.body.appendChild(backdrop);
+                    }
+                }
+
+                function dismissWarning() {
+                    isWarningShown = false;
+                    if (countdownInterval) {
+                        clearInterval(countdownInterval);
+                        countdownInterval = null;
+                    }
+                    const el = document.getElementById('sessionInactivityModal');
+                    if (!el) return;
+
+                    if (window.bootstrap && window.bootstrap.Modal) {
+                        try {
+                            const modal = bootstrap.Modal.getInstance(el);
+                            if (modal) modal.hide();
+                        } catch (e) {}
+                    }
+                    el.style.display = 'none';
+                    el.classList.remove('show');
+                    const backdrop = document.getElementById('customSessionBackdrop');
+                    if (backdrop) backdrop.remove();
+                }
+
+                function extendSession() {
+                    fetch('/profile/keep-alive', {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(response => {
+                        // If server session already expired and redirected to login page
+                        if (response.redirected || !response.ok || response.status === 401 || response.status === 403) {
+                            window.location.href = '/login?expired=true';
+                            return;
+                        }
+                        return response.json().then(data => {
+                            if (data && data.status === 'active') {
+                                lastActivityTime = Date.now();
+                                lastServerPingTime = Date.now();
+                                dismissWarning();
+                            } else {
+                                window.location.href = '/login?expired=true';
+                            }
+                        }).catch(() => {
+                            window.location.href = '/login?expired=true';
+                        });
+                    })
+                    .catch(() => {
+                        window.location.href = '/login?expired=true';
+                    });
+                }
+
+                window.extendSessionSecurity = function() {
+                    extendSession();
+                };
+
+                window.logoutNowSecurity = function() {
+                    const form = document.getElementById('globalLogoutForm');
+                    if (form) {
+                        form.submit();
+                    } else {
+                        window.location.href = '/logout';
+                    }
+                };
+
+                // Move modal to body on DOM ready
+                document.addEventListener('DOMContentLoaded', ensureModalInBody);
+
+                // Periodic check every 1 second. Always route through showWarning() first instead of
+                // redirecting directly here: background/minimized tabs throttle or pause this timer, so
+                // "elapsed" can jump past the full timeout in a single tick once the tab regains focus.
+                // Redirecting on that first tick would skip the warning modal entirely. showWarning()'s
+                // own countdown (updateCountdown) is what actually redirects once it reaches 0, so the
+                // modal always gets a chance to render first.
+                function checkInactivity() {
+                    const elapsed = Date.now() - lastActivityTime;
+                    if (!isWarningShown && elapsed >= WARNING_TRIGGER_MS) {
+                        showWarning();
+                    }
+                }
+                setInterval(checkInactivity, 1000);
+
+                // Re-check immediately when the tab regains focus, rather than waiting up to 1s for the
+                // next tick, so a long-backgrounded tab shows the warning (or expires) as soon as the user
+                // looks at it instead of appearing to hang.
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') {
+                        checkInactivity();
+                    }
+                });
+
+                // If this page is restored from the browser's back-forward cache (bfcache), its JS state
+                // - including an already-open inactivity modal - is resurrected exactly as it was frozen,
+                // without re-checking the real session with the server. Force a fresh load so the page
+                // reflects the server's actual current session state instead of a stale client snapshot.
+                window.addEventListener('pageshow', (event) => {
+                    if (event.persisted) {
+                        window.location.reload();
+                    }
+                });
+            })();
+        </script>
+    </header>
+</body>
+
+</html>

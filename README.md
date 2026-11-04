@@ -18,3 +18,4 @@ POS Merchant Acquisition & Management System for Uttara Bank PLC.
 - **Database**: Microsoft SQL Server
 - **Frontend**: Thymeleaf, Tabler UI, Bootstrap 5, FontAwesome
 - **Build**: Maven
+

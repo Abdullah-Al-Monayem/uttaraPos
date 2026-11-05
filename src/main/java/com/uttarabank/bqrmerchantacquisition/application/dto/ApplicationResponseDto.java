@@ -120,6 +120,14 @@ public class ApplicationResponseDto {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
+    // =========================================================================
+    // Dynamic Helper Getters for Templates (Dashboard, List, View, Print)
+    // =========================================================================
+
+    public boolean isDocumentAvailable() {
+        return applicationFormFileName != null && !applicationFormFileName.isBlank();
+    }
+
     public long getPendingTerminalsCount() {
         if (terminals == null || terminals.isEmpty()) {
             return 0;
@@ -138,6 +146,17 @@ public class ApplicationResponseDto {
                 .filter(t -> t.getStatus() != com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.PENDING_APPROVAL
                           && t.getStatus() != com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.AUTHORIZED_BY_BRANCH
                           && t.getStatus() != com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.REJECTED)
+                .count();
+    }
+
+    public long getApprovedTerminalsCount() {
+        if (terminals == null || terminals.isEmpty()) {
+            return 0;
+        }
+        return terminals.stream()
+                .filter(t -> t.getStatus() == com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.APPROVED
+                          || t.getStatus() == com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.QR_CODE_UPLOADED
+                          || t.getStatus() == com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.QR_CODE_DOWNLOADED)
                 .count();
     }
 
@@ -160,6 +179,34 @@ public class ApplicationResponseDto {
             return null;
         }
         return rejected + " Terminal" + (rejected > 1 ? "s" : "") + " Rejected";
+    }
+
+    public boolean isAdditionalTerminalRequest() {
+        return getPendingTerminalsCount() > 0 && getActiveTerminalsCount() > 0;
+    }
+
+    public String getNewTerminalBadgeText() {
+        long count = getPendingTerminalsCount();
+        if (count <= 0) {
+            return null;
+        }
+        return "+" + count + " New Terminal" + (count > 1 ? "s" : "");
+    }
+
+    public boolean isHasTerminalsPendingBranchAuth() {
+        if (terminals == null || terminals.isEmpty()) {
+            return false;
+        }
+        return terminals.stream()
+                .anyMatch(t -> t.getStatus() == com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.PENDING_APPROVAL);
+    }
+
+    public boolean isHasTerminalsPendingCdApproval() {
+        if (terminals == null || terminals.isEmpty()) {
+            return false;
+        }
+        return terminals.stream()
+                .anyMatch(t -> t.getStatus() == com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.AUTHORIZED_BY_BRANCH);
     }
 
     public long getQrReadyTerminalsCount() {
@@ -193,5 +240,47 @@ public class ApplicationResponseDto {
             return "Ready: " + ready + "/" + total;
         }
         return "Ready";
+    }
+
+    public String getDailyLimitInWords() {
+        return formatAmountInWords(dailyLimit);
+    }
+
+    public String getMonthlyLimitInWords() {
+        return formatAmountInWords(monthlyLimit);
+    }
+
+    private String formatAmountInWords(BigDecimal amount) {
+        if (amount == null) {
+            return null;
+        }
+        long val = amount.longValue();
+        if (val >= 10000000) {
+            double crore = val / 10000000.0;
+            return (crore == (long) crore ? String.format("%d", (long) crore) : String.format("%.2f", crore)) + " Crore BDT";
+        } else if (val >= 100000) {
+            double lac = val / 100000.0;
+            return (lac == (long) lac ? String.format("%d", (long) lac) : String.format("%.2f", lac)) + " Lac BDT";
+        } else if (val >= 1000) {
+            double k = val / 1000.0;
+            return (k == (long) k ? String.format("%d", (long) k) : String.format("%.2f", k)) + " Thousand BDT";
+        }
+        return val + " BDT";
+    }
+
+    public BranchInfo getBranch() {
+        if (branchId == null && branchName == null) {
+            return null;
+        }
+        return new BranchInfo(branchId, branchName, branchCode);
+    }
+
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class BranchInfo {
+        private Long id;
+        private String branchName;
+        private String branchCode;
     }
 }

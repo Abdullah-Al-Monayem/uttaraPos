@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.ArrayList;
 
 @Data
 @NoArgsConstructor
@@ -203,9 +204,9 @@ public class ApplicationFormDto {
     @Pattern(regexp = "^$|^\\d{9}$", message = "Routing No must be exactly 9 numeric digits")
     private String routingNo;
 
-    // Terminal Information (one merchant application -> many terminals)
-    @NotEmpty(message = "At least one terminal is required")
-    private List<@Valid TerminalFormDto> terminals;
+    // Terminal Information (optional in application form; auto-created for merchant if omitted)
+    @Builder.Default
+    private List<@Valid TerminalFormDto> terminals = new ArrayList<>();
 
     // ==========================================
     // 4. MDR Configuration & Limits (Unlocked)

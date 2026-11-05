@@ -40,6 +40,30 @@ function initApplicationForm(config) {
     MERCHANT_TYPES = config.terminalTypes || [];
     DISTRICTS = config.districts || [];
     PAYMENT_MODES = config.paymentModes || [];
+
+    // Initialize Business MCC display from hidden input
+    const busHidden = document.getElementById('merchantCategoryCodeHidden');
+    const busInput = document.getElementById('businessMccInput');
+    if (busHidden && busInput) {
+        if (busHidden.value) {
+            const raw = busHidden.value.trim();
+            const code = raw.includes(' - ') ? raw.split(' - ')[0].trim() : raw;
+            busHidden.value = code;
+            busInput.value = code + (MCC_MAP[code] ? ' - ' + MCC_MAP[code] : '');
+        }
+        busInput.addEventListener('blur', function() {
+            const val = this.value.trim();
+            if (/^\d{4}/.test(val)) {
+                const code = val.slice(0, 4);
+                busHidden.value = code;
+                if (MCC_MAP[code]) {
+                    this.value = code + ' - ' + MCC_MAP[code];
+                }
+            } else if (!val) {
+                busHidden.value = '';
+            }
+        });
+    }
     BRANCHES = (config.branches || []).map(b => ({
         id: b.id,
         branchName: b.branchName || '',
@@ -448,6 +472,118 @@ function handleMccKeydown(e, index) {
     }
 }
 
+
+
+// ----------------------------------------------------
+// Business MCC Search Functions (Matches Terminal MCC Search)
+// ----------------------------------------------------
+function filterBusinessMcc(query) {
+    const list = document.getElementById('businessMccList');
+    if (!list) return;
+
+    const q = (query || '').trim().toLowerCase();
+    const hidden = document.getElementById('merchantCategoryCodeHidden');
+    const currentMcc = hidden ? (hidden.value || '').trim() : '';
+
+    const matches = MCC_CODES.filter(m => {
+        if (!m) return false;
+        if (!q) return true;
+        const code = (m.code || '').toLowerCase();
+        const cat = (m.categoryName || '').toLowerCase();
+        const combined = (code + ' - ' + cat).toLowerCase();
+        return code.includes(q) || cat.includes(q) || combined.includes(q);
+    });
+
+    if (matches.length === 0) {
+        list.innerHTML = '<div class="mcc-search-empty">No matching MCC found</div>';
+    } else {
+        list.innerHTML = matches.map(m => {
+            const isSelected = m.code === currentMcc;
+            const itemClass = isSelected ? 'mcc-search-item active' : 'mcc-search-item';
+            const checkIcon = isSelected ? '<i class="bi bi-check2 text-success ms-auto"></i>' : '';
+            return '<div class="' + itemClass + '" data-code="' + m.code + '" onmousedown="selectBusinessMcc(\'' + m.code + '\')">' +
+                '<span>' + m.code + ' - ' + (m.categoryName || '') + '</span>' + checkIcon + '</div>';
+        }).join('');
+    }
+    list.style.display = 'block';
+
+    const selectedItem = list.querySelector('.mcc-search-item.active') || list.querySelector('.mcc-search-item');
+    if (selectedItem) {
+        selectedItem.scrollIntoView({ block: 'nearest' });
+    }
+}
+
+function selectBusinessMcc(code) {
+    const hidden = document.getElementById('merchantCategoryCodeHidden');
+    const input = document.getElementById('businessMccInput');
+    const list = document.getElementById('businessMccList');
+    if (hidden) hidden.value = code;
+    if (input) {
+        input.value = code + ' - ' + (MCC_MAP[code] || '');
+        if (typeof validateField === 'function') {
+            validateField(input);
+        }
+    }
+    if (list) list.style.display = 'none';
+}
+
+function handleBusinessMccKeydown(e) {
+    const list = document.getElementById('businessMccList');
+    if (!list) return;
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (list.style.display === 'none') {
+            filterBusinessMcc('');
+            return;
+        }
+    }
+
+    if (list.style.display === 'none') return;
+
+    const items = list.querySelectorAll('.mcc-search-item');
+    if (items.length === 0) return;
+
+    let activeIndex = -1;
+    for (let i = 0; i < items.length; i++) {
+        if (items[i].classList.contains('kb-highlight')) {
+            activeIndex = i;
+            break;
+        }
+    }
+
+    const highlightItem = (item, isHighlight) => {
+        if (isHighlight) {
+            item.classList.add('kb-highlight');
+            item.scrollIntoView({ block: 'nearest' });
+        } else {
+            item.classList.remove('kb-highlight');
+        }
+    };
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (activeIndex > -1) highlightItem(items[activeIndex], false);
+        activeIndex = (activeIndex + 1) % items.length;
+        highlightItem(items[activeIndex], true);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (activeIndex > -1) highlightItem(items[activeIndex], false);
+        activeIndex = (activeIndex - 1 + items.length) % items.length;
+        highlightItem(items[activeIndex], true);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (activeIndex > -1) {
+            const code = items[activeIndex].getAttribute('data-code');
+            if (code) selectBusinessMcc(code);
+        } else if (items.length > 0) {
+            const selectedOpt = list.querySelector('.mcc-search-item.active') || items[0];
+            const code = selectedOpt.getAttribute('data-code');
+            if (code) selectBusinessMcc(code);
+        }
+    } else if (e.key === 'Escape') {
+        list.style.display = 'none';
+    }
+}
 
 // Close MCC dropdown when clicking outside
 document.addEventListener('click', (e) => {

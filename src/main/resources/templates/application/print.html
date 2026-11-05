@@ -135,7 +135,7 @@
             <td th:text="${app.headOfficeAddress != null and !app.headOfficeAddress.isBlank() ? app.headOfficeAddress : 'N/A'}">N/A</td>
         </tr>
         <tr>
-            <td class="label">Head Office Phone & Email:</td>
+            <td class="label">Head Office Phone & E-mail:</td>
             <td th:text="${(app.headOfficePhone != null ? app.headOfficePhone : '') + (app.headOfficeEmail != null ? ' / ' + app.headOfficeEmail : '')}">N/A</td>
             <td class="label">Contact Person Details:</td>
             <td th:text="${(app.contactPersonName != null ? app.contactPersonName : 'N/A') + (app.contactPersonDesignation != null ? ' (' + app.contactPersonDesignation + ')' : '') + (app.contactPersonPhone != null ? ' - ' + app.contactPersonPhone : '')}">N/A</td>
@@ -158,7 +158,7 @@
             <td th:text="${app.proprietorNid != null and !app.proprietorNid.isBlank() ? app.proprietorNid : 'N/A'}">N/A</td>
         </tr>
         <tr>
-            <td class="label">Proprietor Phone & Email:</td>
+            <td class="label">Proprietor Phone & E-mail:</td>
             <td th:text="${(app.proprietorPhone != null ? app.proprietorPhone : '') + (app.proprietorEmail != null ? ' / ' + app.proprietorEmail : '')}">N/A</td>
             <td class="label">Nature of Business:</td>
             <td th:text="${app.natureOfBusiness != null and !app.natureOfBusiness.isBlank() ? app.natureOfBusiness : 'N/A'}">N/A</td>

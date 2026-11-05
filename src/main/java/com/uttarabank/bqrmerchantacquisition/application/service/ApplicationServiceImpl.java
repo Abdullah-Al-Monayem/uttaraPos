@@ -1,5 +1,11 @@
 package com.uttarabank.bqrmerchantacquisition.application.service;
 
+import java.time.LocalDateTime;
+
+import java.nio.file.StandardOpenOption;
+
+import com.uttarabank.bqrmerchantacquisition.domain.application.FeesType;
+
 import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationFilterDto;
 import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationFormDto;
 import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationResponseDto;
@@ -8,9 +14,6 @@ import com.uttarabank.bqrmerchantacquisition.application.mapper.ApplicationMappe
 import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationDocumentRepository;
 import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationFormRepository;
 import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationDocument;
-import com.uttarabank.bqrmerchantacquisition.domain.application.FeesType;
-import java.nio.file.StandardOpenOption;
-import java.time.LocalDateTime;
 import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository;
 import com.uttarabank.bqrmerchantacquisition.application.workflow.ApplicationWorkflowService;
 import com.uttarabank.bqrmerchantacquisition.audit.service.AuditService;
@@ -241,9 +244,31 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .remarks(formDto.getRemarks())
                 .build();
 
-        validateUniqueTerminalMobileNumbers(formDto.getTerminals(), settlementAccount, null);
-        for (TerminalFormDto terminalDto : formDto.getTerminals()) {
-            application.getTerminals().add(buildTerminal(terminalDto, application));
+        List<TerminalFormDto> terminalList = formDto.getTerminals();
+        if (terminalList != null && !terminalList.isEmpty()) {
+            validateUniqueTerminalMobileNumbers(terminalList, settlementAccount, null);
+            for (TerminalFormDto terminalDto : terminalList) {
+                application.getTerminals().add(buildTerminal(terminalDto, application));
+            }
+        } else {
+            String termMcc = formDto.getMerchantCategoryCode() != null && !formDto.getMerchantCategoryCode().isBlank()
+                    ? formDto.getMerchantCategoryCode().trim() : "5411";
+            if (termMcc.contains(" - ")) {
+                termMcc = termMcc.split(" - ")[0].trim();
+            }
+            String termName = formDto.getOutletName() != null && !formDto.getOutletName().isBlank()
+                    ? formDto.getOutletName().trim().toUpperCase() : formDto.getMerchantName().trim().toUpperCase();
+            String termLoc = formDto.getOutletAddress() != null && !formDto.getOutletAddress().isBlank()
+                    ? formDto.getOutletAddress().trim().toUpperCase() : (formDto.getContactAddress() != null ? formDto.getContactAddress().trim().toUpperCase() : "MAIN OUTLET");
+            Terminal defaultTerminal = Terminal.builder()
+                    .terminalName(termName)
+                    .location(termLoc)
+                    .terminalMobileNo(formDto.getContactNo() != null ? formDto.getContactNo().trim() : null)
+                    .mcc(termMcc)
+                    .status(TerminalStatus.PENDING_APPROVAL)
+                    .application(application)
+                    .build();
+            application.getTerminals().add(defaultTerminal);
         }
 
         Application saved = applicationRepository.save(application);
@@ -753,38 +778,71 @@ public class ApplicationServiceImpl implements ApplicationService {
     // terminals in place, preserving already-managed Terminal instances (and
     // therefore their QR code links) rather than deleting and recreating everyone.
     private void reconcileTerminals(Application application, List<TerminalFormDto> terminalDtos) {
-        validateUniqueTerminalMobileNumbers(terminalDtos,
-                application != null ? application.getSettlementAccount() : null,
-                application != null ? application.getId() : null);
+        if (terminalDtos != null && !terminalDtos.isEmpty()) {
+            validateUniqueTerminalMobileNumbers(terminalDtos,
+                    application != null ? application.getSettlementAccount() : null,
+                    application != null ? application.getId() : null);
 
-        Map<Long, Terminal> existingById = new HashMap<>();
-        for (Terminal terminal : application.getTerminals()) {
-            if (terminal.getId() != null) {
-                existingById.put(terminal.getId(), terminal);
+            Map<Long, Terminal> existingById = new HashMap<>();
+            for (Terminal terminal : application.getTerminals()) {
+                if (terminal.getId() != null) {
+                    existingById.put(terminal.getId(), terminal);
+                }
             }
-        }
 
-        List<Terminal> kept = new java.util.ArrayList<>();
-        for (TerminalFormDto dto : terminalDtos) {
-            Terminal terminal = dto.getId() != null ? existingById.get(dto.getId()) : null;
-            if (terminal == null) {
-                terminal = buildTerminal(dto, application);
+            List<Terminal> kept = new java.util.ArrayList<>();
+            for (TerminalFormDto dto : terminalDtos) {
+                Terminal terminal = dto.getId() != null ? existingById.get(dto.getId()) : null;
+                if (terminal == null) {
+                    terminal = buildTerminal(dto, application);
+                } else {
+                    terminal.setTerminalName(
+                            dto.getTerminalName() != null ? dto.getTerminalName().trim().toUpperCase() : "");
+                    terminal.setLocation(dto.getLocation() != null ? dto.getLocation().trim().toUpperCase() : "");
+                    terminal.setTerminalMobileNo(dto.getTerminalMobileNo() != null && !dto.getTerminalMobileNo().isBlank()
+                            ? dto.getTerminalMobileNo().trim()
+                            : null);
+                    terminal.setMcc(dto.getMcc().trim());
+                }
+                kept.add(terminal);
+            }
+
+            // Clearing then re-adding the surviving (same-instance) entities lets
+            // orphanRemoval delete only the terminals that were actually dropped.
+            application.getTerminals().clear();
+            application.getTerminals().addAll(kept);
+        } else {
+            String termMcc = application.getMerchantCategoryCode() != null && !application.getMerchantCategoryCode().isBlank()
+                    ? application.getMerchantCategoryCode().trim() : "5411";
+            if (termMcc.contains(" - ")) {
+                termMcc = termMcc.split(" - ")[0].trim();
+            }
+            String termName = application.getOutletName() != null && !application.getOutletName().isBlank()
+                    ? application.getOutletName().trim().toUpperCase() : application.getMerchantName().trim().toUpperCase();
+            String termLoc = application.getOutletAddress() != null && !application.getOutletAddress().isBlank()
+                    ? application.getOutletAddress().trim().toUpperCase() : (application.getContactAddress() != null ? application.getContactAddress().trim().toUpperCase() : "MAIN OUTLET");
+            String termMobile = application.getContactNo() != null ? application.getContactNo().trim() : null;
+
+            if (application.getTerminals().isEmpty()) {
+                Terminal defaultTerminal = Terminal.builder()
+                        .terminalName(termName)
+                        .location(termLoc)
+                        .terminalMobileNo(termMobile)
+                        .mcc(termMcc)
+                        .status(TerminalStatus.PENDING_APPROVAL)
+                        .application(application)
+                        .build();
+                application.getTerminals().add(defaultTerminal);
             } else {
-                terminal.setTerminalName(
-                        dto.getTerminalName() != null ? dto.getTerminalName().trim().toUpperCase() : "");
-                terminal.setLocation(dto.getLocation() != null ? dto.getLocation().trim().toUpperCase() : "");
-                terminal.setTerminalMobileNo(dto.getTerminalMobileNo() != null && !dto.getTerminalMobileNo().isBlank()
-                        ? dto.getTerminalMobileNo().trim()
-                        : null);
-                terminal.setMcc(dto.getMcc().trim());
+                Terminal primary = application.getTerminals().get(0);
+                primary.setTerminalName(termName);
+                primary.setLocation(termLoc);
+                if (termMobile != null) {
+                    primary.setTerminalMobileNo(termMobile);
+                }
+                primary.setMcc(termMcc);
             }
-            kept.add(terminal);
         }
-
-        // Clearing then re-adding the surviving (same-instance) entities lets
-        // orphanRemoval delete only the terminals that were actually dropped.
-        application.getTerminals().clear();
-        application.getTerminals().addAll(kept);
     }
 
     @Override

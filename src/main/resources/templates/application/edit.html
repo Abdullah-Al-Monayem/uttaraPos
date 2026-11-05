@@ -519,14 +519,11 @@
                                         <!-- Outlet Location (Urban / Rural) -->
                                         <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Outlet Location<span class="req">*</span></label>
-                                            <div class="option-radio-group">
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{outletLocation}" value="Urban"> Urban
-                                                </label>
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{outletLocation}" value="Rural"> Rural
-                                                </label>
-                                            </div>
+                                            <select th:field="*{outletLocation}" class="f-select"
+                                                th:classappend="${#fields.hasErrors('outletLocation') ? 'is-invalid' : ''}" required>
+                                                <option value="Urban">Urban</option>
+                                                <option value="Rural">Rural</option>
+                                            </select>
                                             <div class="text-danger small mt-1" th:errors="*{outletLocation}"></div>
                                         </div>
 
@@ -678,29 +675,23 @@
                                     </div>
 
                                     <div class="row g-3">
+                                        <!-- Row 1: 4 columns x 3 -->
                                         <!-- Business Type -->
-                                        <div class="col-12">
+                                        <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Business Type<span class="req">*</span></label>
-                                            <div class="option-radio-group flex-wrap">
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{businessType}" value="Sole Proprietorship"> Sole Proprietorship
-                                                </label>
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{businessType}" value="Partnership"> Partnership
-                                                </label>
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{businessType}" value="Limited Company"> Limited Company
-                                                </label>
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{businessType}" value="Other"> Other
-                                                </label>
-                                            </div>
+                                            <select th:field="*{businessType}" class="f-select"
+                                                th:classappend="${#fields.hasErrors('businessType') ? 'is-invalid' : ''}" required>
+                                                <option value="Sole Proprietorship">Sole Proprietorship</option>
+                                                <option value="Partnership">Partnership</option>
+                                                <option value="Limited Company">Limited Company</option>
+                                                <option value="Other">Other</option>
+                                            </select>
                                             <div class="text-danger small mt-1" th:errors="*{businessType}"></div>
                                         </div>
 
                                         <!-- Name of Proprietor/Managing Director/Representative -->
-                                        <div class="col-md-6 col-lg-4">
-                                            <label class="f-label">Name of Proprietor/Managing Director/Representative<span class="req">*</span></label>
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">Name of Proprietor/MD/Rep<span class="req">*</span></label>
                                             <input type="text" th:field="*{ownerName}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('ownerName') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. Md. Abdur Rahim" pattern="^[a-zA-Z\s.]+$"
@@ -709,17 +700,17 @@
                                             <div class="text-danger small mt-1" th:errors="*{ownerName}"></div>
                                         </div>
 
-                                        <!-- Address -->
-                                        <div class="col-md-6 col-lg-4">
+                                        <!-- Address (Proprietor / MD) -->
+                                        <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Address (Proprietor / MD)</label>
                                             <input type="text" th:field="*{proprietorAddress}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('proprietorAddress') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. House #45, Road #03, Dhanmondi, Dhaka">
+                                                placeholder="e.g. House #45, Road #03, Dhanmondi">
                                             <div class="text-danger small mt-1" th:errors="*{proprietorAddress}"></div>
                                         </div>
 
                                         <!-- NID -->
-                                        <div class="col-md-6 col-lg-4">
+                                        <div class="col-md-6 col-lg-3">
                                             <label class="f-label">NID</label>
                                             <input type="text" th:field="*{proprietorNid}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('proprietorNid') ? 'is-invalid' : ''}"
@@ -729,6 +720,7 @@
                                             <div class="text-danger small mt-1" th:errors="*{proprietorNid}"></div>
                                         </div>
 
+                                        <!-- Row 2: 4 columns x 3 -->
                                         <!-- Phone/ Mobile -->
                                         <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Phone/ Mobile</label>
@@ -761,19 +753,21 @@
                                         <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Merchant Category Code (MCC)</label>
                                             <div class="mcc-search-wrap">
-                                                <input type="text" th:field="*{merchantCategoryCode}" id="businessMccInput"
+                                                <input type="hidden" th:field="*{merchantCategoryCode}" id="merchantCategoryCodeHidden">
+                                                <input type="text" id="businessMccInput"
                                                     class="f-input"
                                                     th:classappend="${#fields.hasErrors('merchantCategoryCode') ? 'is-invalid' : ''}"
-                                                    placeholder="-- Search MCC --" autocomplete="off"
-                                                    oninput="filterGenericOptions('businessMccList', 'businessMccInput', MCC_CODES, this.value, 'code')"
-                                                    onfocus="this.select(); filterGenericOptions('businessMccList', 'businessMccInput', MCC_CODES, '', 'code')"
-                                                    onclick="this.select(); filterGenericOptions('businessMccList', 'businessMccInput', MCC_CODES, '', 'code')"
-                                                    onkeydown="handleGenericKeydown(event, 'businessMccList', 'businessMccInput')">
+                                                    placeholder="Search by code or category" autocomplete="off"
+                                                    oninput="filterBusinessMcc(this.value)"
+                                                    onfocus="this.select(); filterBusinessMcc(this.value)"
+                                                    onclick="this.select(); filterBusinessMcc(this.value)"
+                                                    onkeydown="handleBusinessMccKeydown(event)">
                                                 <div class="mcc-search-list" id="businessMccList"></div>
                                             </div>
                                             <div class="text-danger small mt-1" th:errors="*{merchantCategoryCode}"></div>
                                         </div>
 
+                                        <!-- Row 3: 4 columns x 3 -->
                                         <!-- Floor Area of Outlet (Sq. Ft.) -->
                                         <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Floor Area of Outlet (Sq. Ft.)</label>
@@ -787,14 +781,11 @@
                                         <!-- Space Ownership -->
                                         <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Space Ownership</label>
-                                            <div class="option-radio-group">
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{spaceOwnership}" value="Owned"> Owned
-                                                </label>
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{spaceOwnership}" value="Rented"> Rented
-                                                </label>
-                                            </div>
+                                            <select th:field="*{spaceOwnership}" class="f-select"
+                                                th:classappend="${#fields.hasErrors('spaceOwnership') ? 'is-invalid' : ''}">
+                                                <option value="Owned">Owned</option>
+                                                <option value="Rented">Rented</option>
+                                            </select>
                                             <div class="text-danger small mt-1" th:errors="*{spaceOwnership}"></div>
                                         </div>
 
@@ -816,6 +807,7 @@
                                             <div class="text-danger small mt-1" th:errors="*{yearsAtPresentAddress}"></div>
                                         </div>
 
+                                        <!-- Row 4: 2 columns x 6 -->
                                         <!-- Average Monthly Sales Turnover (BDT) -->
                                         <div class="col-md-6 col-lg-6">
                                             <label class="f-label">Average Monthly Sales Turnover (BDT)</label>
@@ -829,190 +821,117 @@
                                         <!-- Other Bank POS Terminal -->
                                         <div class="col-md-6 col-lg-6">
                                             <label class="f-label">Other Bank POS Terminal</label>
-                                            <div class="option-radio-group">
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{otherBankPos}" value="Yes"> Yes
-                                                </label>
-                                                <label class="option-radio-label">
-                                                    <input type="radio" th:field="*{otherBankPos}" value="No"> No
-                                                </label>
-                                            </div>
+                                            <select th:field="*{otherBankPos}" class="f-select"
+                                                th:classappend="${#fields.hasErrors('otherBankPos') ? 'is-invalid' : ''}">
+                                                <option value="No">No</option>
+                                                <option value="Yes">Yes</option>
+                                            </select>
                                             <div class="text-danger small mt-1" th:errors="*{otherBankPos}"></div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- 4. Settlement & Terminal Information (Instruction 3: Do not change) -->
-                                <div class="row g-3">
+                                <!-- 4. Settlement Information -->
+                                <div class="section-box">
+                                    <div class="section-title">
+                                        <i class="bi bi-bank2 me-2"></i> Account Information for Settlement
+                                    </div>
 
-                                    <!-- Settlement Information -->
-                                    <div class="col-lg-6">
-                                        <div class="section-box h-100 mb-0">
-                                            <div class="section-title">
-                                                <i class="bi bi-bank2 me-2"></i> Account Information for Settlement
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label class="f-label">Payment Method<span class="req">*</span></label>
+                                            <div class="mcc-search-wrap">
+                                                <input type="text" th:field="*{paymentMethod}"
+                                                    id="paymentMethodInput" class="f-input"
+                                                    th:classappend="${#fields.hasErrors('paymentMethod') ? 'is-invalid' : ''}"
+                                                    placeholder="-- Select Payment Method --" autocomplete="off"
+                                                    oninput="filterGenericOptions('paymentMethodList', 'paymentMethodInput', PAYMENT_MODES, this.value, 'paymentMode')"
+                                                    onfocus="this.select(); filterGenericOptions('paymentMethodList', 'paymentMethodInput', PAYMENT_MODES, '', 'paymentMode')"
+                                                    onclick="this.select(); filterGenericOptions('paymentMethodList', 'paymentMethodInput', PAYMENT_MODES, '', 'paymentMode')"
+                                                    onkeydown="handleGenericKeydown(event, 'paymentMethodList', 'paymentMethodInput')"
+                                                    required>
+                                                <div class="mcc-search-list" id="paymentMethodList"></div>
                                             </div>
+                                            <div class="text-danger small mt-1" th:errors="*{paymentMethod}"></div>
+                                        </div>
 
-                                            <div class="row g-3">
-                                                <div class="col-12">
-                                                    <label class="f-label">Payment Method<span
-                                                            class="req">*</span></label>
-                                                    <div class="mcc-search-wrap">
-                                                        <input type="text" th:field="*{paymentMethod}"
-                                                            id="paymentMethodInput" class="f-input"
-                                                            th:classappend="${#fields.hasErrors('paymentMethod') ? 'is-invalid' : ''}"
-                                                            placeholder="-- Select Payment Method --" autocomplete="off"
-                                                            oninput="filterGenericOptions('paymentMethodList', 'paymentMethodInput', PAYMENT_MODES, this.value, 'paymentMode')"
-                                                            onfocus="this.select(); filterGenericOptions('paymentMethodList', 'paymentMethodInput', PAYMENT_MODES, '', 'paymentMode')"
-                                                            onclick="this.select(); filterGenericOptions('paymentMethodList', 'paymentMethodInput', PAYMENT_MODES, '', 'paymentMode')"
-                                                            onkeydown="handleGenericKeydown(event, 'paymentMethodList', 'paymentMethodInput')"
-                                                            required>
-                                                        <div class="mcc-search-list" id="paymentMethodList"></div>
-                                                    </div>
-                                                    <div class="text-danger small mt-1" th:errors="*{paymentMethod}">
-                                                    </div>
+                                        <div class="col-md-4">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <label class="f-label mb-0">Settlement Account<span class="req">*</span></label>
+                                                <div class="form-check m-0 d-flex align-items-center gap-2"
+                                                    th:if="${isRemoteBranchEnabled}">
+                                                    <input class="form-check-input mt-0 remote-branch-checkbox"
+                                                        type="checkbox" id="enableRemoteBranchCheckbox">
+                                                    <label class="form-check-label text-dark fw-semibold small mb-0"
+                                                        for="enableRemoteBranchCheckbox"
+                                                        style="cursor: pointer; user-select: none; font-size: 0.84rem;">
+                                                        Enable Remote Branch
+                                                    </label>
                                                 </div>
+                                            </div>
+                                            <div class="input-group" id="settlementAccountGroup">
+                                                <span class="input-group-text bg-light fw-bold text-secondary"
+                                                    id="branchCodeAddon" style="border-right: none;">----</span>
+                                                <input type="text" id="settlementAccountSuffix"
+                                                    class="form-control f-input"
+                                                    th:classappend="${#fields.hasErrors('settlementAccount') ? 'is-invalid' : ''}"
+                                                    placeholder="11-digit account number" pattern="^\d{11}$"
+                                                    maxlength="11" minlength="11"
+                                                    title="Must be exactly 11 digits"
+                                                    oninput="this.value = this.value.replace(/\D/g, '')"
+                                                    required>
+                                            </div>
+                                            <input type="hidden" th:field="*{settlementAccount}"
+                                                id="settlementAccountInput">
+                                            <div id="settlementAccountFeedback" class="small mt-1" style="display: none;"></div>
+                                            <div class="text-danger small mt-1" th:errors="*{settlementAccount}"></div>
+                                        </div>
 
-                                                <div class="col-12">
-                                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                                        <label class="f-label mb-0">Settlement Account<span
-                                                                class="req">*</span></label>
-                                                        <div class="form-check m-0 d-flex align-items-center gap-2"
-                                                            th:if="${isRemoteBranchEnabled}">
-                                                            <input class="form-check-input mt-0 remote-branch-checkbox"
-                                                                type="checkbox" id="enableRemoteBranchCheckbox">
-                                                            <label
-                                                                class="form-check-label text-dark fw-semibold small mb-0"
-                                                                for="enableRemoteBranchCheckbox"
-                                                                style="cursor: pointer; user-select: none; font-size: 0.84rem;">
-                                                                Enable Remote Branch
-                                                            </label>
-                                                        </div>
-                                                    </div>
-                                                    <div class="input-group" id="settlementAccountGroup">
-                                                        <span class="input-group-text bg-light fw-bold text-secondary"
-                                                            id="branchCodeAddon" style="border-right: none;">----</span>
-                                                        <input type="text" id="settlementAccountSuffix"
-                                                            class="form-control f-input"
-                                                            th:classappend="${#fields.hasErrors('settlementAccount') ? 'is-invalid' : ''}"
-                                                            placeholder="11-digit account number" pattern="^\d{11}$"
-                                                            maxlength="11" minlength="11"
-                                                            title="Must be exactly 11 digits"
-                                                            oninput="this.value = this.value.replace(/\D/g, '')"
-                                                            required>
-                                                    </div>
-                                                    <input type="hidden" th:field="*{settlementAccount}"
-                                                        id="settlementAccountInput">
-                                                    <div id="settlementAccountFeedback" class="small mt-1" style="display: none;"></div>
-                                                    <div class="text-danger small mt-1"
-                                                        th:errors="*{settlementAccount}"></div>
+                                        <div class="col-md-4">
+                                            <label class="f-label">Account Name<span class="req">*</span></label>
+                                            <input type="text" th:field="*{accountName}" id="accountNameInput"
+                                                class="f-input"
+                                                th:classappend="${#fields.hasErrors('accountName') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. MD. RAHIM GROCERY STORE"
+                                                pattern="^[a-zA-Z\u0980-\u09FF\s.\-']+$"
+                                                title="Account Name can only contain English or Bangla letters, spaces, and . - '"
+                                                oninput="this.value = this.value.replace(/[^a-zA-Z\u0980-\u09FF\s.\-']/g, '')"
+                                                required>
+                                            <div class="text-danger small mt-1" th:errors="*{accountName}"></div>
+                                        </div>
+
+                                        <!-- Dynamic IBFT Fields (Visible only when IBFT is selected) -->
+                                        <div class="col-12" id="ibftFieldsContainer" style="display: none;">
+                                            <div class="p-3 rounded-3 bg-light border border-success-subtle mb-0">
+                                                <div class="d-flex align-items-center gap-2 mb-2 text-success fw-bold small">
+                                                    <i class="bi bi-bank2"></i>
+                                                    <span>IBFT Bank & Routing Information</span>
                                                 </div>
-
-                                                <div class="col-12">
-                                                    <label class="f-label">Account Name<span
-                                                            class="req">*</span></label>
-                                                    <input type="text" th:field="*{accountName}" id="accountNameInput"
-                                                        class="f-input"
-                                                        th:classappend="${#fields.hasErrors('accountName') ? 'is-invalid' : ''}"
-                                                        placeholder="e.g. MD. RAHIM GROCERY STORE"
-                                                        pattern="^[a-zA-Z\u0980-\u09FF\s.\-']+$"
-                                                        title="Account Name can only contain English or Bangla letters, spaces, and . - '"
-                                                        oninput="this.value = this.value.replace(/[^a-zA-Z\u0980-\u09FF\s.\-']/g, '')"
-                                                        required>
-                                                    <div class="text-danger small mt-1" th:errors="*{accountName}">
+                                                <div class="row g-2">
+                                                    <div class="col-12 col-sm-4">
+                                                        <label class="f-label mb-1">Bank Name<span class="req">*</span></label>
+                                                        <input type="text" th:field="*{bankName}" id="bankNameInput" class="f-input"
+                                                            placeholder="e.g. Sonali Bank PLC">
                                                     </div>
-                                                </div>
-
-                                                <!-- Dynamic IBFT Fields (Visible only when IBFT is selected) -->
-                                                <div class="col-12" id="ibftFieldsContainer" style="display: none;">
-                                                    <div
-                                                        class="p-3 rounded-3 bg-light border border-success-subtle mb-0">
-                                                        <div
-                                                            class="d-flex align-items-center gap-2 mb-2 text-success fw-bold small">
-                                                            <i class="bi bi-bank2"></i>
-                                                            <span>IBFT Bank & Routing Information</span>
-                                                        </div>
-                                                        <div class="row g-2">
-                                                            <div class="col-12 col-sm-6">
-                                                                <label class="f-label mb-1">Bank Name<span
-                                                                        class="req">*</span></label>
-                                                                <input type="text" th:field="*{bankName}"
-                                                                    id="bankNameInput" class="f-input"
-                                                                    th:classappend="${#fields.hasErrors('bankName') ? 'is-invalid' : ''}"
-                                                                    placeholder="e.g. Sonali Bank PLC"
-                                                                    pattern="^[A-Za-z\s.]+$"
-                                                                    title="Bank Name can only contain English letters and spaces (no numbers)"
-                                                                    oninput="this.value = this.value.replace(/[^a-zA-Z\s.]/g, '')">
-                                                                <div class="text-danger small mt-1"
-                                                                    th:errors="*{bankName}"></div>
-                                                            </div>
-                                                            <div class="col-12 col-sm-6">
-                                                                <label class="f-label mb-1">Branch<span
-                                                                        class="req">*</span></label>
-                                                                <input type="text" th:field="*{bankBranch}"
-                                                                    id="bankBranchInput" class="f-input"
-                                                                    th:classappend="${#fields.hasErrors('bankBranch') ? 'is-invalid' : ''}"
-                                                                    placeholder="e.g. Principal Branch"
-                                                                    pattern="^[A-Za-z\s.]+$"
-                                                                    title="Branch Name can only contain English letters and spaces (no numbers)"
-                                                                    oninput="this.value = this.value.replace(/[^a-zA-Z\s.]/g, '')">
-                                                                <div class="text-danger small mt-1"
-                                                                    th:errors="*{bankBranch}"></div>
-                                                            </div>
-                                                            <div class="col-12">
-                                                                <label class="f-label mb-1">Routing No<span
-                                                                        class="req">*</span></label>
-                                                                <input type="text" th:field="*{routingNo}"
-                                                                    id="routingNoInput" class="f-input"
-                                                                    th:classappend="${#fields.hasErrors('routingNo') ? 'is-invalid' : ''}"
-                                                                    placeholder="9-digit Routing Number"
-                                                                    pattern="^\d{9}$" maxlength="9" minlength="9"
-                                                                    title="Routing No must be exactly 9 numeric digits"
-                                                                    inputmode="numeric"
-                                                                    oninput="this.value = this.value.replace(/\D/g, '')">
-                                                                <div class="text-danger small mt-1"
-                                                                    th:errors="*{routingNo}"></div>
-                                                            </div>
-                                                        </div>
+                                                    <div class="col-12 col-sm-4">
+                                                        <label class="f-label mb-1">Branch Name<span class="req">*</span></label>
+                                                        <input type="text" th:field="*{bankBranch}" id="bankBranchInput" class="f-input"
+                                                            placeholder="e.g. Motijheel Corporate Branch">
+                                                    </div>
+                                                    <div class="col-12 col-sm-4">
+                                                        <label class="f-label mb-1">Routing No<span class="req">*</span></label>
+                                                        <input type="text" th:field="*{routingNo}" id="routingNoInput" class="f-input"
+                                                            placeholder="9-digit Routing Number" pattern="^\d{9}$"
+                                                            maxlength="9" minlength="9"
+                                                            title="Routing No must be exactly 9 numeric digits"
+                                                            inputmode="numeric"
+                                                            oninput="this.value = this.value.replace(/\D/g, '')">
+                                                        <div class="text-danger small mt-1" th:errors="*{routingNo}"></div>
                                                     </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
-
-                                    <!-- Terminal Information (Supports Multiple Dynamic Terminals) -->
-                                    <div class="col-lg-6">
-                                        <div class="section-box h-100 mb-0">
-                                            <div class="section-title justify-content-between">
-                                                <div class="d-flex align-items-center">
-                                                    <i class="bi bi-terminal-fill me-2"></i> Terminal Information
-                                                </div>
-                                                <span class="badge bg-white text-dark" id="termCountBadge"
-                                                    style="font-size:0.75rem;">1 Terminal</span>
-                                            </div>
-
-                                            <!-- Hidden inputs (terminals[i].*) generated dynamically before submit -->
-                                            <div id="terminalsHiddenInputsContainer"></div>
-
-                                            <!-- Field-level Validation Errors for Terminals -->
-                                            <div class="text-danger small mb-2" th:errors="*{terminals}"></div>
-
-                                            <!-- Dynamic Terminals Container -->
-                                            <div id="terminalsListContainer">
-                                                <!-- Dynamic terminal cards rendered by JS -->
-                                            </div>
-
-                                            <!-- Add Terminal Button Placed Below Textboxes -->
-                                            <div class="mt-2 text-center">
-                                                <button type="button"
-                                                    class="btn btn-outline-success btn-sm w-100 py-2 fw-bold"
-                                                    style="border-style: dashed; border-width: 1.5px; font-size: 0.875rem;"
-                                                    onclick="addNewTerminal()">
-                                                    <i class="bi bi-plus-circle me-1"></i> + Add Another Terminal
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
                                 </div>
 
                                 <!-- 5. MDR Configuration & Limits (Instruction 4: Unlocked for Branch Maker) -->

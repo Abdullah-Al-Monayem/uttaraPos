@@ -507,12 +507,12 @@
 
                                         <!-- Postal Code -->
                                         <div class="col-md-6 col-lg-2">
-                                            <label class="f-label">Postal Code</label>
+                                            <label class="f-label">Postal Code<span class="req">*</span></label>
                                             <input type="text" th:field="*{postalCode}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('postalCode') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 1000" pattern="^\d{4}$"
                                                 title="Postal code must be exactly 4 digits" inputmode="numeric"
-                                                maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{postalCode}"></div>
                                         </div>
 
@@ -536,30 +536,30 @@
 
                                         <!-- Trade License No. -->
                                         <div class="col-md-6 col-lg-4">
-                                            <label class="f-label">Trade License No.</label>
+                                            <label class="f-label">Trade License No.<span class="req">*</span></label>
                                             <input type="text" th:field="*{tradeLicenseNo}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('tradeLicenseNo') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. TRAD/DNCC/012345/2026" maxlength="50">
+                                                placeholder="e.g. TRAD/DNCC/012345/2026" maxlength="50" required>
                                             <div class="text-danger small mt-1" th:errors="*{tradeLicenseNo}"></div>
                                         </div>
 
                                         <!-- TIN/e-TIN -->
                                         <div class="col-md-6 col-lg-4">
-                                            <label class="f-label">TIN/e-TIN</label>
+                                            <label class="f-label">TIN/e-TIN<span class="req">*</span></label>
                                             <input type="text" th:field="*{tin}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('tin') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 12-digit e-TIN number" maxlength="20"
-                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')">
+                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{tin}"></div>
                                         </div>
 
                                         <!-- BIN -->
                                         <div class="col-md-6 col-lg-4">
-                                            <label class="f-label">BIN</label>
+                                            <label class="f-label">BIN<span class="req">*</span></label>
                                             <input type="text" th:field="*{bin}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('bin') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 9 or 13-digit BIN" maxlength="20"
-                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')">
+                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{bin}"></div>
                                         </div>
 
@@ -578,12 +578,12 @@
 
                                         <!-- SMS Notification Mobile -->
                                         <div class="col-md-6 col-lg-4">
-                                            <label class="f-label">SMS Notification Mobile</label>
+                                            <label class="f-label">SMS Notification Mobile<span class="req">*</span></label>
                                             <input type="text" th:field="*{smsNotificationMobile}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('smsNotificationMobile') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. 01711234567" pattern="^$|^01[3-9]\d{8}$"
-                                                title="Must be an 11-digit Bangladeshi mobile number"
-                                                maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                placeholder="e.g. 01711234567" pattern="^01[3-9]\d{8}$"
+                                                title="Must be an 11-digit Bangladeshi mobile number starting with 013-019"
+                                                maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{smsNotificationMobile}"></div>
                                         </div>
 

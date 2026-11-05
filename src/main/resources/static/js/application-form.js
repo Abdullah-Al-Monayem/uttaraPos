@@ -17,6 +17,7 @@ let MERCHANT_TYPES = [];
 let DISTRICTS = [];
 let PAYMENT_MODES = [];
 let BRANCHES = [];
+let OUTLET_LOCATIONS = [{ name: 'Urban' }, { name: 'Rural' }];
 let terminals = [];
 let isFormSubmitting = false;
 
@@ -623,6 +624,7 @@ function filterGenericOptions(listId, displayInputId, items, query, displayKey, 
         else if (listId === 'merchantTypeList') sourceItems = MERCHANT_TYPES;
         else if (listId === 'districtList') sourceItems = DISTRICTS;
         else if (listId === 'paymentMethodList') sourceItems = PAYMENT_MODES;
+        else if (listId === 'outletLocationList') sourceItems = OUTLET_LOCATIONS;
     }
 
     const q = (query || '').trim().toLowerCase();
@@ -1521,6 +1523,19 @@ function validateField(field) {
         isValid = false;
         const labelText = getFieldLabel(field);
         errorMsg = labelText ? `${labelText} is required` : 'This field is required';
+    }
+    // 1.1 Outlet Location Dropdown Validation
+    else if (field.id === 'outletLocationInput') {
+        const found = (OUTLET_LOCATIONS || []).find(l => {
+            const name = (l.name || '').trim().toLowerCase();
+            return name === val.toLowerCase();
+        });
+        if (!found) {
+            isValid = false;
+            errorMsg = 'Please select a valid Outlet Location from the dropdown list';
+        } else {
+            field.value = found.name;
+        }
     }
     // 2. Business Type Dropdown Validation (Must strictly match an entry in BUSINESS_TYPES)
     else if (field.id === 'businessTypeInput') {

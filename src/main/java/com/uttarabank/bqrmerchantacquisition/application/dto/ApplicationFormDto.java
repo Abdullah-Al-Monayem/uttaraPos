@@ -69,8 +69,8 @@ public class ApplicationFormDto {
     @Pattern(regexp = "^$|^\\d{4}$", message = "Postal code must be exactly 4 digits")
     private String postalCode;
 
-    @Builder.Default
-    private String outletLocation = "Urban"; // Urban / Rural
+    @Pattern(regexp = "^$|^(?i)(Urban|Rural)$", message = "Outlet location must be either Urban or Rural")
+    private String outletLocation; // Urban / Rural
 
     @Size(max = 50, message = "Trade License No. cannot exceed 50 characters")
     private String tradeLicenseNo;

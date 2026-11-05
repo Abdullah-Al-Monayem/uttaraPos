@@ -479,11 +479,18 @@
                                         <!-- Outlet Location (Urban / Rural) -->
                                         <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Outlet Location<span class="req">*</span></label>
-                                            <select th:field="*{outletLocation}" class="f-select"
-                                                th:classappend="${#fields.hasErrors('outletLocation') ? 'is-invalid' : ''}" required>
-                                                <option value="Urban">Urban</option>
-                                                <option value="Rural">Rural</option>
-                                            </select>
+                                            <div class="mcc-search-wrap">
+                                                <input type="text" th:field="*{outletLocation}" id="outletLocationInput"
+                                                    class="f-input"
+                                                    th:classappend="${#fields.hasErrors('outletLocation') ? 'is-invalid' : ''}"
+                                                    placeholder="-- Select Outlet Location --" autocomplete="off"
+                                                    oninput="filterGenericOptions('outletLocationList', 'outletLocationInput', OUTLET_LOCATIONS, this.value, 'name')"
+                                                    onfocus="this.select(); filterGenericOptions('outletLocationList', 'outletLocationInput', OUTLET_LOCATIONS, '', 'name')"
+                                                    onclick="this.select(); filterGenericOptions('outletLocationList', 'outletLocationInput', OUTLET_LOCATIONS, '', 'name')"
+                                                    onkeydown="handleGenericKeydown(event, 'outletLocationList', 'outletLocationInput')"
+                                                    required>
+                                                <div class="mcc-search-list" id="outletLocationList"></div>
+                                            </div>
                                             <div class="text-danger small mt-1" th:errors="*{outletLocation}"></div>
                                         </div>
 

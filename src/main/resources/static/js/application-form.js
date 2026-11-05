@@ -246,11 +246,11 @@ function handleDocFileChange(input, promptId, previewId, cardId) {
     }
 
     // Dynamic icon based on file type
-    let iconHtml = '<i class="bi bi-file-earmark-check-fill text-success fs-3"></i>';
+    let iconHtml = '<i class="bi bi-file-earmark-check-fill text-success fs-4"></i>';
     if (ext === 'pdf') {
-        iconHtml = '<i class="bi bi-file-earmark-pdf-fill text-danger fs-3"></i>';
+        iconHtml = '<i class="bi bi-file-earmark-pdf-fill text-danger fs-4"></i>';
     } else if (['jpg', 'jpeg', 'png'].includes(ext)) {
-        iconHtml = '<i class="bi bi-file-earmark-image-fill text-primary fs-3"></i>';
+        iconHtml = '<i class="bi bi-file-earmark-image-fill text-primary fs-4"></i>';
     }
 
     if (preview) {

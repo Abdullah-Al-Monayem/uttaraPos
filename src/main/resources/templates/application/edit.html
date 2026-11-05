@@ -202,7 +202,7 @@
             background: #FFFFFF;
             border: 1.5px solid #E2E8F0;
             border-radius: 8px;
-            padding: 12px 14px;
+            padding: 10px 12px;
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             height: 100%;
             display: flex;
@@ -246,8 +246,8 @@
         }
 
         .doc-upload-box {
-            margin-top: 10px;
-            padding-top: 10px;
+            margin-top: 8px;
+            padding-top: 8px;
             border-top: 1px dashed #D1D5DB;
         }
 
@@ -278,6 +278,7 @@
         .doc-dropzone-icon {
             font-size: 1.3rem;
             color: #006A4E;
+            flex-shrink: 0;
         }
 
         .doc-dropzone-title {
@@ -286,12 +287,14 @@
             color: #1E293B;
             display: block;
             line-height: 1.2;
+            white-space: nowrap;
         }
 
         .doc-dropzone-sub {
             font-size: 0.68rem;
             color: #64748B;
             display: block;
+            white-space: nowrap;
         }
 
         /* Modern Attached File Preview */
@@ -299,15 +302,15 @@
             background: #FFFFFF;
             border: 1.5px solid #10B981;
             border-radius: 6px;
-            padding: 8px 10px;
-            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.12);
-            animation: docPreviewFadeIn 0.25s ease-out;
+            padding: 6px 8px;
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.1);
+            animation: docPreviewFadeIn 0.2s ease-out;
         }
 
         @keyframes docPreviewFadeIn {
             from {
                 opacity: 0;
-                transform: translateY(4px);
+                transform: translateY(3px);
             }
             to {
                 opacity: 1;
@@ -315,22 +318,66 @@
             }
         }
 
+        .doc-file-icon {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+        }
+
+        .doc-file-info {
+            min-width: 0;
+            flex: 1;
+            overflow: hidden;
+        }
+
         .doc-file-name {
             font-size: 0.8rem;
             font-weight: 600;
             color: #0F172A;
             line-height: 1.2;
-            word-break: break-all;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .doc-file-meta {
+            font-size: 0.72rem;
+            line-height: 1.2;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 2px;
+        }
+
+        .doc-file-size {
+            white-space: nowrap;
+            color: #64748B;
+            font-weight: 500;
+        }
+
+        .doc-file-badge {
+            white-space: nowrap;
+            color: #059669;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
         }
 
         .doc-remove-btn {
             border: none;
             background: transparent;
             color: #EF4444;
-            padding: 4px 6px;
+            padding: 2px 4px;
             border-radius: 4px;
             transition: all 0.15s ease;
             line-height: 1;
+            flex-shrink: 0;
+            margin-left: auto;
         }
 
         .doc-remove-btn:hover {
@@ -1159,7 +1206,7 @@
                                         Select the required documents provided by the merchant. When selected, an upload option will appear to attach each document (PDF, JPG, PNG up to 10MB).
                                     </p>
 
-                                                                        <div class="row g-3">
+                                                                                                            <div class="row g-3">
                                         <!-- Trade License -->
                                         <div class="col-md-6 col-lg-3">
                                             <div class="doc-check-card" id="card_docTradeLicense"
@@ -1199,14 +1246,15 @@
                                                     <div id="preview_tradeLicense" class="doc-file-preview" style="display: none;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="doc-file-icon">
-                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-4"></i>
                                                             </div>
-                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
-                                                                <div class="doc-file-name text-truncate" title=""></div>
-                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
-                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
-                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                            <div class="doc-file-info">
+                                                                <span class="doc-file-name" title=""></span>
+                                                                <div class="doc-file-meta">
+                                                                    <span class="doc-file-size"></span>
+                                                                    <span class="text-muted" style="font-size: 0.55rem;">•</span>
+                                                                    <span class="doc-file-badge">
+                                                                        <i class="bi bi-check-circle-fill" style="font-size: 0.7rem;"></i> Attached
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -1260,14 +1308,15 @@
                                                     <div id="preview_nid" class="doc-file-preview" style="display: none;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="doc-file-icon">
-                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-4"></i>
                                                             </div>
-                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
-                                                                <div class="doc-file-name text-truncate" title=""></div>
-                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
-                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
-                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                            <div class="doc-file-info">
+                                                                <span class="doc-file-name" title=""></span>
+                                                                <div class="doc-file-meta">
+                                                                    <span class="doc-file-size"></span>
+                                                                    <span class="text-muted" style="font-size: 0.55rem;">•</span>
+                                                                    <span class="doc-file-badge">
+                                                                        <i class="bi bi-check-circle-fill" style="font-size: 0.7rem;"></i> Attached
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -1321,14 +1370,15 @@
                                                     <div id="preview_photo" class="doc-file-preview" style="display: none;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="doc-file-icon">
-                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-4"></i>
                                                             </div>
-                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
-                                                                <div class="doc-file-name text-truncate" title=""></div>
-                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
-                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
-                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                            <div class="doc-file-info">
+                                                                <span class="doc-file-name" title=""></span>
+                                                                <div class="doc-file-meta">
+                                                                    <span class="doc-file-size"></span>
+                                                                    <span class="text-muted" style="font-size: 0.55rem;">•</span>
+                                                                    <span class="doc-file-badge">
+                                                                        <i class="bi bi-check-circle-fill" style="font-size: 0.7rem;"></i> Attached
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -1382,14 +1432,15 @@
                                                     <div id="preview_bankProof" class="doc-file-preview" style="display: none;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="doc-file-icon">
-                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-4"></i>
                                                             </div>
-                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
-                                                                <div class="doc-file-name text-truncate" title=""></div>
-                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
-                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
-                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                            <div class="doc-file-info">
+                                                                <span class="doc-file-name" title=""></span>
+                                                                <div class="doc-file-meta">
+                                                                    <span class="doc-file-size"></span>
+                                                                    <span class="text-muted" style="font-size: 0.55rem;">•</span>
+                                                                    <span class="doc-file-badge">
+                                                                        <i class="bi bi-check-circle-fill" style="font-size: 0.7rem;"></i> Attached
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -1443,14 +1494,15 @@
                                                     <div id="preview_tinCert" class="doc-file-preview" style="display: none;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="doc-file-icon">
-                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-4"></i>
                                                             </div>
-                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
-                                                                <div class="doc-file-name text-truncate" title=""></div>
-                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
-                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
-                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                            <div class="doc-file-info">
+                                                                <span class="doc-file-name" title=""></span>
+                                                                <div class="doc-file-meta">
+                                                                    <span class="doc-file-size"></span>
+                                                                    <span class="text-muted" style="font-size: 0.55rem;">•</span>
+                                                                    <span class="doc-file-badge">
+                                                                        <i class="bi bi-check-circle-fill" style="font-size: 0.7rem;"></i> Attached
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -1504,14 +1556,15 @@
                                                     <div id="preview_bin" class="doc-file-preview" style="display: none;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="doc-file-icon">
-                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-4"></i>
                                                             </div>
-                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
-                                                                <div class="doc-file-name text-truncate" title=""></div>
-                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
-                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
-                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                            <div class="doc-file-info">
+                                                                <span class="doc-file-name" title=""></span>
+                                                                <div class="doc-file-meta">
+                                                                    <span class="doc-file-size"></span>
+                                                                    <span class="text-muted" style="font-size: 0.55rem;">•</span>
+                                                                    <span class="doc-file-badge">
+                                                                        <i class="bi bi-check-circle-fill" style="font-size: 0.7rem;"></i> Attached
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -1565,14 +1618,15 @@
                                                     <div id="preview_partnershipDeed" class="doc-file-preview" style="display: none;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="doc-file-icon">
-                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-4"></i>
                                                             </div>
-                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
-                                                                <div class="doc-file-name text-truncate" title=""></div>
-                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
-                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
-                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                            <div class="doc-file-info">
+                                                                <span class="doc-file-name" title=""></span>
+                                                                <div class="doc-file-meta">
+                                                                    <span class="doc-file-size"></span>
+                                                                    <span class="text-muted" style="font-size: 0.55rem;">•</span>
+                                                                    <span class="doc-file-badge">
+                                                                        <i class="bi bi-check-circle-fill" style="font-size: 0.7rem;"></i> Attached
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -1626,14 +1680,15 @@
                                                     <div id="preview_otherDoc" class="doc-file-preview" style="display: none;">
                                                         <div class="d-flex align-items-center gap-2">
                                                             <div class="doc-file-icon">
-                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-4"></i>
                                                             </div>
-                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
-                                                                <div class="doc-file-name text-truncate" title=""></div>
-                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
-                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
-                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
-                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                            <div class="doc-file-info">
+                                                                <span class="doc-file-name" title=""></span>
+                                                                <div class="doc-file-meta">
+                                                                    <span class="doc-file-size"></span>
+                                                                    <span class="text-muted" style="font-size: 0.55rem;">•</span>
+                                                                    <span class="doc-file-badge">
+                                                                        <i class="bi bi-check-circle-fill" style="font-size: 0.7rem;"></i> Attached
                                                                     </span>
                                                                 </div>
                                                             </div>

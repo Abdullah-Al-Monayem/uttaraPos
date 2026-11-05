@@ -34,6 +34,8 @@ build/
 
 ### App runtime artifacts ###
 *.log
+*.doc
+uploads/
 
 git_log.txt
 Hash.java

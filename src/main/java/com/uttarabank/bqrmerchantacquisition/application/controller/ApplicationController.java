@@ -40,6 +40,8 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.UUID;
 
 import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationFormRepository;
@@ -49,6 +51,8 @@ import com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException
 import java.nio.file.Paths;
 
 import com.uttarabank.bqrmerchantacquisition.application.repository.PaymentModeRepository;
+import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationDocumentRepository;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationDocument;
 import com.uttarabank.bqrmerchantacquisition.domain.location.DistrictRepository;
 import com.uttarabank.bqrmerchantacquisition.system.service.SystemConfigurationService;
 
@@ -57,6 +61,7 @@ import com.uttarabank.bqrmerchantacquisition.system.service.SystemConfigurationS
 public class ApplicationController {
 
     private final ApplicationService applicationService;
+    private final ApplicationDocumentRepository applicationDocumentRepository;
     private final BranchRepository branchRepository;
     private final DistrictRepository districtRepository;
     private final DashboardService dashboardService;
@@ -80,6 +85,7 @@ public class ApplicationController {
             PaymentModeRepository paymentModeRepository,
             MccCodeRepository mccCodeRepository,
             ApplicationFormRepository applicationFormRepository,
+            ApplicationDocumentRepository applicationDocumentRepository,
             SystemConfigurationService systemConfigurationService,
             com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository terminalRepository,
             com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository) {
@@ -93,6 +99,7 @@ public class ApplicationController {
         this.paymentModeRepository = paymentModeRepository;
         this.mccCodeRepository = mccCodeRepository;
         this.applicationFormRepository = applicationFormRepository;
+        this.applicationDocumentRepository = applicationDocumentRepository;
         this.systemConfigurationService = systemConfigurationService;
         this.terminalRepository = terminalRepository;
         this.applicationRepository = applicationRepository;
@@ -122,31 +129,27 @@ public class ApplicationController {
 
     @ModelAttribute("isMdrEditable")
     public boolean isMdrEditable() {
-        return systemConfigurationService.isFeatureEnabled("FEATURE_MDR_EDITABLE")
-                || systemConfigurationService.isFeatureEnabled("FEATURE_MDR_ON_US_ACCOUNT_EDITABLE")
-                || systemConfigurationService.isFeatureEnabled("FEATURE_MDR_ON_US_CREDIT_EDITABLE")
-                || systemConfigurationService.isFeatureEnabled("FEATURE_MDR_OTHER_ACCOUNT_EDITABLE")
-                || systemConfigurationService.isFeatureEnabled("FEATURE_MDR_OTHER_CREDIT_EDITABLE");
+        return true;
     }
 
     @ModelAttribute("isOnUsAccountMdrEditable")
     public boolean isOnUsAccountMdrEditable() {
-        return systemConfigurationService.isFeatureEnabled("FEATURE_MDR_ON_US_ACCOUNT_EDITABLE");
+        return true;
     }
 
     @ModelAttribute("isOnUsCreditMdrEditable")
     public boolean isOnUsCreditMdrEditable() {
-        return systemConfigurationService.isFeatureEnabled("FEATURE_MDR_ON_US_CREDIT_EDITABLE");
+        return true;
     }
 
     @ModelAttribute("isOtherAccountMdrEditable")
     public boolean isOtherAccountMdrEditable() {
-        return systemConfigurationService.isFeatureEnabled("FEATURE_MDR_OTHER_ACCOUNT_EDITABLE");
+        return true;
     }
 
     @ModelAttribute("isOtherCreditMdrEditable")
     public boolean isOtherCreditMdrEditable() {
-        return systemConfigurationService.isFeatureEnabled("FEATURE_MDR_OTHER_CREDIT_EDITABLE");
+        return true;
     }
 
     @ModelAttribute("appFormMaxFileSizeBytes")
@@ -170,25 +173,29 @@ public class ApplicationController {
     }
 
     private java.math.BigDecimal getDefaultMdrRate(String key) {
-        String val = systemConfigurationService.getConfigValue(key, "0.00");
+        String defaultFallback = key.contains("OTHER") ? "1.00" : "0.50";
+        String val = systemConfigurationService.getConfigValue(key, defaultFallback);
         try {
-            return new java.math.BigDecimal(val != null && !val.isBlank() ? val.trim() : "0.00");
+            java.math.BigDecimal res = new java.math.BigDecimal(val != null && !val.isBlank() ? val.trim() : defaultFallback);
+            return (res.compareTo(java.math.BigDecimal.ZERO) == 0 && (val == null || val.isBlank() || val.equals("0.00") || val.equals("0")))
+                    ? new java.math.BigDecimal(defaultFallback) : res;
         } catch (Exception e) {
-            return new java.math.BigDecimal("0.00");
+            return new java.math.BigDecimal(defaultFallback);
         }
     }
 
     private void enforceConfiguredMdrIfLocked(ApplicationFormDto formDto) {
-        if (!systemConfigurationService.isFeatureEnabled("FEATURE_MDR_ON_US_ACCOUNT_EDITABLE")) {
+        // Unlock MDR: allow branch maker to input custom rates; only fallback if not provided
+        if (formDto.getOnUsMdrAccount() == null) {
             formDto.setOnUsMdrAccount(getDefaultMdrRate("MDR_DEFAULT_ON_US_ACCOUNT"));
         }
-        if (!systemConfigurationService.isFeatureEnabled("FEATURE_MDR_ON_US_CREDIT_EDITABLE")) {
+        if (formDto.getOnUsMdrCredit() == null) {
             formDto.setOnUsMdrCredit(getDefaultMdrRate("MDR_DEFAULT_ON_US_CREDIT"));
         }
-        if (!systemConfigurationService.isFeatureEnabled("FEATURE_MDR_OTHER_ACCOUNT_EDITABLE")) {
+        if (formDto.getOtherMdrAccount() == null) {
             formDto.setOtherMdrAccount(getDefaultMdrRate("MDR_DEFAULT_OTHER_ACCOUNT"));
         }
-        if (!systemConfigurationService.isFeatureEnabled("FEATURE_MDR_OTHER_CREDIT_EDITABLE")) {
+        if (formDto.getOtherMdrCredit() == null) {
             formDto.setOtherMdrCredit(getDefaultMdrRate("MDR_DEFAULT_OTHER_CREDIT"));
         }
     }
@@ -683,6 +690,21 @@ public class ApplicationController {
         }
     }
 
+    private Map<String, String> getUploadedDocumentsMap(Long applicationId) {
+        Map<String, String> map = new HashMap<>();
+        if (applicationId != null && applicationDocumentRepository != null) {
+            List<ApplicationDocument> docs = applicationDocumentRepository.findByApplicationId(applicationId);
+            if (docs != null) {
+                docs.forEach(d -> {
+                    if (d.getDocumentType() != null && d.getFileName() != null) {
+                        map.put(d.getDocumentType(), d.getFileName());
+                    }
+                });
+            }
+        }
+        return map;
+    }
+
     @GetMapping("/{id}/edit")
     @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'CD_MAKER', 'ROLE_CD_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
     public String editForm(@PathVariable("id") Long id, Model model, RedirectAttributes redirectAttributes) {
@@ -698,6 +720,7 @@ public class ApplicationController {
             model.addAttribute("applicationForm", formDto);
             model.addAttribute("hasExistingDocument", hasDoc);
             model.addAttribute("existingDocumentFilename", docFileName);
+            model.addAttribute("uploadedDocuments", getUploadedDocumentsMap(id));
             model.addAttribute("branches", branchRepository.findAll());
             model.addAttribute("districts", districtRepository.findAllByOrderByDistrictNameAsc());
             model.addAttribute("businessTypes", businessTypeRepository.findAll());
@@ -732,6 +755,7 @@ public class ApplicationController {
         if (bindingResult.hasErrors()) {
             model.addAttribute("hasExistingDocument", hasDoc);
             model.addAttribute("existingDocumentFilename", docFileName);
+            model.addAttribute("uploadedDocuments", getUploadedDocumentsMap(id));
             model.addAttribute("branches", branchRepository.findAll());
             model.addAttribute("districts", districtRepository.findAllByOrderByDistrictNameAsc());
             model.addAttribute("businessTypes", businessTypeRepository.findAll());
@@ -753,6 +777,7 @@ public class ApplicationController {
         } catch (Exception e) {
             model.addAttribute("hasExistingDocument", hasDoc);
             model.addAttribute("existingDocumentFilename", docFileName);
+            model.addAttribute("uploadedDocuments", getUploadedDocumentsMap(id));
             model.addAttribute("branches", branchRepository.findAll());
             model.addAttribute("districts", districtRepository.findAllByOrderByDistrictNameAsc());
             model.addAttribute("businessTypes", businessTypeRepository.findAll());
@@ -781,6 +806,7 @@ public class ApplicationController {
         if (bindingResult.hasErrors()) {
             model.addAttribute("hasExistingDocument", hasDoc);
             model.addAttribute("existingDocumentFilename", docFileName);
+            model.addAttribute("uploadedDocuments", getUploadedDocumentsMap(id));
             model.addAttribute("branches", branchRepository.findAll());
             model.addAttribute("districts", districtRepository.findAllByOrderByDistrictNameAsc());
             model.addAttribute("businessTypes", businessTypeRepository.findAll());
@@ -800,6 +826,7 @@ public class ApplicationController {
         } catch (Exception e) {
             model.addAttribute("hasExistingDocument", hasDoc);
             model.addAttribute("existingDocumentFilename", docFileName);
+            model.addAttribute("uploadedDocuments", getUploadedDocumentsMap(id));
             model.addAttribute("branches", branchRepository.findAll());
             model.addAttribute("districts", districtRepository.findAllByOrderByDistrictNameAsc());
             model.addAttribute("businessTypes", businessTypeRepository.findAll());
@@ -840,6 +867,7 @@ public class ApplicationController {
         if (bindingResult.hasErrors()) {
             model.addAttribute("hasExistingDocument", hasDoc);
             model.addAttribute("existingDocumentFilename", docFileName);
+            model.addAttribute("uploadedDocuments", getUploadedDocumentsMap(id));
             model.addAttribute("branches", branchRepository.findAll());
             model.addAttribute("districts", districtRepository.findAllByOrderByDistrictNameAsc());
             model.addAttribute("businessTypes", businessTypeRepository.findAll());
@@ -859,6 +887,7 @@ public class ApplicationController {
         } catch (Exception e) {
             model.addAttribute("hasExistingDocument", hasDoc);
             model.addAttribute("existingDocumentFilename", docFileName);
+            model.addAttribute("uploadedDocuments", getUploadedDocumentsMap(id));
             model.addAttribute("branches", branchRepository.findAll());
             model.addAttribute("districts", districtRepository.findAllByOrderByDistrictNameAsc());
             model.addAttribute("businessTypes", businessTypeRepository.findAll());
@@ -1021,5 +1050,29 @@ public class ApplicationController {
             redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
             return "redirect:/applications";
         }
+    }
+
+    @GetMapping("/{id}/documents/{docType}")
+    public ResponseEntity<Resource> downloadSupportingDocument(
+            @PathVariable Long id,
+            @PathVariable String docType) {
+        User currentUser = dashboardService.getCurrentUser();
+        Resource resource = applicationService.getApplicationSupportingDocument(id, docType, currentUser);
+        String filename = applicationService.getSupportingDocumentFileName(id, docType);
+
+        String contentType = "application/octet-stream";
+        String lower = filename.toLowerCase();
+        if (lower.endsWith(".pdf")) {
+            contentType = "application/pdf";
+        } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            contentType = "image/jpeg";
+        } else if (lower.endsWith(".png")) {
+            contentType = "image/png";
+        }
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contentType))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                .body(resource);
     }
 }

@@ -5,7 +5,12 @@ import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationFormDto;
 import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationResponseDto;
 import com.uttarabank.bqrmerchantacquisition.application.dto.TerminalFormDto;
 import com.uttarabank.bqrmerchantacquisition.application.mapper.ApplicationMapper;
+import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationDocumentRepository;
 import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationFormRepository;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationDocument;
+import com.uttarabank.bqrmerchantacquisition.domain.application.FeesType;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDateTime;
 import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository;
 import com.uttarabank.bqrmerchantacquisition.application.workflow.ApplicationWorkflowService;
 import com.uttarabank.bqrmerchantacquisition.audit.service.AuditService;
@@ -64,6 +69,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationWorkflowService workflowService;
     private final AuditService auditService;
     private final ApplicationFormRepository applicationFormRepository;
+    private final ApplicationDocumentRepository applicationDocumentRepository;
     private final TerminalRepository terminalRepository;
     private final com.uttarabank.bqrmerchantacquisition.system.service.SystemConfigurationService systemConfigurationService;
     private final BusinessTypeRepository businessTypeRepository;
@@ -78,6 +84,7 @@ public class ApplicationServiceImpl implements ApplicationService {
             ApplicationWorkflowService workflowService,
             @org.springframework.context.annotation.Lazy AuditService auditService,
             ApplicationFormRepository applicationFormRepository,
+            ApplicationDocumentRepository applicationDocumentRepository,
             TerminalRepository terminalRepository,
             @org.springframework.context.annotation.Lazy com.uttarabank.bqrmerchantacquisition.system.service.SystemConfigurationService systemConfigurationService,
             BusinessTypeRepository businessTypeRepository,
@@ -91,6 +98,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         this.workflowService = workflowService;
         this.auditService = auditService;
         this.applicationFormRepository = applicationFormRepository;
+        this.applicationDocumentRepository = applicationDocumentRepository;
         this.terminalRepository = terminalRepository;
         this.systemConfigurationService = systemConfigurationService;
         this.businessTypeRepository = businessTypeRepository;
@@ -149,50 +157,86 @@ public class ApplicationServiceImpl implements ApplicationService {
                     "This settlement account is already registered under an existing application. Duplicate merchant applications are not allowed.");
         }
 
+        String outletName = formDto.getOutletName() != null && !formDto.getOutletName().isBlank()
+                ? formDto.getOutletName().trim() : formDto.getMerchantName().trim();
+        String outletAddress = formDto.getOutletAddress() != null && !formDto.getOutletAddress().isBlank()
+                ? formDto.getOutletAddress().trim()
+                : (formDto.getContactAddress() != null ? formDto.getContactAddress().trim() : "");
+        String headOfficeAddress = formDto.getHeadOfficeAddress() != null && !formDto.getHeadOfficeAddress().isBlank()
+                ? formDto.getHeadOfficeAddress().trim()
+                : (formDto.getCompanyAddress() != null ? formDto.getCompanyAddress().trim() : "");
+        String contactAddress = !outletAddress.isBlank() ? outletAddress : headOfficeAddress;
+        String companyAddress = !headOfficeAddress.isBlank() ? headOfficeAddress : outletAddress;
+
         Application application = Application.builder()
                 .applicationNo(applicationNo)
                 .agreementDate(formDto.getAgreementDate() != null ? formDto.getAgreementDate() : LocalDate.now())
                 .branch(branch)
                 .createdBy(currentUser)
                 .merchantName(formDto.getMerchantName().trim())
-                .ownerName(formDto.getOwnerName().trim())
-                .businessType(formDto.getBusinessType() != null && !formDto.getBusinessType().isBlank()
-                        ? formDto.getBusinessType().trim()
-                        : "Retail")
-                .merchantType(formDto.getMerchantType() != null && !formDto.getMerchantType().isBlank()
-                        ? formDto.getMerchantType().trim()
-                        : "Physical")
-                .contactNo(formDto.getContactNo().trim())
-                .email(formDto.getEmail() != null ? formDto.getEmail().trim() : null)
-                .companyAddress(formDto.getCompanyAddress().trim())
-                .contactAddress(formDto.getContactAddress() != null && !formDto.getContactAddress().isBlank()
-                        ? formDto.getContactAddress().trim()
-                        : formDto.getCompanyAddress().trim())
+                .outletName(outletName)
+                .outletAddress(outletAddress)
+                .contactAddress(contactAddress)
+                .headOfficeAddress(headOfficeAddress)
+                .companyAddress(companyAddress)
                 .districtRef(district)
                 .district(districtName)
                 .postalCode(formDto.getPostalCode() != null ? formDto.getPostalCode().trim() : null)
+                .outletLocation(formDto.getOutletLocation() != null ? formDto.getOutletLocation() : "Urban")
+                .tradeLicenseNo(formDto.getTradeLicenseNo() != null ? formDto.getTradeLicenseNo().trim() : null)
+                .tin(formDto.getTin() != null ? formDto.getTin().trim() : null)
+                .bin(formDto.getBin() != null ? formDto.getBin().trim() : null)
+                .contactNo(formDto.getContactNo().trim())
+                .smsNotificationMobile(formDto.getSmsNotificationMobile() != null && !formDto.getSmsNotificationMobile().isBlank()
+                        ? formDto.getSmsNotificationMobile().trim() : formDto.getContactNo().trim())
+                .email(formDto.getEmail() != null ? formDto.getEmail().trim() : null)
+                .headOfficePhone(formDto.getHeadOfficePhone() != null ? formDto.getHeadOfficePhone().trim() : null)
+                .headOfficeEmail(formDto.getHeadOfficeEmail() != null ? formDto.getHeadOfficeEmail().trim() : null)
+                .contactPersonName(formDto.getContactPersonName() != null ? formDto.getContactPersonName().trim() : null)
+                .contactPersonDesignation(formDto.getContactPersonDesignation() != null ? formDto.getContactPersonDesignation().trim() : null)
+                .contactPersonPostLocation(formDto.getContactPersonPostLocation() != null ? formDto.getContactPersonPostLocation().trim() : null)
+                .contactPersonPhone(formDto.getContactPersonPhone() != null ? formDto.getContactPersonPhone().trim() : null)
+                .contactPersonEmail(formDto.getContactPersonEmail() != null ? formDto.getContactPersonEmail().trim() : null)
+                .businessType(formDto.getBusinessType() != null && !formDto.getBusinessType().isBlank()
+                        ? formDto.getBusinessType().trim() : "Sole Proprietorship")
+                .merchantType(formDto.getMerchantType() != null && !formDto.getMerchantType().isBlank()
+                        ? formDto.getMerchantType().trim() : "Regular Merchant")
+                .ownerName(formDto.getOwnerName().trim())
+                .proprietorAddress(formDto.getProprietorAddress() != null && !formDto.getProprietorAddress().isBlank()
+                        ? formDto.getProprietorAddress().trim() : contactAddress)
+                .proprietorNid(formDto.getProprietorNid() != null ? formDto.getProprietorNid().trim() : null)
+                .proprietorPhone(formDto.getProprietorPhone() != null ? formDto.getProprietorPhone().trim() : null)
+                .proprietorEmail(formDto.getProprietorEmail() != null ? formDto.getProprietorEmail().trim() : null)
+                .natureOfBusiness(formDto.getNatureOfBusiness() != null ? formDto.getNatureOfBusiness().trim() : null)
+                .merchantCategoryCode(formDto.getMerchantCategoryCode() != null ? formDto.getMerchantCategoryCode().trim() : null)
+                .floorAreaSqFt(formDto.getFloorAreaSqFt() != null ? formDto.getFloorAreaSqFt().trim() : null)
+                .spaceOwnership(formDto.getSpaceOwnership() != null ? formDto.getSpaceOwnership() : "Owned")
+                .yearsInBusiness(formDto.getYearsInBusiness())
+                .yearsAtPresentAddress(formDto.getYearsAtPresentAddress())
+                .monthlyTurnover(formDto.getMonthlyTurnover())
+                .otherBankPos(formDto.getOtherBankPos() != null ? formDto.getOtherBankPos() : "No")
+                .hasTradeLicenseDoc(formDto.isDocTradeLicense())
+                .hasNidDoc(formDto.isDocNationalId())
+                .hasPhotoDoc(formDto.isDocPhoto())
+                .hasBankProofDoc(formDto.isDocBankProof())
+                .hasTinCertDoc(formDto.isDocTinCert())
+                .hasBinDoc(formDto.isDocBin())
+                .hasPartnershipDeedDoc(formDto.isDocPartnershipDeed())
+                .hasOtherDoc(formDto.isDocOther())
                 .paymentMethod(formDto.getPaymentMethod() != null && !formDto.getPaymentMethod().isBlank()
-                        ? formDto.getPaymentMethod().trim()
-                        : "Own Account")
+                        ? formDto.getPaymentMethod().trim() : "Real-Time")
                 .settlementAccount(settlementAccount)
                 .accountName(formDto.getAccountName().trim())
                 .bankName(formDto.getBankName() != null ? formDto.getBankName().trim() : null)
                 .bankBranch(formDto.getBankBranch() != null ? formDto.getBankBranch().trim() : null)
                 .routingNo(formDto.getRoutingNo() != null ? formDto.getRoutingNo().trim() : null)
-                .onUsMdrAccount(
-                        formDto.getOnUsMdrAccount() != null ? formDto.getOnUsMdrAccount() : java.math.BigDecimal.ZERO)
-                .onUsMdrCredit(
-                        formDto.getOnUsMdrCredit() != null ? formDto.getOnUsMdrCredit() : java.math.BigDecimal.ZERO)
-                .otherMdrAccount(
-                        formDto.getOtherMdrAccount() != null ? formDto.getOtherMdrAccount() : java.math.BigDecimal.ZERO)
-                .otherMdrCredit(
-                        formDto.getOtherMdrCredit() != null ? formDto.getOtherMdrCredit() : java.math.BigDecimal.ZERO)
-                .dailyLimit(formDto.getDailyLimit() != null ? formDto.getDailyLimit()
-                        : java.math.BigDecimal.valueOf(500000))
-                .monthlyLimit(formDto.getMonthlyLimit() != null ? formDto.getMonthlyLimit()
-                        : java.math.BigDecimal.valueOf(10000000))
-                .feesType(formDto.getFeesType() != null ? formDto.getFeesType()
-                        : com.uttarabank.bqrmerchantacquisition.domain.application.FeesType.PERCENTAGE)
+                .onUsMdrAccount(formDto.getOnUsMdrAccount() != null ? formDto.getOnUsMdrAccount() : java.math.BigDecimal.valueOf(0.5))
+                .onUsMdrCredit(formDto.getOnUsMdrCredit() != null ? formDto.getOnUsMdrCredit() : java.math.BigDecimal.valueOf(0.5))
+                .otherMdrAccount(formDto.getOtherMdrAccount() != null ? formDto.getOtherMdrAccount() : java.math.BigDecimal.valueOf(1.0))
+                .otherMdrCredit(formDto.getOtherMdrCredit() != null ? formDto.getOtherMdrCredit() : java.math.BigDecimal.valueOf(1.0))
+                .dailyLimit(formDto.getDailyLimit() != null ? formDto.getDailyLimit() : java.math.BigDecimal.valueOf(500000))
+                .monthlyLimit(formDto.getMonthlyLimit() != null ? formDto.getMonthlyLimit() : java.math.BigDecimal.valueOf(10000000))
+                .feesType(formDto.getFeesType() != null ? formDto.getFeesType() : FeesType.PERCENTAGE)
                 .status(status)
                 .remarks(formDto.getRemarks())
                 .build();
@@ -205,6 +249,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application saved = applicationRepository.save(application);
 
         handleFileUpload(saved, formDto, status != ApplicationStatus.DRAFT);
+        handleSupportingDocumentsUpload(saved, formDto);
 
         String action = status == ApplicationStatus.DRAFT ? "CREATE_DRAFT" : "CREATE_APPLICATION";
         auditService.log(currentUser.getUsername(), action, "Application", saved.getApplicationNo(),
@@ -248,6 +293,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application updated = applicationRepository.save(application);
         String action = wasDraft ? "SUBMIT_DRAFT" : "UPDATE_APPLICATION";
         String detail = wasDraft ? "Draft submitted for approval" : "Updated application details";
+        handleSupportingDocumentsUpload(updated, formDto);
         auditService.log(currentUser.getUsername(), action, "Application", updated.getApplicationNo(), detail);
 
         return applicationMapper.toResponseDto(updated);
@@ -269,6 +315,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         applyFormFields(application, formDto, currentUser);
 
         Application updated = applicationRepository.save(application);
+        handleSupportingDocumentsUpload(updated, formDto);
         auditService.log(currentUser.getUsername(), "UPDATE_DRAFT", "Application", updated.getApplicationNo(),
                 "Updated draft application");
 
@@ -456,6 +503,59 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
         application.setMerchantName(formDto.getMerchantName().trim());
         application.setOwnerName(formDto.getOwnerName().trim());
+        if (formDto.getOutletName() != null && !formDto.getOutletName().isBlank()) {
+            application.setOutletName(formDto.getOutletName().trim());
+        }
+        if (formDto.getOutletAddress() != null && !formDto.getOutletAddress().isBlank()) {
+            application.setOutletAddress(formDto.getOutletAddress().trim());
+            application.setContactAddress(formDto.getOutletAddress().trim());
+        }
+        if (formDto.getHeadOfficeAddress() != null && !formDto.getHeadOfficeAddress().isBlank()) {
+            application.setHeadOfficeAddress(formDto.getHeadOfficeAddress().trim());
+            application.setCompanyAddress(formDto.getHeadOfficeAddress().trim());
+        }
+        if (formDto.getOutletLocation() != null) {
+            application.setOutletLocation(formDto.getOutletLocation());
+        }
+        application.setTradeLicenseNo(formDto.getTradeLicenseNo() != null ? formDto.getTradeLicenseNo().trim() : null);
+        application.setTin(formDto.getTin() != null ? formDto.getTin().trim() : null);
+        application.setBin(formDto.getBin() != null ? formDto.getBin().trim() : null);
+        application.setSmsNotificationMobile(formDto.getSmsNotificationMobile() != null && !formDto.getSmsNotificationMobile().isBlank()
+                ? formDto.getSmsNotificationMobile().trim() : formDto.getContactNo().trim());
+        application.setHeadOfficePhone(formDto.getHeadOfficePhone() != null ? formDto.getHeadOfficePhone().trim() : null);
+        application.setHeadOfficeEmail(formDto.getHeadOfficeEmail() != null ? formDto.getHeadOfficeEmail().trim() : null);
+        application.setContactPersonName(formDto.getContactPersonName() != null ? formDto.getContactPersonName().trim() : null);
+        application.setContactPersonDesignation(formDto.getContactPersonDesignation() != null ? formDto.getContactPersonDesignation().trim() : null);
+        application.setContactPersonPostLocation(formDto.getContactPersonPostLocation() != null ? formDto.getContactPersonPostLocation().trim() : null);
+        application.setContactPersonPhone(formDto.getContactPersonPhone() != null ? formDto.getContactPersonPhone().trim() : null);
+        application.setContactPersonEmail(formDto.getContactPersonEmail() != null ? formDto.getContactPersonEmail().trim() : null);
+        if (formDto.getProprietorAddress() != null && !formDto.getProprietorAddress().isBlank()) {
+            application.setProprietorAddress(formDto.getProprietorAddress().trim());
+        }
+        application.setProprietorNid(formDto.getProprietorNid() != null ? formDto.getProprietorNid().trim() : null);
+        application.setProprietorPhone(formDto.getProprietorPhone() != null ? formDto.getProprietorPhone().trim() : null);
+        application.setProprietorEmail(formDto.getProprietorEmail() != null ? formDto.getProprietorEmail().trim() : null);
+        application.setNatureOfBusiness(formDto.getNatureOfBusiness() != null ? formDto.getNatureOfBusiness().trim() : null);
+        application.setMerchantCategoryCode(formDto.getMerchantCategoryCode() != null ? formDto.getMerchantCategoryCode().trim() : null);
+        application.setFloorAreaSqFt(formDto.getFloorAreaSqFt() != null ? formDto.getFloorAreaSqFt().trim() : null);
+        if (formDto.getSpaceOwnership() != null) {
+            application.setSpaceOwnership(formDto.getSpaceOwnership());
+        }
+        application.setYearsInBusiness(formDto.getYearsInBusiness());
+        application.setYearsAtPresentAddress(formDto.getYearsAtPresentAddress());
+        application.setMonthlyTurnover(formDto.getMonthlyTurnover());
+        if (formDto.getOtherBankPos() != null) {
+            application.setOtherBankPos(formDto.getOtherBankPos());
+        }
+        application.setHasTradeLicenseDoc(formDto.isDocTradeLicense());
+        application.setHasNidDoc(formDto.isDocNationalId());
+        application.setHasPhotoDoc(formDto.isDocPhoto());
+        application.setHasBankProofDoc(formDto.isDocBankProof());
+        application.setHasTinCertDoc(formDto.isDocTinCert());
+        application.setHasBinDoc(formDto.isDocBin());
+        application.setHasPartnershipDeedDoc(formDto.isDocPartnershipDeed());
+        application.setHasOtherDoc(formDto.isDocOther());
+
         if (formDto.getBusinessType() != null) {
             application.setBusinessType(formDto.getBusinessType().trim());
         }
@@ -464,8 +564,10 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
         application.setContactNo(formDto.getContactNo().trim());
         application.setEmail(formDto.getEmail() != null ? formDto.getEmail().trim() : null);
-        application.setCompanyAddress(formDto.getCompanyAddress().trim());
-        if (formDto.getContactAddress() != null) {
+        if (formDto.getCompanyAddress() != null && !formDto.getCompanyAddress().isBlank()) {
+            application.setCompanyAddress(formDto.getCompanyAddress().trim());
+        }
+        if (formDto.getContactAddress() != null && !formDto.getContactAddress().isBlank()) {
             application.setContactAddress(formDto.getContactAddress().trim());
         }
         if (formDto.getDistrictId() != null) {
@@ -931,6 +1033,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         applyFormFields(application, formDto, currentUser);
         workflowService.resubmit(application, currentUser);
         Application updated = applicationRepository.save(application);
+        handleSupportingDocumentsUpload(updated, formDto);
         auditService.log(currentUser.getUsername(), "RESUBMIT_APPLICATION", "Application",
                 updated.getApplicationNo(), "Application edited and resubmitted by maker");
     }
@@ -1243,6 +1346,106 @@ public class ApplicationServiceImpl implements ApplicationService {
             return new java.io.ByteArrayInputStream(out.toByteArray());
         } catch (Exception e) {
             throw new BusinessException("Failed to generate applications Excel export: " + e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Resource getApplicationSupportingDocument(Long id, String docType, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+        ApplicationDocument doc = applicationDocumentRepository
+                .findByApplicationIdAndDocumentType(application.getId(), docType.toUpperCase())
+                .orElseThrow(() -> new com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException("No document found of type: " + docType));
+        try {
+            Path file = Paths.get(doc.getFilePath()).toAbsolutePath().normalize();
+            Resource resource = new org.springframework.core.io.UrlResource(file.toUri());
+            if (resource.exists() || resource.isReadable()) {
+                return resource;
+            } else {
+                throw new com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException("Could not read document file.");
+            }
+        } catch (java.net.MalformedURLException e) {
+            throw new com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException("Error reading document file: " + e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String getSupportingDocumentFileName(Long id, String docType) {
+        return applicationDocumentRepository
+                .findByApplicationIdAndDocumentType(id, docType.toUpperCase())
+                .map(ApplicationDocument::getFileName)
+                .orElse("document");
+    }
+
+    private void handleSupportingDocumentsUpload(Application application, ApplicationFormDto formDto) {
+        Path uploadDir = Paths.get("uploads/documents").toAbsolutePath().normalize();
+        try {
+            Files.createDirectories(uploadDir);
+        } catch (IOException e) {
+            throw new BusinessException("Could not initialize supporting documents directory: " + e.getMessage());
+        }
+
+        saveSingleSupportingDoc(application, "TRADE_LICENSE", formDto.getTradeLicenseFile(), formDto.isDocTradeLicense(), uploadDir);
+        saveSingleSupportingDoc(application, "NATIONAL_ID", formDto.getNidFile(), formDto.isDocNationalId(), uploadDir);
+        saveSingleSupportingDoc(application, "PASSPORT_PHOTO", formDto.getPhotoFile(), formDto.isDocPhoto(), uploadDir);
+        saveSingleSupportingDoc(application, "BANK_PROOF", formDto.getBankProofFile(), formDto.isDocBankProof(), uploadDir);
+        saveSingleSupportingDoc(application, "TIN_CERTIFICATE", formDto.getTinCertFile(), formDto.isDocTinCert(), uploadDir);
+        saveSingleSupportingDoc(application, "BIN", formDto.getBinFile(), formDto.isDocBin(), uploadDir);
+        saveSingleSupportingDoc(application, "PARTNERSHIP_DEED", formDto.getPartnershipDeedFile(), formDto.isDocPartnershipDeed(), uploadDir);
+        saveSingleSupportingDoc(application, "OTHERS", formDto.getOtherDocFile(), formDto.isDocOther(), uploadDir);
+    }
+
+    private void saveSingleSupportingDoc(Application application, String docType, org.springframework.web.multipart.MultipartFile file, boolean isChecked, Path uploadDir) {
+        if (file != null && !file.isEmpty()) {
+            String originalFilename = file.getOriginalFilename();
+            String ext = "";
+            if (originalFilename != null && originalFilename.contains(".")) {
+                ext = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+            }
+            if (!List.of(".pdf", ".jpg", ".jpeg", ".png").contains(ext)) {
+                throw new BusinessException("Supporting documents must be in PDF, JPG, or PNG format.");
+            }
+            if (file.getSize() > 10 * 1024 * 1024) { // 10MB
+                throw new BusinessException("Document size exceeds maximum allowed limit of 10MB.");
+            }
+            try {
+                String storedFileName = application.getApplicationNo() + "_" + docType.toLowerCase() + ext;
+                Path targetPath = uploadDir.resolve(storedFileName);
+                Files.write(targetPath, file.getBytes(),
+                        StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+
+                ApplicationDocument doc = applicationDocumentRepository
+                        .findByApplicationIdAndDocumentType(application.getId(), docType)
+                        .orElse(ApplicationDocument.builder()
+                                .application(application)
+                                .documentType(docType)
+                                .build());
+                doc.setFileName(originalFilename != null ? originalFilename : storedFileName);
+                doc.setFilePath(targetPath.toString());
+                doc.setFileSize(file.getSize());
+                doc.setContentType(file.getContentType());
+                doc.setUploadedAt(LocalDateTime.now());
+                applicationDocumentRepository.save(doc);
+                setApplicationDocFlag(application, docType, true);
+            } catch (IOException e) {
+                throw new BusinessException("Failed to save supporting document " + docType + ": " + e.getMessage());
+            }
+        } else if (isChecked) {
+            setApplicationDocFlag(application, docType, true);
+        }
+    }
+
+    private void setApplicationDocFlag(Application application, String docType, boolean val) {
+        switch (docType) {
+            case "TRADE_LICENSE" -> application.setHasTradeLicenseDoc(val);
+            case "NATIONAL_ID" -> application.setHasNidDoc(val);
+            case "PASSPORT_PHOTO" -> application.setHasPhotoDoc(val);
+            case "BANK_PROOF" -> application.setHasBankProofDoc(val);
+            case "TIN_CERTIFICATE" -> application.setHasTinCertDoc(val);
+            case "BIN" -> application.setHasBinDoc(val);
+            case "PARTNERSHIP_DEED" -> application.setHasPartnershipDeedDoc(val);
+            case "OTHERS" -> application.setHasOtherDoc(val);
         }
     }
 }

@@ -165,11 +165,11 @@ class ApplicationValidationTest {
         String[] validNames = {
                 "Md. Abdur Rahim",
                 "RAHIM GROCERY STORE",
-                "à¦°à¦¹à¦¿à¦® à¦à¦¨à§à¦Ÿà¦¾à¦°à¦ªà§à¦°à¦¾à¦‡à¦œ",
-                "à¦®à§‡à¦¸à¦¾à¦°à§à¦¸ à¦•-à¦– à¦Ÿà§à¦°à§‡à¦¡à¦¾à¦°à§à¦¸",
+                "\u09B0\u09B9\u09BF\u09AE \u098F\u09A8\u09CD\u099F\u09BE\u09B0\u09AA\u09CD\u09B0\u09BE\u0987\u099C",
+                "\u09AE\u09C7\u09B8\u09BE\u09B0\u09CD\u09B8 \u0995-\u0996 \u099F\u09CD\u09B0\u09C7\u09A1\u09BE\u09B0\u09CD\u09B8",
                 "Rahim's Super-Shop",
                 "Mr. John O'Connor-Smith",
-                "à¦®à§‡à¦¸à¦¾à¦°à§à¦¸ à¦œà¦¨'à¦¸ à¦Ÿà§à¦°à§‡à¦¡à¦¿à¦‚"
+                "\u09AE\u09C7\u09B8\u09BE\u09B0\u09CD\u09B8 \u099C\u09A8'\u09B8 \u099F\u09CD\u09B0\u09C7\u09A1\u09BF\u0982"
         };
 
         for (String name : validNames) {
@@ -190,7 +190,7 @@ class ApplicationValidationTest {
                 "Store & Co.",
                 "Store (Main)",
                 "Rahim123",
-                "à¦®à§‡à¦¸à¦¾à¦°à§à¦¸/à¦°à¦¹à¦¿à¦®"
+                "\u09AE\u09C7\u09B8\u09BE\u09B0\u09CD\u09B8/\u09B0\u09B9\u09BF\u09AE"
         };
 
         for (String name : invalidNames) {
@@ -288,7 +288,7 @@ class ApplicationValidationTest {
     @DisplayName("Remarks with standard sentence characters should pass validation")
     void testRemarksWithSentenceCharacters() {
         ApplicationFormDto form = createValidDto();
-        form.setRemarks("Merchant has 3 outlets! Contact: 01711234567, email: test@example.com (Motijheel branch) - Retail & Grocery 100%. à¦¬à¦¾à¦‚à¦²à¦¾ à¦¨à§‹à¦Ÿà¥¤");
+        form.setRemarks("Merchant has 3 outlets! Contact: 01711234567, email: test@example.com (Motijheel branch) - Retail & Grocery 100%. \u09AC\u09BE\u0982\u09B2\u09BE \u09A8\u09CB\u099F\u0964");
 
         Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
         assertTrue(violations.isEmpty(), "Expected remarks with sentence characters to be valid");

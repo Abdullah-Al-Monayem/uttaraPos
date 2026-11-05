@@ -27,6 +27,10 @@ public interface ApplicationService {
 
     Resource getApplicationDocument(Long id, User currentUser);
 
+    Resource getApplicationSupportingDocument(Long id, String docType, User currentUser);
+
+    String getSupportingDocumentFileName(Long id, String docType);
+
     // Adds one new terminal to an application that's already past the initial
     // approval stage (e.g. a merchant adding a new branch later), without
     // touching any of its existing terminals. The new terminal starts pending

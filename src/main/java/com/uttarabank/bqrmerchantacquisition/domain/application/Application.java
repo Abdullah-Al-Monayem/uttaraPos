@@ -62,42 +62,169 @@ public class Application {
     @JoinColumn(name = "updated_by")
     private User updatedBy;
 
-    // Merchant Information
+    // Business Information (Image 1)
     @Column(name = "merchant_name", nullable = false, length = 150)
-    private String merchantName;
+    private String merchantName; // Legal Name
 
-    @Column(name = "owner_name", nullable = false, length = 150)
-    private String ownerName;
+    @Column(name = "outlet_name", length = 150)
+    private String outletName; // Commercial/Outlet Name
 
-    @Column(name = "business_type", nullable = false, length = 100)
-    private String businessType;
-
-    @Column(name = "merchant_type", nullable = false, length = 100)
-    private String merchantType;
-
-    @Column(name = "contact_no", nullable = false, length = 20)
-    private String contactNo;
-
-    @Column(name = "email", length = 100)
-    private String email;
-
-    @Column(name = "company_address", nullable = false, length = 300)
-    private String companyAddress;
+    @Column(name = "outlet_address", length = 300)
+    private String outletAddress; // Outlet Address
 
     @Column(name = "contact_address", nullable = false, length = 300)
-    private String contactAddress;
+    private String contactAddress; // Preserved for compatibility
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "district_id")
     private com.uttarabank.bqrmerchantacquisition.domain.location.District districtRef;
 
     @Column(name = "district", nullable = false, length = 100)
-    private String district;
+    private String district; // City
 
     @Column(name = "postal_code", length = 20)
     private String postalCode;
 
-    // Settlement Information
+    @Column(name = "outlet_location", length = 20)
+    @Builder.Default
+    private String outletLocation = "Urban"; // Urban / Rural
+
+    @Column(name = "trade_license_no", length = 50)
+    private String tradeLicenseNo;
+
+    @Column(name = "tin", length = 50)
+    private String tin; // TIN/e-TIN
+
+    @Column(name = "bin", length = 50)
+    private String bin; // BIN
+
+    @Column(name = "contact_no", nullable = false, length = 20)
+    private String contactNo; // Phone/Mobile
+
+    @Column(name = "sms_notification_mobile", length = 20)
+    private String smsNotificationMobile;
+
+    @Column(name = "email", length = 100)
+    private String email;
+
+    // Head Office Details
+    @Column(name = "head_office_address", length = 300)
+    private String headOfficeAddress;
+
+    @Column(name = "company_address", nullable = false, length = 300)
+    private String companyAddress; // Preserved for compatibility
+
+    @Column(name = "head_office_phone", length = 20)
+    private String headOfficePhone;
+
+    @Column(name = "head_office_email", length = 100)
+    private String headOfficeEmail;
+
+    // Contact Person Details
+    @Column(name = "contact_person_name", length = 150)
+    private String contactPersonName;
+
+    @Column(name = "contact_person_designation", length = 100)
+    private String contactPersonDesignation;
+
+    @Column(name = "contact_person_post_location", length = 150)
+    private String contactPersonPostLocation;
+
+    @Column(name = "contact_person_phone", length = 20)
+    private String contactPersonPhone;
+
+    @Column(name = "contact_person_email", length = 100)
+    private String contactPersonEmail;
+
+    // Business Details (Image 2)
+    @Column(name = "business_type", nullable = false, length = 100)
+    private String businessType; // Sole Proprietorship / Partnership / Limited Company / Other
+
+    @Column(name = "merchant_type", length = 100)
+    @Builder.Default
+    private String merchantType = "Regular Merchant";
+
+    @Column(name = "owner_name", nullable = false, length = 150)
+    private String ownerName; // Name of Proprietor/Managing Director/Representative
+
+    @Column(name = "proprietor_address", length = 300)
+    private String proprietorAddress;
+
+    @Column(name = "proprietor_nid", length = 30)
+    private String proprietorNid;
+
+    @Column(name = "proprietor_phone", length = 20)
+    private String proprietorPhone;
+
+    @Column(name = "proprietor_email", length = 100)
+    private String proprietorEmail;
+
+    @Column(name = "nature_of_business", length = 150)
+    private String natureOfBusiness;
+
+    @Column(name = "merchant_category_code", length = 20)
+    private String merchantCategoryCode; // MCC
+
+    @Column(name = "floor_area_sq_ft", length = 50)
+    private String floorAreaSqFt;
+
+    @Column(name = "space_ownership", length = 20)
+    @Builder.Default
+    private String spaceOwnership = "Owned"; // Owned / Rented
+
+    @Column(name = "years_in_business")
+    private Integer yearsInBusiness;
+
+    @Column(name = "years_at_present_address")
+    private Integer yearsAtPresentAddress;
+
+    @Column(name = "monthly_turnover", precision = 18, scale = 2)
+    private BigDecimal monthlyTurnover;
+
+    @Column(name = "other_bank_pos", length = 10)
+    @Builder.Default
+    private String otherBankPos = "No"; // Yes / No
+
+    // Required Documents Check Flags (Image 3)
+    @Column(name = "has_trade_license_doc", nullable = false)
+    @Builder.Default
+    private boolean hasTradeLicenseDoc = false;
+
+    @Column(name = "has_nid_doc", nullable = false)
+    @Builder.Default
+    private boolean hasNidDoc = false;
+
+    @Column(name = "has_photo_doc", nullable = false)
+    @Builder.Default
+    private boolean hasPhotoDoc = false;
+
+    @Column(name = "has_bank_proof_doc", nullable = false)
+    @Builder.Default
+    private boolean hasBankProofDoc = false;
+
+    @Column(name = "has_tin_cert_doc", nullable = false)
+    @Builder.Default
+    private boolean hasTinCertDoc = false;
+
+    @Column(name = "has_bin_doc", nullable = false)
+    @Builder.Default
+    private boolean hasBinDoc = false;
+
+    @Column(name = "has_partnership_deed_doc", nullable = false)
+    @Builder.Default
+    private boolean hasPartnershipDeedDoc = false;
+
+    @Column(name = "has_other_doc", nullable = false)
+    @Builder.Default
+    private boolean hasOtherDoc = false;
+
+    // Attached Supporting Required Documents
+    @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OrderBy("id ASC")
+    @Builder.Default
+    private List<ApplicationDocument> documents = new ArrayList<>();
+
+    // Settlement Information (Image 3 & existing)
     @Column(name = "payment_method", nullable = false, length = 50)
     @Builder.Default
     private String paymentMethod = "Real-Time";

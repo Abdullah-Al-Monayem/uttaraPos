@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -31,19 +32,63 @@ public class ApplicationResponseDto {
     private String authorizedByFullName;
     private String approvedByFullName;
 
-    // Merchant Information
-    private String merchantName;
-    private String ownerName;
-    private String businessType;
-    private String merchantType;
-    private String contactNo;
-    private String email;
-    private String companyAddress;
+    // 1. Business Information
+    private String merchantName; // Legal Name
+    private String outletName; // Commercial/Outlet Name
+    private String outletAddress;
     private String contactAddress;
     private String district;
     private String postalCode;
+    private String outletLocation;
+    private String tradeLicenseNo;
+    private String tin;
+    private String bin;
+    private String contactNo;
+    private String smsNotificationMobile;
+    private String email;
 
-    // Settlement Information
+    // Head Office Details
+    private String headOfficeAddress;
+    private String companyAddress;
+    private String headOfficePhone;
+    private String headOfficeEmail;
+
+    // Contact Person Details
+    private String contactPersonName;
+    private String contactPersonDesignation;
+    private String contactPersonPostLocation;
+    private String contactPersonPhone;
+    private String contactPersonEmail;
+
+    // 2. Business Details
+    private String businessType;
+    private String merchantType;
+    private String ownerName;
+    private String proprietorAddress;
+    private String proprietorNid;
+    private String proprietorPhone;
+    private String proprietorEmail;
+    private String natureOfBusiness;
+    private String merchantCategoryCode;
+    private String floorAreaSqFt;
+    private String spaceOwnership;
+    private Integer yearsInBusiness;
+    private Integer yearsAtPresentAddress;
+    private BigDecimal monthlyTurnover;
+    private String otherBankPos;
+
+    // 3. Required Documents Flags & Uploaded Details
+    private boolean hasTradeLicenseDoc;
+    private boolean hasNidDoc;
+    private boolean hasPhotoDoc;
+    private boolean hasBankProofDoc;
+    private boolean hasTinCertDoc;
+    private boolean hasBinDoc;
+    private boolean hasPartnershipDeedDoc;
+    private boolean hasOtherDoc;
+    private Map<String, String> uploadedDocuments; // docType -> fileName
+
+    // 4. Settlement Information
     private String paymentMethod;
     private String settlementAccount;
     private String accountName;
@@ -51,24 +96,25 @@ public class ApplicationResponseDto {
     private String bankBranch;
     private String routingNo;
 
-    // Terminal Information (one merchant application -> many terminals)
+    // 5. Terminal Information (one merchant application -> many terminals)
     private List<TerminalResponseDto> terminals;
 
-    // MDR Configuration
+    // 6. MDR Configuration
     private BigDecimal onUsMdrAccount;
     private BigDecimal onUsMdrCredit;
     private BigDecimal otherMdrAccount;
     private BigDecimal otherMdrCredit;
 
-    // Transaction Limit
+    // 7. Transaction Limit
     private BigDecimal dailyLimit;
     private BigDecimal monthlyLimit;
     private FeesType feesType;
 
-    // Workflow
+    // 8. Workflow & Audit
     private ApplicationStatus status;
     private String remarks;
     private String rejectionReason;
+    private String applicationFormFileName;
 
     // Timestamps
     private LocalDateTime createdAt;
@@ -147,72 +193,5 @@ public class ApplicationResponseDto {
             return "Ready: " + ready + "/" + total;
         }
         return "Ready";
-    }
-
-    public boolean isAdditionalTerminalRequest() {
-        return getPendingTerminalsCount() > 0 && getActiveTerminalsCount() > 0;
-    }
-
-    public boolean isHasTerminalsPendingBranchAuth() {
-        if (status == ApplicationStatus.REJECTED || status == ApplicationStatus.DRAFT) {
-            return false;
-        }
-        if (terminals == null || terminals.isEmpty()) {
-            return false;
-        }
-        return terminals.stream()
-                .anyMatch(t -> t.getStatus() == com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.PENDING_APPROVAL);
-    }
-
-    public boolean isHasTerminalsPendingCdApproval() {
-        if (status == ApplicationStatus.REJECTED || status == ApplicationStatus.DRAFT) {
-            return false;
-        }
-        if (terminals == null || terminals.isEmpty()) {
-            return false;
-        }
-        return terminals.stream()
-                .anyMatch(t -> t.getStatus() == com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus.AUTHORIZED_BY_BRANCH);
-    }
-
-    public String getNewTerminalBadgeText() {
-        long pending = getPendingTerminalsCount();
-        if (pending <= 0) {
-            return null;
-        }
-        return "+" + pending + " New Terminal" + (pending > 1 ? "s" : "");
-    }
-
-    public String getDailyLimitInWords() {
-        return convertToWords(dailyLimit);
-    }
-
-    public String getMonthlyLimitInWords() {
-        return convertToWords(monthlyLimit);
-    }
-
-    private static String convertToWords(BigDecimal amount) {
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            return "";
-        }
-        long num = amount.longValue();
-        if (num <= 0) return "";
-
-        String[] units = {"", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
-                "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"};
-        String[] tens = {"", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"};
-
-        String words = numToWords(num, units, tens).trim();
-        return words.isEmpty() ? "" : words + " Taka Only";
-    }
-
-    private static String numToWords(long n, String[] units, String[] tens) {
-        if (n == 0) return "";
-        if (n < 20) return units[(int) n];
-        if (n < 100) return tens[(int) (n / 10)] + (n % 10 != 0 ? " " + units[(int) (n % 10)] : "");
-        if (n < 1000) return units[(int) (n / 100)] + " Hundred" + (n % 100 != 0 ? " " + numToWords(n % 100, units, tens) : "");
-        if (n < 100000) return numToWords(n / 1000, units, tens) + " Thousand" + (n % 1000 != 0 ? " " + numToWords(n % 1000, units, tens) : "");
-        if (n < 10000000) return numToWords(n / 100000, units, tens) + " Lakh" + (n % 100000 != 0 ? " " + numToWords(n % 100000, units, tens) : "");
-        return numToWords(n / 10000000, units, tens) + " Crore" + (n % 10000000 != 0 ? " " + numToWords(n % 10000000, units, tens) : "");
     }
 }

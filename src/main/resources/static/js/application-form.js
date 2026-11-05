@@ -139,6 +139,36 @@ function initApplicationForm(config) {
 
     // 13. Setup Acknowledgment Checkbox Binding
     setupAcknowledgmentCheckbox();
+    initDocumentCheckboxes();
+}
+
+function handleDocCheckboxToggle(cbId, boxId, cardId, fileInputId) {
+    const cb = document.getElementById(cbId);
+    const box = document.getElementById(boxId);
+    const card = document.getElementById(cardId);
+    if (!cb) return;
+    if (cb.checked) {
+        if (box) box.style.display = 'block';
+        if (card) card.classList.add('active');
+    } else {
+        if (box) box.style.display = 'none';
+        if (card) card.classList.remove('active');
+        const fileIn = document.getElementById(fileInputId);
+        if (fileIn) fileIn.value = '';
+    }
+}
+
+function initDocumentCheckboxes() {
+    ['docTradeLicense', 'docNationalId', 'docPhoto', 'docBankProof', 'docTinCert', 'docBin', 'docPartnershipDeed', 'docOther'].forEach(function (docKey) {
+        const cbId = 'cb_' + docKey;
+        const boxId = 'box_' + docKey;
+        const cardId = 'card_' + docKey;
+        const fileInputId = 'file_' + docKey.replace('doc', '').toLowerCase();
+        const cb = document.getElementById(cbId);
+        if (cb && cb.checked) {
+            handleDocCheckboxToggle(cbId, boxId, cardId, fileInputId);
+        }
+    });
 }
 
 // ----------------------------------------------------

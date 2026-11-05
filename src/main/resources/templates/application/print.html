@@ -12,49 +12,53 @@
             font-family: Arial, sans-serif;
             color: #212529;
             background: #fff;
-            padding: 30px;
+            padding: 24px;
         }
 
         .header-box {
             border-bottom: 2px solid #006A4E;
-            padding-bottom: 15px;
-            margin-bottom: 25px;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
         }
 
         .section-title {
             background-color: #f1f8f5;
             color: #006A4E;
             font-weight: bold;
-            padding: 6px 12px;
-            margin-top: 20px;
-            margin-bottom: 12px;
+            font-size: 13px;
+            padding: 5px 10px;
+            margin-top: 14px;
+            margin-bottom: 8px;
             border-left: 4px solid #006A4E;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         .data-table td {
-            padding: 6px 10px;
-            font-size: 14px;
+            padding: 5px 8px;
+            font-size: 12px;
+            vertical-align: middle;
         }
 
         .data-table td.label {
-            width: 30%;
+            width: 22%;
             font-weight: bold;
             color: #555;
             background-color: #fafafa;
         }
 
         .signature-box {
-            margin-top: 60px;
+            margin-top: 45px;
             display: flex;
             justify-content: space-between;
         }
 
         .sig-line {
-            width: 200px;
+            width: 180px;
             border-top: 1px dashed #333;
             text-align: center;
             padding-top: 5px;
-            font-size: 13px;
+            font-size: 11px;
             font-weight: bold;
         }
 
@@ -71,65 +75,120 @@
 
 <body>
     <!-- Print action button -->
-    <div class="no-print mb-4 d-flex justify-content-between">
+    <div class="no-print mb-3 d-flex justify-content-between">
         <button onclick="window.close()" class="btn btn-secondary btn-sm">Close Window</button>
         <button onclick="window.print()" class="btn btn-success btn-sm">Print Application Form</button>
     </div>
 
     <div class="header-box d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center">
-            <img th:src="@{/images/logo-dashboard.png}" src="/images/logo-dashboard.png" alt="Logo" style="height: 55px; margin-right: 15px;">
+            <img th:src="@{/images/logo-dashboard.png}" src="/images/logo-dashboard.png" alt="Logo" style="height: 48px; margin-right: 14px;">
             <div>
-                <h3 class="mb-0 fw-bold" style="color: #006A4E;">UTTARA BANK PLC</h3>
-                <h6 class="mb-0 text-muted">POS Management System Application Form</h6>
+                <h4 class="mb-0 fw-bold" style="color: #006A4E;">UTTARA BANK PLC</h4>
+                <div class="text-muted small fw-semibold">POS Management System Merchant Application</div>
             </div>
         </div>
         <div class="text-end">
-            <div class="fw-bold fs-5" style="color: #006A4E;" th:text="${app.applicationNo}">BQR-20260823-1001</div>
-            <div class="small text-muted" th:text="'Date: ' + ${#temporals.format(app.createdAt, 'dd MMM yyyy')}">Date</div>
+            <div class="fw-bold fs-6" style="color: #006A4E;" th:text="${app.applicationNo}">BQR-20260823-1001</div>
+            <div class="small text-muted" th:text="'Agreement Date: ' + ${app.agreementDate != null ? #temporals.format(app.agreementDate, 'dd MMM yyyy') : 'N/A'}">Date</div>
             <div class="small fw-bold" th:text="'Status: ' + ${app.status.displayName}">Status</div>
         </div>
     </div>
 
-    <!-- Section 1: Merchant & Business Info -->
-    <div class="section-title">1. Merchant & Business Details</div>
+    <!-- Section 1: Business Information -->
+    <div class="section-title">1. Business Information</div>
     <table class="table table-bordered data-table mb-0">
         <tr>
-            <td class="label">Merchant Legal Name:</td>
-            <td th:text="${app.merchantName}">Merchant Name</td>
-            <td class="label">Owner Name:</td>
-            <td th:text="${app.ownerName}">Owner Name</td>
+            <td class="label">Legal Name:</td>
+            <td class="fw-bold" th:text="${app.merchantName}">Uttara Foods Ltd</td>
+            <td class="label">Commercial/Outlet Name:</td>
+            <td th:text="${app.outletName != null and !app.outletName.isBlank() ? app.outletName : app.merchantName}">Uttara Bakeries</td>
         </tr>
         <tr>
-            <td class="label">Business / Merchant Type:</td>
-            <td th:text="${(app.businessType != null ? app.businessType : '') + ' / ' + (app.merchantType != null ? app.merchantType : '')}">Retail</td>
-            <td class="label">Contact No:</td>
-            <td th:text="${app.contactNo}">01712345678</td>
+            <td class="label">Outlet Address:</td>
+            <td th:text="${app.outletAddress != null and !app.outletAddress.isBlank() ? app.outletAddress : (app.contactAddress != null ? app.contactAddress : 'N/A')}">Outlet Address</td>
+            <td class="label">City / District & Postal:</td>
+            <td th:text="${(app.district != null ? app.district : '') + (app.postalCode != null ? ' - ' + app.postalCode : '')}">Dhaka - 1000</td>
         </tr>
         <tr>
-            <td class="label">Email Address:</td>
-            <td th:text="${app.email != null ? app.email : 'N/A'}">N/A</td>
-            <td class="label">Agreement Date:</td>
-            <td th:text="${app.agreementDate != null ? #temporals.format(app.agreementDate, 'dd MMM yyyy') : 'N/A'}">N/A</td>
+            <td class="label">Outlet Location:</td>
+            <td th:text="${app.outletLocation != null ? app.outletLocation : 'Urban'}">Urban</td>
+            <td class="label">Trade License No.:</td>
+            <td th:text="${app.tradeLicenseNo != null and !app.tradeLicenseNo.isBlank() ? app.tradeLicenseNo : 'N/A'}">N/A</td>
         </tr>
         <tr>
-            <td class="label">Company Address:</td>
-            <td colspan="3" th:text="${app.companyAddress + (app.district != null ? ', ' + app.district : '') + (app.postalCode != null ? ' - ' + app.postalCode : '')}">Address</td>
+            <td class="label">TIN / e-TIN:</td>
+            <td th:text="${app.tin != null and !app.tin.isBlank() ? app.tin : 'N/A'}">N/A</td>
+            <td class="label">BIN:</td>
+            <td th:text="${app.bin != null and !app.bin.isBlank() ? app.bin : 'N/A'}">N/A</td>
         </tr>
         <tr>
-            <td class="label">Remarks / Notes:</td>
-            <td colspan="3" th:text="${app.remarks != null and !app.remarks.isBlank() ? app.remarks : 'N/A'}">N/A</td>
+            <td class="label">Phone / Mobile:</td>
+            <td th:text="${app.contactNo}">01711234567</td>
+            <td class="label">SMS Notification Mobile:</td>
+            <td th:text="${app.smsNotificationMobile != null and !app.smsNotificationMobile.isBlank() ? app.smsNotificationMobile : 'N/A'}">N/A</td>
+        </tr>
+        <tr>
+            <td class="label">e-mail:</td>
+            <td th:text="${app.email != null and !app.email.isBlank() ? app.email : 'N/A'}">N/A</td>
+            <td class="label">Head Office Address:</td>
+            <td th:text="${app.headOfficeAddress != null and !app.headOfficeAddress.isBlank() ? app.headOfficeAddress : 'N/A'}">N/A</td>
+        </tr>
+        <tr>
+            <td class="label">Head Office Phone & Email:</td>
+            <td th:text="${(app.headOfficePhone != null ? app.headOfficePhone : '') + (app.headOfficeEmail != null ? ' / ' + app.headOfficeEmail : '')}">N/A</td>
+            <td class="label">Contact Person Details:</td>
+            <td th:text="${(app.contactPersonName != null ? app.contactPersonName : 'N/A') + (app.contactPersonDesignation != null ? ' (' + app.contactPersonDesignation + ')' : '') + (app.contactPersonPhone != null ? ' - ' + app.contactPersonPhone : '')}">N/A</td>
         </tr>
     </table>
 
-    <!-- Section 2: Banking & Settlement Info -->
-    <div class="section-title">2. Settlement & Banking Information</div>
+    <!-- Section 2: Business Details -->
+    <div class="section-title">2. Business Details</div>
+    <table class="table table-bordered data-table mb-0">
+        <tr>
+            <td class="label">Business Type:</td>
+            <td th:text="${app.businessType != null ? app.businessType : 'Sole Proprietorship'}">Sole Proprietorship</td>
+            <td class="label">Proprietor / MD / Rep:</td>
+            <td class="fw-bold" th:text="${app.ownerName}">Md. Abdur Rahim</td>
+        </tr>
+        <tr>
+            <td class="label">Proprietor Address:</td>
+            <td th:text="${app.proprietorAddress != null and !app.proprietorAddress.isBlank() ? app.proprietorAddress : 'N/A'}">N/A</td>
+            <td class="label">Proprietor NID:</td>
+            <td th:text="${app.proprietorNid != null and !app.proprietorNid.isBlank() ? app.proprietorNid : 'N/A'}">N/A</td>
+        </tr>
+        <tr>
+            <td class="label">Proprietor Phone & Email:</td>
+            <td th:text="${(app.proprietorPhone != null ? app.proprietorPhone : '') + (app.proprietorEmail != null ? ' / ' + app.proprietorEmail : '')}">N/A</td>
+            <td class="label">Nature of Business:</td>
+            <td th:text="${app.natureOfBusiness != null and !app.natureOfBusiness.isBlank() ? app.natureOfBusiness : 'N/A'}">N/A</td>
+        </tr>
+        <tr>
+            <td class="label">Merchant Category Code (MCC):</td>
+            <td th:text="${app.merchantCategoryCode != null and !app.merchantCategoryCode.isBlank() ? app.merchantCategoryCode : 'N/A'}">N/A</td>
+            <td class="label">Floor Area & Ownership:</td>
+            <td th:text="${(app.floorAreaSqFt != null ? app.floorAreaSqFt + ' Sq. Ft.' : 'N/A') + ' / ' + (app.spaceOwnership != null ? app.spaceOwnership : 'N/A')}">N/A</td>
+        </tr>
+        <tr>
+            <td class="label">Years in Business & At Addr:</td>
+            <td th:text="${(app.yearsInBusiness != null ? app.yearsInBusiness + ' yrs' : 'N/A') + ' / ' + (app.yearsAtPresentAddress != null ? app.yearsAtPresentAddress + ' yrs' : 'N/A')}">N/A</td>
+            <td class="label">Monthly Turnover (BDT):</td>
+            <td class="fw-bold" th:text="${app.monthlyTurnover != null and !app.monthlyTurnover.isBlank() ? app.monthlyTurnover : 'N/A'}">N/A</td>
+        </tr>
+        <tr>
+            <td class="label">Other Bank POS Terminal:</td>
+            <td colspan="3" th:text="${app.otherBankPos != null ? app.otherBankPos : 'No'}">No</td>
+        </tr>
+    </table>
+
+    <!-- Section 3: Banking & Settlement Info -->
+    <div class="section-title">3. Settlement & MDR Configuration</div>
     <table class="table table-bordered data-table mb-0">
         <tr>
             <td class="label">Settlement Account:</td>
-            <td class="fw-bold" th:text="${app.settlementAccount}">0123456789012</td>
+            <td class="fw-bold fs-6" style="color: #006A4E;" th:text="${app.settlementAccount}">0123456789012</td>
             <td class="label">Account Name:</td>
-            <td th:text="${app.accountName}">Account Name</td>
+            <td class="fw-bold" th:text="${app.accountName}">Account Name</td>
         </tr>
         <tr>
             <td class="label">Branch Name & Code:</td>
@@ -137,30 +196,90 @@
             <td class="label">Payment Method:</td>
             <td th:text="${app.paymentMethod}">Real-Time</td>
         </tr>
-    </table>
-
-    <!-- Section 3: Terminals -->
-    <div class="section-title">3. Terminal Information</div>
-    <table class="table table-bordered data-table mb-0">
         <tr>
-            <td class="label">Terminal Name</td>
-            <td class="label">Location</td>
-            <td class="label">Contact No</td>
-            <td class="label">MCC</td>
+            <td class="label">MDR (On-us Account / Credit):</td>
+            <td th:text="${(app.onUsMdrAccount != null ? app.onUsMdrAccount : 0) + '% / ' + (app.onUsMdrCredit != null ? app.onUsMdrCredit : 0) + '%'}">0.50% / 0.50%</td>
+            <td class="label">MDR (Other Account / Credit):</td>
+            <td th:text="${(app.otherMdrAccount != null ? app.otherMdrAccount : 0) + '% / ' + (app.otherMdrCredit != null ? app.otherMdrCredit : 0) + '%'}">1.00% / 1.00%</td>
         </tr>
-        <tr th:each="term : ${app.terminals}">
-            <td th:text="${term.terminalName}">Counter-01</td>
-            <td th:text="${term.location}">Location</td>
-            <td th:text="${term.terminalMobileNo != null ? term.terminalMobileNo : 'N/A'}">01700000000</td>
-            <td th:text="${term.mcc}">5411</td>
+        <tr>
+            <td class="label">Daily Limit (BDT):</td>
+            <td th:text="${app.dailyLimit != null ? #numbers.formatDecimal(app.dailyLimit, 1, 'COMMA', 2, 'POINT') : '0.00'}">500,000.00</td>
+            <td class="label">Monthly Limit (BDT):</td>
+            <td th:text="${app.monthlyLimit != null ? #numbers.formatDecimal(app.monthlyLimit, 1, 'COMMA', 2, 'POINT') : '0.00'}">10,000,000.00</td>
+        </tr>
+        <tr th:if="${(app.bankName != null and !app.bankName.isBlank()) or (app.routingNo != null and !app.routingNo.isBlank())}">
+            <td class="label">IBFT Bank & Branch:</td>
+            <td th:text="${(app.bankName != null ? app.bankName : '') + (app.bankBranch != null ? ', ' + app.bankBranch : '')}">Sonali Bank</td>
+            <td class="label">IBFT Routing No:</td>
+            <td th:text="${app.routingNo}">200260145</td>
         </tr>
     </table>
 
-    <!-- Section 4: Merchant Declaration -->
-    <div class="section-title">4. Terms & Declaration</div>
-    <p class="small text-muted" style="line-height: 1.5;">
-        I/We hereby declare that the information provided above is true, complete, and correct. I/We agree to abide by all the terms, conditions, and regulations set forth by Uttara Bank PLC and Bangladesh Bank regarding the operation of POS merchant services.
+    <!-- Section 4: Required Documents Checklist -->
+    <div class="section-title">4. Required Documents Checklist</div>
+    <table class="table table-bordered data-table mb-0 text-center">
+        <thead class="table-light">
+            <tr>
+                <th>Trade License</th>
+                <th>National ID</th>
+                <th>Photograph</th>
+                <th>Bank Proof</th>
+                <th>e-TIN Cert</th>
+                <th>BIN</th>
+                <th>Deed</th>
+                <th>Others</th>
+                <th>Form (PDF)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td th:text="${app.hasTradeLicenseDoc ? 'YES' : 'NO'}">YES</td>
+                <td th:text="${app.hasNidDoc ? 'YES' : 'NO'}">YES</td>
+                <td th:text="${app.hasPhotoDoc ? 'YES' : 'NO'}">YES</td>
+                <td th:text="${app.hasBankProofDoc ? 'YES' : 'NO'}">YES</td>
+                <td th:text="${app.hasTinCertDoc ? 'YES' : 'NO'}">YES</td>
+                <td th:text="${app.hasBinDoc ? 'YES' : 'NO'}">YES</td>
+                <td th:text="${app.hasPartnershipDeedDoc ? 'YES' : 'NO'}">NO</td>
+                <td th:text="${app.hasOtherDoc ? 'YES' : 'NO'}">NO</td>
+                <td th:text="${app.documentAvailable ? 'YES' : 'NO'}">YES</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Section 5: Terminals -->
+    <div class="section-title">5. Terminal Information</div>
+    <table class="table table-bordered data-table mb-0">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 50px;" class="text-center">#</th>
+                <th>Terminal Name</th>
+                <th>Location</th>
+                <th>Terminal Mobile</th>
+                <th>MCC Code</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="term, stat : ${app.terminals}">
+                <td class="text-center" th:text="${stat.count}">1</td>
+                <td class="fw-bold" th:text="${term.terminalName}">Counter-01</td>
+                <td th:text="${term.location}">Location</td>
+                <td th:text="${term.terminalMobileNo != null ? term.terminalMobileNo : 'N/A'}">01700000000</td>
+                <td th:text="${term.mcc}">5411</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Section 6: Terms & Declaration -->
+    <div class="section-title">6. Terms & Declaration</div>
+    <p class="small text-muted mb-0" style="font-size: 11px; line-height: 1.4;">
+        I/We hereby declare that all information and documents provided in this application are authentic, complete, and verified. I/We agree to strictly comply with all rules and regulations of Uttara Bank PLC and Bangladesh Bank regarding POS merchant operations.
     </p>
+
+    <!-- Remarks if any -->
+    <div class="mt-2" th:if="${app.remarks != null and !app.remarks.isBlank()}">
+        <span class="small fw-bold">Remarks: </span><span class="small text-secondary" th:text="${app.remarks}">Remarks</span>
+    </div>
 
     <!-- Signatures -->
     <div class="signature-box">
@@ -169,6 +288,9 @@
         </div>
         <div class="sig-line">
             Branch Maker / Officer
+        </div>
+        <div class="sig-line">
+            Branch Manager / Checker
         </div>
         <div class="sig-line">
             Head Office / CD Admin

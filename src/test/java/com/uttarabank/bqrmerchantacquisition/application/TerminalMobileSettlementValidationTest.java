@@ -66,6 +66,9 @@ class TerminalMobileSettlementValidationTest {
     private ApplicationFormRepository applicationFormRepository;
 
     @Mock
+    private com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationDocumentRepository applicationDocumentRepository;
+
+    @Mock
     private TerminalRepository terminalRepository;
 
     @Mock

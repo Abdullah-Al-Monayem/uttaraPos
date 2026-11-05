@@ -9,6 +9,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -19,6 +21,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -42,41 +45,22 @@ public class ApplicationFormDto {
     // Branch & User Information
     private Long branchId;
 
-    // Merchant Information
-    @NotBlank(message = "Merchant Name is required")
-    @Size(max = 150, message = "Merchant Name cannot exceed 150 characters")
-    private String merchantName;
+    // ==========================================
+    // 1. Business Information (Part 1 Sample)
+    // ==========================================
+    @NotBlank(message = "Legal Name is required")
+    @Size(max = 150, message = "Legal Name cannot exceed 150 characters")
+    private String merchantName; // Legal Name
 
-    @NotBlank(message = "Owner Name is required")
-    @Size(max = 150, message = "Owner Name cannot exceed 150 characters")
-    @Pattern(regexp = "^[a-zA-Z\\s.]+$", message = "Owner Name can only contain letters, spaces, and dot(.)")
-    private String ownerName;
+    @Size(max = 150, message = "Commercial/Outlet Name cannot exceed 150 characters")
+    private String outletName; // Commercial/Outlet Name
 
-    @NotBlank(message = "Business Type is required")
-    @Size(max = 100, message = "Business Type cannot exceed 100 characters")
-    private String businessType;
+    @Size(max = 300, message = "Outlet Address cannot exceed 300 characters")
+    private String outletAddress; // Outlet Address
 
-    @NotBlank(message = "Merchant Type is required")
-    @Size(max = 100, message = "Merchant Type cannot exceed 100 characters")
-    private String merchantType;
+    private String contactAddress; // Preserved for compatibility
 
-    @NotBlank(message = "Contact No is required")
-    @BdMobileNumber
-    private String contactNo;
-
-    @Email(message = "Please provide a valid email address")
-    @Size(max = 100, message = "Email cannot exceed 100 characters")
-    private String email;
-
-    @NotBlank(message = "Company Address is required")
-    @Size(max = 300, message = "Company Address cannot exceed 300 characters")
-    private String companyAddress;
-
-    @NotBlank(message = "Contact Address is required")
-    @Size(max = 300, message = "Contact Address cannot exceed 300 characters")
-    private String contactAddress;
-
-    @NotNull(message = "District is required")
+    @NotNull(message = "City / District is required")
     private Long districtId;
 
     private String district;
@@ -84,7 +68,116 @@ public class ApplicationFormDto {
     @Pattern(regexp = "^$|^\\d{4}$", message = "Postal code must be exactly 4 digits")
     private String postalCode;
 
-    // Settlement Information
+    @Builder.Default
+    private String outletLocation = "Urban"; // Urban / Rural
+
+    @Size(max = 50, message = "Trade License No. cannot exceed 50 characters")
+    private String tradeLicenseNo;
+
+    @Size(max = 50, message = "TIN/e-TIN cannot exceed 50 characters")
+    private String tin;
+
+    @Size(max = 50, message = "BIN cannot exceed 50 characters")
+    private String bin;
+
+    @NotBlank(message = "Phone/Mobile is required")
+    @BdMobileNumber
+    private String contactNo;
+
+    @Pattern(regexp = "^$|^01[3-9]\\d{8}$", message = "SMS Notification Mobile must be a valid 11-digit Bangladeshi mobile number (01XXXXXXXXX)")
+    private String smsNotificationMobile;
+
+    @Email(message = "Please provide a valid email address")
+    @Size(max = 100, message = "Email cannot exceed 100 characters")
+    private String email;
+
+    // Head Office Details
+    @Size(max = 300, message = "Head Office Address cannot exceed 300 characters")
+    private String headOfficeAddress;
+
+    private String companyAddress; // Preserved for compatibility
+
+    @Pattern(regexp = "^$|^[0-9+\\-()\\s]{6,20}$", message = "Head Office Phone must be valid (6-20 numeric characters)")
+    private String headOfficePhone;
+
+    @Email(message = "Head Office Email must be a valid email address")
+    @Size(max = 100, message = "Head Office Email cannot exceed 100 characters")
+    private String headOfficeEmail;
+
+    // Contact Person Details
+    @Size(max = 150, message = "Contact Person Name cannot exceed 150 characters")
+    @Pattern(regexp = "^$|^[a-zA-Z\\s.]+$", message = "Contact Person Name can only contain letters, spaces, and dot(.)")
+    private String contactPersonName;
+
+    @Size(max = 100, message = "Designation cannot exceed 100 characters")
+    private String contactPersonDesignation;
+
+    @Size(max = 150, message = "Post Location cannot exceed 150 characters")
+    private String contactPersonPostLocation;
+
+    @Pattern(regexp = "^$|^01[3-9]\\d{8}$", message = "Contact Person Mobile must be a valid 11-digit Bangladeshi mobile number (01XXXXXXXXX)")
+    private String contactPersonPhone;
+
+    @Email(message = "Contact Person Email must be a valid email address")
+    @Size(max = 100, message = "Contact Person Email cannot exceed 100 characters")
+    private String contactPersonEmail;
+
+    // ==========================================
+    // 2. Business Details (Part 2 Sample)
+    // ==========================================
+    @NotBlank(message = "Business Type is required")
+    @Size(max = 100, message = "Business Type cannot exceed 100 characters")
+    private String businessType; // Sole Proprietorship, Partnership, Limited Company, Other
+
+    private String merchantType;
+
+    @NotBlank(message = "Name of Proprietor/Managing Director/Representative is required")
+    @Size(max = 150, message = "Owner Name cannot exceed 150 characters")
+    @Pattern(regexp = "^[a-zA-Z\\s.]+$", message = "Owner Name can only contain letters, spaces, and dot(.)")
+    private String ownerName;
+
+    @Size(max = 300, message = "Proprietor Address cannot exceed 300 characters")
+    private String proprietorAddress;
+
+    @Pattern(regexp = "^$|^\\d{10}$|^\\d{13}$|^\\d{17}$", message = "NID must be 10, 13, or 17 numeric digits")
+    private String proprietorNid;
+
+    @Pattern(regexp = "^$|^01[3-9]\\d{8}$", message = "Proprietor Phone must be a valid 11-digit Bangladeshi mobile number (01XXXXXXXXX)")
+    private String proprietorPhone;
+
+    @Email(message = "Proprietor Email must be a valid email address")
+    @Size(max = 100, message = "Proprietor Email cannot exceed 100 characters")
+    private String proprietorEmail;
+
+    @Size(max = 150, message = "Nature of Business cannot exceed 150 characters")
+    private String natureOfBusiness;
+
+    @Size(max = 20, message = "MCC code cannot exceed 20 characters")
+    private String merchantCategoryCode;
+
+    @Size(max = 50, message = "Floor area cannot exceed 50 characters")
+    private String floorAreaSqFt;
+
+    @Builder.Default
+    private String spaceOwnership = "Owned"; // Owned / Rented
+
+    @Min(value = 0, message = "Years in Business cannot be negative")
+    @Max(value = 150, message = "Years in Business is too large")
+    private Integer yearsInBusiness;
+
+    @Min(value = 0, message = "Years at Present Address cannot be negative")
+    @Max(value = 150, message = "Years at Present Address is too large")
+    private Integer yearsAtPresentAddress;
+
+    @DecimalMin(value = "0.0", inclusive = true, message = "Monthly turnover cannot be negative")
+    private BigDecimal monthlyTurnover;
+
+    @Builder.Default
+    private String otherBankPos = "No"; // Yes / No
+
+    // ==========================================
+    // 3. Settlement Information & Terminals (Part 3 Sample)
+    // ==========================================
     @NotBlank(message = "Payment Method is required")
     @Size(max = 50, message = "Payment Method cannot exceed 50 characters")
     private String paymentMethod;
@@ -114,7 +207,9 @@ public class ApplicationFormDto {
     @NotEmpty(message = "At least one terminal is required")
     private List<@Valid TerminalFormDto> terminals;
 
-    // MDR Configuration
+    // ==========================================
+    // 4. MDR Configuration & Limits (Unlocked)
+    // ==========================================
     @NotNull(message = "On-us MDR (Account) is required")
     @DecimalMin(value = "0.0", inclusive = true, message = "On-us MDR (Account) cannot be negative")
     @DecimalMax(value = "100.0", inclusive = true, message = "On-us MDR (Account) cannot exceed 100%")
@@ -147,12 +242,51 @@ public class ApplicationFormDto {
     @Builder.Default
     private FeesType feesType = FeesType.PERCENTAGE;
 
-    // Workflow
-    private ApplicationStatus status;
+    // ==========================================
+    // 5. Required Documents (Part 3 Sample)
+    // ==========================================
+    private boolean docTradeLicense;
+    private MultipartFile tradeLicenseFile;
+
+    private boolean docNationalId;
+    private MultipartFile nidFile;
+
+    private boolean docPhoto;
+    private MultipartFile photoFile;
+
+    private boolean docBankProof;
+    private MultipartFile bankProofFile;
+
+    private boolean docTinCert;
+    private MultipartFile tinCertFile;
+
+    private boolean docBin;
+    private MultipartFile binFile;
+
+    private boolean docPartnershipDeed;
+    private MultipartFile partnershipDeedFile;
+
+    private boolean docOther;
+    private MultipartFile otherDocFile;
+
+    // ==========================================
+    // 6. Application Form Upload & Remarks
+    // ==========================================
+    private MultipartFile applicationFormFile;
 
     @Size(max = 250, message = "Remarks cannot exceed 250 characters")
     @Pattern(regexp = "^$|^[-a-zA-Z0-9\\u0980-\\u09FF\\u0964\\u0965\\s.,_'\"/()?!:;&%+#@\r\n]{0,250}$", message = "Remarks contain unsupported special characters")
     private String remarks;
 
-    private org.springframework.web.multipart.MultipartFile applicationFormFile;
+    // Workflow
+    private ApplicationStatus status;
+
+    // Helper getters to keep companyAddress & contactAddress synced
+    public String getCompanyAddress() {
+        return headOfficeAddress != null && !headOfficeAddress.isBlank() ? headOfficeAddress : companyAddress;
+    }
+
+    public String getContactAddress() {
+        return outletAddress != null && !outletAddress.isBlank() ? outletAddress : contactAddress;
+    }
 }

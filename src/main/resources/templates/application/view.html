@@ -606,82 +606,233 @@
                     <!-- 2-Column Info Cards Section -->
                     <div class="row g-3">
                         
-                        <!-- Left Column: Merchant & Business Information -->
-                        <div class="col-lg-6">
-                            <div class="premium-card h-100 mb-0">
+                        <!-- Left Column: Business Information & Business Details -->
+                        <div class="col-lg-6 d-flex flex-column gap-3">
+                            
+                            <!-- Business Information Card -->
+                            <div class="premium-card mb-0">
                                 <div class="premium-card-header">
                                     <h4 class="premium-card-title">
-                                        <span class="header-icon-badge"><i class="bi bi-shop"></i></span>
-                                        Merchant & Business Information
+                                        <span class="header-icon-badge"><i class="bi bi-building"></i></span>
+                                        Business Information
                                     </h4>
-                                    <span class="badge bg-light text-muted border" th:text="${app.businessType != null and !app.businessType.isBlank() ? app.businessType : 'Business'}">Proprietorship</span>
+                                    <span class="badge bg-light text-muted border" th:text="${app.outletLocation != null ? app.outletLocation : 'Urban'}">Urban</span>
                                 </div>
                                 <div class="premium-card-body">
                                     <div class="row g-3">
                                         <div class="col-sm-6">
                                             <div class="field-group">
-                                                <div class="field-label">Merchant Name</div>
-                                                <div class="field-value" th:text="${app.merchantName}">Rahim Store</div>
+                                                <div class="field-label">Legal Name</div>
+                                                <div class="field-value fw-bold text-dark" th:text="${app.merchantName}">Uttara Foods Ltd</div>
                                             </div>
                                         </div>
                                         <div class="col-sm-6">
                                             <div class="field-group">
-                                                <div class="field-label">Owner Name</div>
-                                                <div class="field-value" th:text="${app.ownerName}">Md. Abdur Rahim</div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <div class="field-group">
-                                                <div class="field-label">Business Type</div>
-                                                <div class="field-value text-primary fw-semibold" th:text="${app.businessType != null and !app.businessType.isBlank() ? app.businessType : 'N/A'}">Proprietorship</div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <div class="field-group">
-                                                <div class="field-label">Merchant Type</div>
-                                                <div class="field-value" th:text="${app.merchantType != null and !app.merchantType.isBlank() ? app.merchantType : 'N/A'}">Regular Merchant</div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <div class="field-group">
-                                                <div class="field-label">Contact No.</div>
-                                                <div class="field-value" th:text="${app.contactNo}">01711234567</div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <div class="field-group">
-                                                <div class="field-label">Email Address</div>
-                                                <div class="field-value" th:text="${app.email != null and !app.email.isBlank() ? app.email : 'N/A'}">rahim@gmail.com</div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <div class="field-group">
-                                                <div class="field-label">Contact Address</div>
-                                                <div class="field-value" th:text="${app.contactAddress != null and !app.contactAddress.isBlank() ? app.contactAddress : 'N/A'}">House #12, Road #4</div>
-                                            </div>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <div class="field-group">
-                                                <div class="field-label">Company Address</div>
-                                                <div class="field-value" th:text="${app.companyAddress}">Shop #45, Block C</div>
+                                                <div class="field-label">Commercial / Outlet Name</div>
+                                                <div class="field-value" th:text="${app.outletName != null and !app.outletName.isBlank() ? app.outletName : app.merchantName}">Uttara Bakeries</div>
                                             </div>
                                         </div>
                                         <div class="col-12">
                                             <div class="field-group">
-                                                <div class="field-label">District & Postal Code</div>
+                                                <div class="field-label">Outlet Address</div>
+                                                <div class="field-value" th:text="${app.outletAddress != null and !app.outletAddress.isBlank() ? app.outletAddress : (app.contactAddress != null ? app.contactAddress : 'N/A')}">Shop #12, Ground Floor, City Center</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">City / District & Postal Code</div>
                                                 <div class="field-value">
                                                     <i class="bi bi-geo-alt text-danger me-1"></i>
                                                     <span th:text="${(app.district != null ? app.district : '') + (app.postalCode != null ? ' - ' + app.postalCode : '')}">Dhaka - 1000</span>
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="col-12">
-                                            <div class="field-group p-3 rounded-3" style="background-color: #f8fafc; border: 1px solid #e2e8f0;">
-                                                <div class="field-label d-flex align-items-center gap-1 fw-bold text-dark mb-1">
-                                                    <i class="bi bi-chat-left-text text-primary"></i>
-                                                    <span>Remarks / Notes</span>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Outlet Location</div>
+                                                <div class="field-value" th:text="${app.outletLocation != null and !app.outletLocation.isBlank() ? app.outletLocation : 'Urban'}">Urban</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="field-group">
+                                                <div class="field-label">Trade License No.</div>
+                                                <div class="field-value font-monospace" th:text="${app.tradeLicenseNo != null and !app.tradeLicenseNo.isBlank() ? app.tradeLicenseNo : 'N/A'}">TRAD/012345</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="field-group">
+                                                <div class="field-label">TIN / e-TIN</div>
+                                                <div class="field-value font-monospace" th:text="${app.tin != null and !app.tin.isBlank() ? app.tin : 'N/A'}">123456789012</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="field-group">
+                                                <div class="field-label">BIN</div>
+                                                <div class="field-value font-monospace" th:text="${app.bin != null and !app.bin.isBlank() ? app.bin : 'N/A'}">123456789</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="field-group">
+                                                <div class="field-label">Phone / Mobile</div>
+                                                <div class="field-value" th:text="${app.contactNo}">01711234567</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="field-group">
+                                                <div class="field-label">SMS Notification Mobile</div>
+                                                <div class="field-value" th:text="${app.smsNotificationMobile != null and !app.smsNotificationMobile.isBlank() ? app.smsNotificationMobile : 'N/A'}">01711234567</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-4">
+                                            <div class="field-group">
+                                                <div class="field-label">Email</div>
+                                                <div class="field-value" th:text="${app.email != null and !app.email.isBlank() ? app.email : 'N/A'}">outlet@example.com</div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Head Office Information -->
+                                        <div class="col-12" th:if="${(app.headOfficeAddress != null and !app.headOfficeAddress.isBlank()) or (app.headOfficePhone != null and !app.headOfficePhone.isBlank()) or (app.headOfficeEmail != null and !app.headOfficeEmail.isBlank())}">
+                                            <div class="p-2.5 rounded-3 bg-light border">
+                                                <div class="d-flex align-items-center gap-2 mb-2 text-dark fw-bold small">
+                                                    <i class="bi bi-geo-alt-fill text-success"></i>
+                                                    <span>Head Office Information</span>
                                                 </div>
-                                                <div class="field-value text-dark fw-medium" style="font-size: 0.95rem;" th:text="${app.remarks != null and !app.remarks.isBlank() ? app.remarks : 'No remarks provided'}">No remarks provided</div>
+                                                <div class="row g-2 small">
+                                                    <div class="col-12" th:if="${app.headOfficeAddress != null and !app.headOfficeAddress.isBlank()}">
+                                                        <span class="text-muted">Address:</span> <strong class="text-dark" th:text="${app.headOfficeAddress}">Head Office Address</strong>
+                                                    </div>
+                                                    <div class="col-sm-6" th:if="${app.headOfficePhone != null and !app.headOfficePhone.isBlank()}">
+                                                        <span class="text-muted">Phone:</span> <strong class="text-dark" th:text="${app.headOfficePhone}">02-9876543</strong>
+                                                    </div>
+                                                    <div class="col-sm-6" th:if="${app.headOfficeEmail != null and !app.headOfficeEmail.isBlank()}">
+                                                        <span class="text-muted">Email:</span> <strong class="text-dark" th:text="${app.headOfficeEmail}">info@example.com</strong>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Contact Person Information -->
+                                        <div class="col-12" th:if="${app.contactPersonName != null and !app.contactPersonName.isBlank()}">
+                                            <div class="p-2.5 rounded-3 bg-light border">
+                                                <div class="d-flex align-items-center gap-2 mb-2 text-dark fw-bold small">
+                                                    <i class="bi bi-person-lines-fill text-success"></i>
+                                                    <span>Name of Contact Person</span>
+                                                </div>
+                                                <div class="row g-2 small">
+                                                    <div class="col-sm-6">
+                                                        <span class="text-muted">Name:</span> <strong class="text-dark" th:text="${app.contactPersonName}">Md. Rafiqul Islam</strong>
+                                                    </div>
+                                                    <div class="col-sm-6" th:if="${app.contactPersonDesignation != null and !app.contactPersonDesignation.isBlank()}">
+                                                        <span class="text-muted">Designation:</span> <strong class="text-dark" th:text="${app.contactPersonDesignation}">Manager</strong>
+                                                    </div>
+                                                    <div class="col-sm-6" th:if="${app.contactPersonPhone != null and !app.contactPersonPhone.isBlank()}">
+                                                        <span class="text-muted">Phone / Mobile:</span> <strong class="text-dark" th:text="${app.contactPersonPhone}">01711234567</strong>
+                                                    </div>
+                                                    <div class="col-sm-6" th:if="${app.contactPersonEmail != null and !app.contactPersonEmail.isBlank()}">
+                                                        <span class="text-muted">Email:</span> <strong class="text-dark" th:text="${app.contactPersonEmail}">contact@example.com</strong>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Business Details Card -->
+                            <div class="premium-card mb-0">
+                                <div class="premium-card-header">
+                                    <h4 class="premium-card-title">
+                                        <span class="header-icon-badge"><i class="bi bi-briefcase-fill"></i></span>
+                                        Business Details
+                                    </h4>
+                                    <span class="badge bg-light text-muted border" th:text="${app.businessType != null and !app.businessType.isBlank() ? app.businessType : 'Proprietorship'}">Sole Proprietorship</span>
+                                </div>
+                                <div class="premium-card-body">
+                                    <div class="row g-3">
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Proprietor / MD / Representative</div>
+                                                <div class="field-value fw-bold text-dark" th:text="${app.ownerName}">Md. Abdur Rahim</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Business Type</div>
+                                                <div class="field-value text-primary fw-semibold" th:text="${app.businessType != null and !app.businessType.isBlank() ? app.businessType : 'N/A'}">Sole Proprietorship</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Address (Proprietor / MD)</div>
+                                                <div class="field-value" th:text="${app.proprietorAddress != null and !app.proprietorAddress.isBlank() ? app.proprietorAddress : 'N/A'}">House #45, Road #03, Dhanmondi</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">NID</div>
+                                                <div class="field-value font-monospace" th:text="${app.proprietorNid != null and !app.proprietorNid.isBlank() ? app.proprietorNid : 'N/A'}">19881234567890</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Phone / Mobile</div>
+                                                <div class="field-value" th:text="${app.proprietorPhone != null and !app.proprietorPhone.isBlank() ? app.proprietorPhone : 'N/A'}">01711234567</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">E-mail</div>
+                                                <div class="field-value" th:text="${app.proprietorEmail != null and !app.proprietorEmail.isBlank() ? app.proprietorEmail : 'N/A'}">proprietor@example.com</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Nature of Business</div>
+                                                <div class="field-value" th:text="${app.natureOfBusiness != null and !app.natureOfBusiness.isBlank() ? app.natureOfBusiness : 'N/A'}">Retail Store</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Merchant Category Code (MCC)</div>
+                                                <div class="field-value">
+                                                    <span class="badge bg-light text-dark border px-2 py-1 font-monospace" th:text="${app.merchantCategoryCode != null and !app.merchantCategoryCode.isBlank() ? app.merchantCategoryCode : 'N/A'}">5411</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-3">
+                                            <div class="field-group">
+                                                <div class="field-label">Floor Area</div>
+                                                <div class="field-value" th:text="${app.floorAreaSqFt != null and !app.floorAreaSqFt.isBlank() ? app.floorAreaSqFt + ' Sq. Ft.' : 'N/A'}">1200 Sq. Ft.</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-3">
+                                            <div class="field-group">
+                                                <div class="field-label">Space Ownership</div>
+                                                <div class="field-value" th:text="${app.spaceOwnership != null and !app.spaceOwnership.isBlank() ? app.spaceOwnership : 'N/A'}">Owned</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-3">
+                                            <div class="field-group">
+                                                <div class="field-label">Years in Business</div>
+                                                <div class="field-value" th:text="${app.yearsInBusiness != null ? app.yearsInBusiness + ' yrs' : 'N/A'}">5 yrs</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-3">
+                                            <div class="field-group">
+                                                <div class="field-label">Years at Present Addr</div>
+                                                <div class="field-value" th:text="${app.yearsAtPresentAddress != null ? app.yearsAtPresentAddress + ' yrs' : 'N/A'}">3 yrs</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Average Monthly Turnover (BDT)</div>
+                                                <div class="field-value text-success fw-bold" th:text="${app.monthlyTurnover != null and !app.monthlyTurnover.isBlank() ? app.monthlyTurnover : 'N/A'}">2,500,000</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="field-group">
+                                                <div class="field-label">Other Bank POS Terminal</div>
+                                                <div class="field-value" th:text="${app.otherBankPos != null and !app.otherBankPos.isBlank() ? app.otherBankPos : 'No'}">No</div>
                                             </div>
                                         </div>
                                     </div>
@@ -689,7 +840,7 @@
                             </div>
                         </div>
 
-                        <!-- Right Column: Settlement & MDR/Limits -->
+                        <!-- Right Column: Settlement, MDR, Documents & Remarks -->
                         <div class="col-lg-6 d-flex flex-column gap-3">
                             
                             <!-- Settlement & Banking Card -->
@@ -757,51 +908,52 @@
                             <div class="premium-card mb-0">
                                 <div class="premium-card-header">
                                     <h4 class="premium-card-title">
-                                        <span class="header-icon-badge"><i class="bi bi-sliders"></i></span>
+                                        <span class="header-icon-badge"><i class="bi bi-percent"></i></span>
                                         MDR Configuration & Limits
                                     </h4>
+                                    <span class="badge bg-success-lt text-success fw-bold" th:text="${app.feesType != null ? app.feesType : 'PERCENTAGE'}">PERCENTAGE</span>
                                 </div>
                                 <div class="premium-card-body">
-                                    <!-- 4 MDR Pills Grid (Equal Sizes & Centered) -->
-                                    <div class="row g-2 mb-3 align-items-stretch">
-                                        <div class="col-6 col-md-3 d-flex flex-column">
-                                            <div class="mdr-metric-box flex-grow-1">
-                                                <div class="mdr-metric-label">On-us (Acc.)</div>
-                                                <div class="mdr-metric-value" th:text="${app.onUsMdrAccount != null ? #numbers.formatDecimal(app.onUsMdrAccount, 1, 'COMMA', 2, 'POINT') + '%' : '0.00%'}">0.00%</div>
+                                    <!-- 4-Grid MDR Rate Blocks -->
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-3">
+                                            <div class="mdr-rate-block">
+                                                <div class="mdr-label">On-us (Acc)</div>
+                                                <div class="mdr-value"><span th:text="${#numbers.formatDecimal(app.onUsMdrAccount != null ? app.onUsMdrAccount : 0, 1, 'COMMA', 2, 'POINT')}">0.50</span>%</div>
                                             </div>
                                         </div>
-                                        <div class="col-6 col-md-3 d-flex flex-column">
-                                            <div class="mdr-metric-box flex-grow-1">
-                                                <div class="mdr-metric-label">On-us (Credit)</div>
-                                                <div class="mdr-metric-value" th:text="${app.onUsMdrCredit != null ? #numbers.formatDecimal(app.onUsMdrCredit, 1, 'COMMA', 2, 'POINT') + '%' : '0.00%'}">0.00%</div>
+                                        <div class="col-3">
+                                            <div class="mdr-rate-block">
+                                                <div class="mdr-label">On-us (Credit)</div>
+                                                <div class="mdr-value"><span th:text="${#numbers.formatDecimal(app.onUsMdrCredit != null ? app.onUsMdrCredit : 0, 1, 'COMMA', 2, 'POINT')}">0.50</span>%</div>
                                             </div>
                                         </div>
-                                        <div class="col-6 col-md-3 d-flex flex-column">
-                                            <div class="mdr-metric-box flex-grow-1">
-                                                <div class="mdr-metric-label">Other (Acc.)</div>
-                                                <div class="mdr-metric-value" th:text="${app.otherMdrAccount != null ? #numbers.formatDecimal(app.otherMdrAccount, 1, 'COMMA', 2, 'POINT') + '%' : '0.00%'}">0.00%</div>
+                                        <div class="col-3">
+                                            <div class="mdr-rate-block">
+                                                <div class="mdr-label">Other (Acc)</div>
+                                                <div class="mdr-value"><span th:text="${#numbers.formatDecimal(app.otherMdrAccount != null ? app.otherMdrAccount : 0, 1, 'COMMA', 2, 'POINT')}">1.00</span>%</div>
                                             </div>
                                         </div>
-                                        <div class="col-6 col-md-3 d-flex flex-column">
-                                            <div class="mdr-metric-box flex-grow-1">
-                                                <div class="mdr-metric-label">Other (Credit)</div>
-                                                <div class="mdr-metric-value" th:text="${app.otherMdrCredit != null ? #numbers.formatDecimal(app.otherMdrCredit, 1, 'COMMA', 2, 'POINT') + '%' : '0.00%'}">0.00%</div>
+                                        <div class="col-3">
+                                            <div class="mdr-rate-block">
+                                                <div class="mdr-label">Other (Credit)</div>
+                                                <div class="mdr-value"><span th:text="${#numbers.formatDecimal(app.otherMdrCredit != null ? app.otherMdrCredit : 0, 1, 'COMMA', 2, 'POINT')}">1.00</span>%</div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Transaction Limits -->
-                                    <div class="row g-3 align-items-stretch">
+                                    <!-- Daily & Monthly Limits -->
+                                    <div class="row g-2">
                                         <div class="col-6 d-flex flex-column">
                                             <div class="limit-metric-box flex-grow-1">
                                                 <div class="limit-metric-label">Daily Limit</div>
                                                 <div class="limit-metric-value">
-                                                    à§³ <span th:text="${app.dailyLimit != null ? #numbers.formatDecimal(app.dailyLimit, 1, 'COMMA', 2, 'POINT') : '0.00'}">500,000.00</span>
+                                                    ৳ <span th:text="${app.dailyLimit != null ? #numbers.formatDecimal(app.dailyLimit, 1, 'COMMA', 2, 'POINT') : '0.00'}">500,000.00</span>
                                                 </div>
                                                 <div class="fw-semibold mt-1" style="font-size: 0.75rem; color: #006A4E;"
                                                     th:if="${app.dailyLimitInWords != null and !app.dailyLimitInWords.isEmpty()}"
-                                                    th:text="${'â‰ˆ ' + app.dailyLimitInWords}">
-                                                    â‰ˆ Fifty Thousand Taka Only
+                                                    th:text="${'≈ ' + app.dailyLimitInWords}">
+                                                    ≈ Fifty Thousand Taka Only
                                                 </div>
                                             </div>
                                         </div>
@@ -809,16 +961,215 @@
                                             <div class="limit-metric-box flex-grow-1">
                                                 <div class="limit-metric-label">Monthly Limit</div>
                                                 <div class="limit-metric-value">
-                                                    à§³ <span th:text="${app.monthlyLimit != null ? #numbers.formatDecimal(app.monthlyLimit, 1, 'COMMA', 2, 'POINT') : '0.00'}">10,000,000.00</span>
+                                                    ৳ <span th:text="${app.monthlyLimit != null ? #numbers.formatDecimal(app.monthlyLimit, 1, 'COMMA', 2, 'POINT') : '0.00'}">10,000,000.00</span>
                                                 </div>
                                                 <div class="fw-semibold mt-1" style="font-size: 0.75rem; color: #006A4E;"
                                                     th:if="${app.monthlyLimitInWords != null and !app.monthlyLimitInWords.isEmpty()}"
-                                                    th:text="${'â‰ˆ ' + app.monthlyLimitInWords}">
-                                                    â‰ˆ Five Lakh Taka Only
+                                                    th:text="${'≈ ' + app.monthlyLimitInWords}">
+                                                    ≈ Five Lakh Taka Only
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- Required Documents & Attachments Card -->
+                            <div class="premium-card mb-0">
+                                <div class="premium-card-header">
+                                    <h4 class="premium-card-title">
+                                        <span class="header-icon-badge"><i class="bi bi-paperclip"></i></span>
+                                        Required Documents & Attachments
+                                    </h4>
+                                </div>
+                                <div class="premium-card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-borderless align-middle mb-0" style="font-size: 0.88rem;">
+                                            <thead class="bg-light border-bottom text-muted" style="font-size: 0.78rem;">
+                                                <tr>
+                                                    <th class="ps-3 py-2">Document Name</th>
+                                                    <th class="py-2">Status / File</th>
+                                                    <th class="text-end pe-3 py-2">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <!-- Application Form (PDF) -->
+                                                <tr class="border-bottom">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">
+                                                        <i class="bi bi-file-earmark-pdf text-danger me-1"></i> Application Form (PDF)
+                                                    </td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.documentAvailable}" class="badge bg-success-lt text-success">
+                                                            <i class="bi bi-check-circle me-1"></i> Attached
+                                                        </span>
+                                                        <span th:unless="${app.documentAvailable}" class="badge bg-secondary-lt text-secondary">
+                                                            Not Available
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.documentAvailable}" th:href="@{/applications/{id}/document(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- Trade License -->
+                                                <tr class="border-bottom" th:if="${app.hasTradeLicenseDoc or (app.uploadedDocuments != null and app.uploadedDocuments.containsKey('TRADE_LICENSE'))}">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">Trade License</td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('TRADE_LICENSE')}" class="badge bg-success-lt text-success text-truncate" style="max-width: 160px;" th:text="${app.uploadedDocuments.get('TRADE_LICENSE')}">
+                                                            trade_license.pdf
+                                                        </span>
+                                                        <span th:unless="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('TRADE_LICENSE')}" class="badge bg-warning-lt text-warning">
+                                                            Required (No file)
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('TRADE_LICENSE')}" th:href="@{/applications/{id}/documents/TRADE_LICENSE(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- National ID -->
+                                                <tr class="border-bottom" th:if="${app.hasNidDoc or (app.uploadedDocuments != null and app.uploadedDocuments.containsKey('NATIONAL_ID'))}">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">National ID</td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('NATIONAL_ID')}" class="badge bg-success-lt text-success text-truncate" style="max-width: 160px;" th:text="${app.uploadedDocuments.get('NATIONAL_ID')}">
+                                                            nid.pdf
+                                                        </span>
+                                                        <span th:unless="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('NATIONAL_ID')}" class="badge bg-warning-lt text-warning">
+                                                            Required (No file)
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('NATIONAL_ID')}" th:href="@{/applications/{id}/documents/NATIONAL_ID(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- Photograph -->
+                                                <tr class="border-bottom" th:if="${app.hasPhotoDoc or (app.uploadedDocuments != null and app.uploadedDocuments.containsKey('PHOTO'))}">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">Photograph</td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('PHOTO')}" class="badge bg-success-lt text-success text-truncate" style="max-width: 160px;" th:text="${app.uploadedDocuments.get('PHOTO')}">
+                                                            photo.jpg
+                                                        </span>
+                                                        <span th:unless="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('PHOTO')}" class="badge bg-warning-lt text-warning">
+                                                            Required (No file)
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('PHOTO')}" th:href="@{/applications/{id}/documents/PHOTO(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- Bank Account Proof -->
+                                                <tr class="border-bottom" th:if="${app.hasBankProofDoc or (app.uploadedDocuments != null and app.uploadedDocuments.containsKey('BANK_PROOF'))}">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">Bank Proof</td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('BANK_PROOF')}" class="badge bg-success-lt text-success text-truncate" style="max-width: 160px;" th:text="${app.uploadedDocuments.get('BANK_PROOF')}">
+                                                            cheque.jpg
+                                                        </span>
+                                                        <span th:unless="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('BANK_PROOF')}" class="badge bg-warning-lt text-warning">
+                                                            Required (No file)
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('BANK_PROOF')}" th:href="@{/applications/{id}/documents/BANK_PROOF(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- e-TIN Certificate -->
+                                                <tr class="border-bottom" th:if="${app.hasTinCertDoc or (app.uploadedDocuments != null and app.uploadedDocuments.containsKey('TIN_CERTIFICATE'))}">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">e-TIN Certificate</td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('TIN_CERTIFICATE')}" class="badge bg-success-lt text-success text-truncate" style="max-width: 160px;" th:text="${app.uploadedDocuments.get('TIN_CERTIFICATE')}">
+                                                            tin.pdf
+                                                        </span>
+                                                        <span th:unless="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('TIN_CERTIFICATE')}" class="badge bg-warning-lt text-warning">
+                                                            Required (No file)
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('TIN_CERTIFICATE')}" th:href="@{/applications/{id}/documents/TIN_CERTIFICATE(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- BIN -->
+                                                <tr class="border-bottom" th:if="${app.hasBinDoc or (app.uploadedDocuments != null and app.uploadedDocuments.containsKey('BIN'))}">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">BIN</td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('BIN')}" class="badge bg-success-lt text-success text-truncate" style="max-width: 160px;" th:text="${app.uploadedDocuments.get('BIN')}">
+                                                            bin.pdf
+                                                        </span>
+                                                        <span th:unless="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('BIN')}" class="badge bg-warning-lt text-warning">
+                                                            Required (No file)
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('BIN')}" th:href="@{/applications/{id}/documents/BIN(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- Partnership Deed -->
+                                                <tr class="border-bottom" th:if="${app.hasPartnershipDeedDoc or (app.uploadedDocuments != null and app.uploadedDocuments.containsKey('PARTNERSHIP_DEED'))}">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">Partnership Deed</td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('PARTNERSHIP_DEED')}" class="badge bg-success-lt text-success text-truncate" style="max-width: 160px;" th:text="${app.uploadedDocuments.get('PARTNERSHIP_DEED')}">
+                                                            deed.pdf
+                                                        </span>
+                                                        <span th:unless="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('PARTNERSHIP_DEED')}" class="badge bg-warning-lt text-warning">
+                                                            Required (No file)
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('PARTNERSHIP_DEED')}" th:href="@{/applications/{id}/documents/PARTNERSHIP_DEED(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- Others Docs -->
+                                                <tr th:if="${app.hasOtherDoc or (app.uploadedDocuments != null and app.uploadedDocuments.containsKey('OTHER'))}">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">Others Docs</td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('OTHER')}" class="badge bg-success-lt text-success text-truncate" style="max-width: 160px;" th:text="${app.uploadedDocuments.get('OTHER')}">
+                                                            other.pdf
+                                                        </span>
+                                                        <span th:unless="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('OTHER')}" class="badge bg-warning-lt text-warning">
+                                                            Required (No file)
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:if="${app.uploadedDocuments != null and app.uploadedDocuments.containsKey('OTHER')}" th:href="@{/applications/{id}/documents/OTHER(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Remarks / Notes Card -->
+                            <div class="premium-card mb-0">
+                                <div class="premium-card-body p-3">
+                                    <div class="field-label d-flex align-items-center gap-1 fw-bold text-dark mb-1">
+                                        <i class="bi bi-chat-left-text text-primary"></i>
+                                        <span>Remarks / Notes</span>
+                                    </div>
+                                    <div class="field-value text-dark fw-medium" style="font-size: 0.95rem;" th:text="${app.remarks != null and !app.remarks.isBlank() ? app.remarks : 'No remarks provided'}">No remarks provided</div>
                                 </div>
                             </div>
 

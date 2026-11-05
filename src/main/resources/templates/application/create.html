@@ -18,6 +18,7 @@
             --tblr-primary: #006A4E;
             --ub-green: #006A4E;
             --ub-green-dark: #00533d;
+            --ub-green-light: #e8f5e9;
         }
 
         body {
@@ -31,7 +32,7 @@
         .form-banner {
             background-color: #006A4E;
             color: #FFFFFF;
-            padding: 12px 24px;
+            padding: 14px 24px;
             border-radius: 8px 8px 0 0;
             text-align: center;
         }
@@ -63,9 +64,23 @@
             align-items: center;
         }
 
+        .subsection-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #006A4E;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+            border-bottom: 1.5px solid #E2E8F0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
         /* Clean Labels & Inputs */
         .f-label {
-            font-size: 0.925rem;
+            font-size: 0.88rem;
             font-weight: 600;
             color: #374151;
             margin-bottom: 5px;
@@ -80,31 +95,39 @@
 
         .f-input,
         .f-select {
-            font-size: 0.935rem;
+            font-size: 0.92rem;
             color: #111827;
             background-color: #FFFFFF;
             border: 1px solid #CBD5E1;
             border-radius: 6px;
-            padding: 8px 12px;
+            padding: 7px 12px;
             width: 100%;
             transition: all 0.15s ease-in-out;
         }
 
-        .f-input.is-invalid,
-        .f-select.is-invalid {
-            border-color: #DC2626;
-            background-color: #FEF2F2;
+        .f-input:focus,
+        .f-select:focus {
+            border-color: #006A4E;
+            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.15);
+            outline: none;
+            background-color: #FFFFFF;
         }
 
-        .f-input[readonly] {
-            background-color: #F1F5F9;
-            color: #6B7280;
-            cursor: not-allowed;
+        .f-input.is-valid,
+        .f-select.is-valid {
+            border-color: #16A34A !important;
+            background-color: #F0FDF4;
+        }
+
+        .f-input.is-invalid,
+        .f-select.is-invalid {
+            border-color: #DC2626 !important;
+            background-color: #FEF2F2;
         }
 
         .f-input::placeholder {
             color: #9CA3AF;
-            font-size: 0.875rem;
+            font-size: 0.85rem;
         }
 
         .mcc-search-wrap {
@@ -148,48 +171,75 @@
             font-weight: 600;
         }
 
-        .mcc-search-item.active:hover,
-        .mcc-search-item.active.kb-highlight {
-            background-color: #006A4E !important;
-            color: #FFFFFF !important;
+        /* Radio Options Group */
+        .option-radio-group {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding-top: 6px;
         }
 
-        .mcc-search-empty {
-            padding: 8px 12px;
-            font-size: 0.85rem;
-            color: #6B7280;
+        .option-radio-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.9rem;
+            color: #374151;
+            font-weight: 500;
         }
 
-        .f-input:focus,
-        .f-select:focus {
+        .option-radio-label input[type="radio"] {
+            accent-color: #006A4E;
+            width: 1.05rem;
+            height: 1.05rem;
+            cursor: pointer;
+        }
+
+        /* Required Document Checkbox Card */
+        .doc-check-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 6px;
+            padding: 10px 14px;
+            transition: all 0.15s ease;
+            height: 100%;
+        }
+
+        .doc-check-card:hover {
             border-color: #006A4E;
-            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.15);
-            outline: none;
-            background-color: #FFFFFF;
+            box-shadow: 0 2px 4px rgba(0, 106, 78, 0.06);
         }
 
-        .f-input.is-valid,
-        .f-select.is-valid {
-            border-color: #16A34A !important;
+        .doc-check-card.active {
+            border-color: #006A4E;
             background-color: #F0FDF4;
         }
 
-        .f-input.is-valid:focus,
-        .f-select.is-valid:focus {
-            border-color: #16A34A !important;
-            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15) !important;
+        .doc-check-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: #1F2937;
+            margin-bottom: 0;
         }
 
-        .f-input.is-invalid,
-        .f-select.is-invalid {
-            border-color: #DC2626 !important;
-            background-color: #FEF2F2;
+        .doc-check-label input[type="checkbox"] {
+            accent-color: #006A4E;
+            width: 1.15rem;
+            height: 1.15rem;
+            cursor: pointer;
         }
 
-        .f-input.is-invalid:focus,
-        .f-select.is-invalid:focus {
-            border-color: #DC2626 !important;
-            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+        .doc-upload-box {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #CBD5E1;
         }
 
         /* Terminal Sub-card */
@@ -249,7 +299,6 @@
             width: 1.2rem !important;
             height: 1.2rem !important;
             border: 2.5px solid #d97706 !important;
-            /* Dark yellow / Amber border */
             background-color: #ffffff !important;
             cursor: pointer !important;
             border-radius: 4px !important;
@@ -257,20 +306,13 @@
             box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.25);
         }
 
-        .remote-branch-checkbox:hover {
-            border-color: #b45309 !important;
-            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25) !important;
-        }
-
         .remote-branch-checkbox:checked {
             background-color: #d97706 !important;
-            /* Dark yellow fill on check */
             border-color: #b45309 !important;
             background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3.5' d='M5 10l3.5 3.5l7-7'/%3e%3c/svg%3e") !important;
             background-repeat: no-repeat !important;
             background-position: center !important;
             background-size: 75% !important;
-            box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.3) !important;
         }
     </style>
 </head>
@@ -330,7 +372,7 @@
                                         aria-label="Close"></button>
                                 </div>
 
-                                <!-- 1. Agreement & Branch Row (Horizontal Top Bar) -->
+                                <!-- 1. Agreement & Branch Row (Instruction 2: Keep as is) -->
                                 <div class="section-box py-3 mb-3">
                                     <div class="row align-items-start g-3">
                                         <div class="col-md-4 col-lg-3">
@@ -341,7 +383,7 @@
                                             <div class="text-danger small mt-1" th:errors="*{agreementDate}"></div>
                                         </div>
 
-                                        <!-- Admin & Central / CD Users: Searchable Acquiring Branch Dropdown for New Applications -->
+                                        <!-- Admin & Central / CD Users: Searchable Acquiring Branch Dropdown -->
                                         <div class="col-md-6 col-lg-4"
                                             sec:authorize="hasAnyAuthority('BRANCH_SELECT', 'APP_BRANCH_SELECT', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'CD_MAKER', 'ROLE_CD_MAKER', 'APP_APPROVE', 'APP_CHECK', 'ITCL_EXPORT', 'QR_UPLOAD', 'BRANCH_VIEW')">
                                             <label class="f-label" for="branchInput">Acquiring Branch<span
@@ -361,100 +403,58 @@
                                             <div class="text-danger small mt-1" th:errors="*{branchId}"></div>
                                         </div>
 
-                                        <!-- Branch Maker & Local Branch Users: Hidden Branch Input Only (Field not shown) -->
+                                        <!-- Branch Maker & Local Branch Users: Hidden Branch Input Only -->
                                         <input type="hidden" th:field="*{branchId}"
                                             sec:authorize="!hasAnyAuthority('BRANCH_SELECT', 'APP_BRANCH_SELECT', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'CD_MAKER', 'ROLE_CD_MAKER', 'APP_APPROVE', 'APP_CHECK', 'ITCL_EXPORT', 'QR_UPLOAD', 'BRANCH_VIEW')">
                                     </div>
                                 </div>
 
-                                <!-- 2. Merchant Information (Horizontal Full-Width Grid) -->
+                                <!-- 2. Business Information (Part 1 Sample) -->
                                 <div class="section-box">
                                     <div class="section-title">
-                                        <i class="bi bi-person-badge-fill me-2"></i> Merchant Information
+                                        <i class="bi bi-building me-2"></i> Business Information
                                     </div>
 
                                     <div class="row g-3">
-                                        <div class="col-md-6 col-lg-3">
-                                            <label class="f-label">Merchant Name<span class="req">*</span></label>
+                                        <!-- Legal Name -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">Legal Name<span class="req">*</span></label>
                                             <input type="text" th:field="*{merchantName}" id="merchantNameInput"
                                                 class="f-input"
                                                 th:classappend="${#fields.hasErrors('merchantName') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. M/S Rahim Grocery Store" required>
+                                                placeholder="e.g. Uttara Foods & Consumer Products Ltd" required>
                                             <div class="text-danger small mt-1" th:errors="*{merchantName}"></div>
                                         </div>
 
-                                        <div class="col-md-6 col-lg-3">
-                                            <label class="f-label">Owner Name<span class="req">*</span></label>
-                                            <input type="text" th:field="*{ownerName}" class="f-input"
-                                                th:classappend="${#fields.hasErrors('ownerName') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. Md. Abdur Rahim" pattern="^[a-zA-Z\s.]+$"
-                                                title="Owner Name can only contain letters, spaces, and dot(.)"
-                                                oninput="this.value = this.value.replace(/[^a-zA-Z\s.]/g, '')" required>
-                                            <div class="text-danger small mt-1" th:errors="*{ownerName}"></div>
-                                        </div>
-
-                                        <div class="col-md-6 col-lg-3">
-                                            <label class="f-label">Business Type<span class="req">*</span></label>
-                                            <div class="mcc-search-wrap">
-                                                <input type="text" th:field="*{businessType}" id="businessTypeInput"
-                                                    class="f-input"
-                                                    th:classappend="${#fields.hasErrors('businessType') ? 'is-invalid' : ''}"
-                                                    placeholder="-- Select Business Type --" autocomplete="off"
-                                                    oninput="filterGenericOptions('businessTypeList', 'businessTypeInput', BUSINESS_TYPES, this.value, 'description')"
-                                                    onfocus="this.select(); filterGenericOptions('businessTypeList', 'businessTypeInput', BUSINESS_TYPES, '', 'description')"
-                                                    onclick="this.select(); filterGenericOptions('businessTypeList', 'businessTypeInput', BUSINESS_TYPES, '', 'description')"
-                                                    onkeydown="handleGenericKeydown(event, 'businessTypeList', 'businessTypeInput')"
-                                                    required>
-                                                <div class="mcc-search-list" id="businessTypeList"></div>
-                                            </div>
-                                            <div class="text-danger small mt-1" th:errors="*{businessType}"></div>
-                                        </div>
-
-                                        <div class="col-md-6 col-lg-3">
-                                            <label class="f-label">Merchant Type<span class="req">*</span></label>
-                                            <div class="mcc-search-wrap">
-                                                <input type="text" th:field="*{merchantType}" id="merchantTypeInput"
-                                                    class="f-input"
-                                                    th:classappend="${#fields.hasErrors('merchantType') ? 'is-invalid' : ''}"
-                                                    placeholder="-- Select Merchant Type --" autocomplete="off"
-                                                    oninput="filterGenericOptions('merchantTypeList', 'merchantTypeInput', MERCHANT_TYPES, this.value, 'merchantType')"
-                                                    onfocus="this.select(); filterGenericOptions('merchantTypeList', 'merchantTypeInput', MERCHANT_TYPES, '', 'merchantType')"
-                                                    onclick="this.select(); filterGenericOptions('merchantTypeList', 'merchantTypeInput', MERCHANT_TYPES, '', 'merchantType')"
-                                                    onkeydown="handleGenericKeydown(event, 'merchantTypeList', 'merchantTypeInput')"
-                                                    required>
-                                                <div class="mcc-search-list" id="merchantTypeList"></div>
-                                            </div>
-                                            <div class="text-danger small mt-1" th:errors="*{merchantType}"></div>
-                                        </div>
-
-                                        <div class="col-md-6 col-lg-3">
-                                            <label class="f-label">Contact No.<span class="req">*</span></label>
-                                            <input type="text" th:field="*{contactNo}" id="merchantMobileInput"
+                                        <!-- Commercial/Outlet Name -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">Commercial/Outlet Name<span class="req">*</span></label>
+                                            <input type="text" th:field="*{outletName}" id="outletNameInput"
                                                 class="f-input"
-                                                th:classappend="${#fields.hasErrors('contactNo') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. 01711234567" pattern="^01[3-9]\d{8}$"
-                                                title="Please enter a valid 11-digit Bangladeshi mobile number starting with 01 (e.g. 017XXXXXXXX)"
-                                                minlength="11" maxlength="11" required
-                                                oninput="this.value = this.value.replace(/[^0-9]/g, '')">
-                                            <div class="text-danger small mt-1" th:errors="*{contactNo}"></div>
+                                                th:classappend="${#fields.hasErrors('outletName') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. Uttara Bakeries - Motijheel Outlet" required>
+                                            <div class="text-danger small mt-1" th:errors="*{outletName}"></div>
                                         </div>
 
-                                        <div class="col-md-6 col-lg-3">
-                                            <label class="f-label">Email</label>
-                                            <input type="email" th:field="*{email}" class="f-input"
-                                                th:classappend="${#fields.hasErrors('email') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. rahim.grocery@gmail.com">
-                                            <div class="text-danger small mt-1" th:errors="*{email}"></div>
+                                        <!-- Outlet Address -->
+                                        <div class="col-md-12 col-lg-4">
+                                            <label class="f-label">Outlet Address<span class="req">*</span></label>
+                                            <input type="text" th:field="*{outletAddress}" id="outletAddressInput"
+                                                class="f-input"
+                                                th:classappend="${#fields.hasErrors('outletAddress') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. Shop #12, Ground Floor, City Center" required>
+                                            <div class="text-danger small mt-1" th:errors="*{outletAddress}"></div>
                                         </div>
 
+                                        <!-- City / District -->
                                         <div class="col-md-6 col-lg-3">
-                                            <label class="f-label">District<span class="req">*</span></label>
+                                            <label class="f-label">City<span class="req">*</span></label>
                                             <div class="mcc-search-wrap">
                                                 <input type="hidden" th:field="*{districtId}" id="districtIdHidden">
                                                 <input type="text" id="districtInput" class="f-input"
                                                     th:value="*{district}"
                                                     th:classappend="${#fields.hasErrors('districtId') ? 'is-invalid' : ''}"
-                                                    placeholder="-- Select District --" autocomplete="off"
+                                                    placeholder="-- Select City / District --" autocomplete="off"
                                                     oninput="filterGenericOptions('districtList', 'districtInput', DISTRICTS, this.value, 'districtName', 'districtIdHidden', 'id')"
                                                     onfocus="this.select(); filterGenericOptions('districtList', 'districtInput', DISTRICTS, '', 'districtName', 'districtIdHidden', 'id')"
                                                     onclick="this.select(); filterGenericOptions('districtList', 'districtInput', DISTRICTS, '', 'districtName', 'districtIdHidden', 'id')"
@@ -465,7 +465,8 @@
                                             <div class="text-danger small mt-1" th:errors="*{districtId}"></div>
                                         </div>
 
-                                        <div class="col-md-6 col-lg-3">
+                                        <!-- Postal Code -->
+                                        <div class="col-md-6 col-lg-2">
                                             <label class="f-label">Postal Code</label>
                                             <input type="text" th:field="*{postalCode}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('postalCode') ? 'is-invalid' : ''}"
@@ -475,33 +476,340 @@
                                             <div class="text-danger small mt-1" th:errors="*{postalCode}"></div>
                                         </div>
 
-                                        <div class="col-md-6">
-                                            <label class="f-label">Contact Address<span class="req">*</span></label>
-                                            <input type="text" th:field="*{contactAddress}" class="f-input"
-                                                th:classappend="${#fields.hasErrors('contactAddress') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. House #45, Road #03, Dhanmondi, Dhaka" required>
-                                            <div class="text-danger small mt-1" th:errors="*{contactAddress}"></div>
+                                        <!-- Outlet Location (Urban / Rural) -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">Outlet Location<span class="req">*</span></label>
+                                            <div class="option-radio-group">
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{outletLocation}" value="Urban" checked> Urban
+                                                </label>
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{outletLocation}" value="Rural"> Rural
+                                                </label>
+                                            </div>
+                                            <div class="text-danger small mt-1" th:errors="*{outletLocation}"></div>
                                         </div>
 
-                                        <div class="col-md-6">
-                                            <label class="f-label">Company Address<span class="req">*</span></label>
-                                            <input type="text" th:field="*{companyAddress}" id="companyAddressInput"
+                                        <!-- Trade License No. -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">Trade License No.</label>
+                                            <input type="text" th:field="*{tradeLicenseNo}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('tradeLicenseNo') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. TRAD/DNCC/012345/2026" maxlength="50">
+                                            <div class="text-danger small mt-1" th:errors="*{tradeLicenseNo}"></div>
+                                        </div>
+
+                                        <!-- TIN/e-TIN -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">TIN/e-TIN</label>
+                                            <input type="text" th:field="*{tin}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('tin') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 12-digit e-TIN number" maxlength="20"
+                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')">
+                                            <div class="text-danger small mt-1" th:errors="*{tin}"></div>
+                                        </div>
+
+                                        <!-- BIN -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">BIN</label>
+                                            <input type="text" th:field="*{bin}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('bin') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 9 or 13-digit BIN" maxlength="20"
+                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')">
+                                            <div class="text-danger small mt-1" th:errors="*{bin}"></div>
+                                        </div>
+
+                                        <!-- Phone/Mobile -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">Phone/ Mobile<span class="req">*</span></label>
+                                            <input type="text" th:field="*{contactNo}" id="merchantMobileInput"
                                                 class="f-input"
-                                                th:classappend="${#fields.hasErrors('companyAddress') ? 'is-invalid' : ''}"
-                                                placeholder="e.g. Shop #12, Block-C, Dilkusha C/A, Motijheel" required>
-                                            <div class="text-danger small mt-1" th:errors="*{companyAddress}"></div>
+                                                th:classappend="${#fields.hasErrors('contactNo') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 01711234567" pattern="^01[3-9]\d{8}$"
+                                                title="Must be an 11-digit Bangladeshi mobile number starting with 01"
+                                                minlength="11" maxlength="11" required
+                                                oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                            <div class="text-danger small mt-1" th:errors="*{contactNo}"></div>
+                                        </div>
+
+                                        <!-- SMS Notification Mobile -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">SMS NotificationMobile</label>
+                                            <input type="text" th:field="*{smsNotificationMobile}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('smsNotificationMobile') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 01711234567" pattern="^$|^01[3-9]\d{8}$"
+                                                title="Must be an 11-digit Bangladeshi mobile number"
+                                                maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                            <div class="text-danger small mt-1" th:errors="*{smsNotificationMobile}"></div>
+                                        </div>
+
+                                        <!-- e-mail -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">e-mail</label>
+                                            <input type="email" th:field="*{email}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('email') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. outlet@example.com">
+                                            <div class="text-danger small mt-1" th:errors="*{email}"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Head Office Address Section -->
+                                    <div class="mt-4 pt-3 border-top">
+                                        <div class="subsection-title">
+                                            <i class="bi bi-geo-alt-fill"></i> Head Office Information
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-6 col-lg-6">
+                                                <label class="f-label">Head Office Address</label>
+                                                <input type="text" th:field="*{headOfficeAddress}" id="headOfficeAddressInput"
+                                                    class="f-input"
+                                                    th:classappend="${#fields.hasErrors('headOfficeAddress') ? 'is-invalid' : ''}"
+                                                    placeholder="e.g. Plot #10, Block #B, Uttara C/A, Dhaka-1230">
+                                                <div class="text-danger small mt-1" th:errors="*{headOfficeAddress}"></div>
+                                            </div>
+                                            <div class="col-md-6 col-lg-3">
+                                                <label class="f-label">Phone</label>
+                                                <input type="text" th:field="*{headOfficePhone}" class="f-input"
+                                                    th:classappend="${#fields.hasErrors('headOfficePhone') ? 'is-invalid' : ''}"
+                                                    placeholder="e.g. 02-9876543 or 017XXXXXXXX">
+                                                <div class="text-danger small mt-1" th:errors="*{headOfficePhone}"></div>
+                                            </div>
+                                            <div class="col-md-6 col-lg-3">
+                                                <label class="f-label">e-mail</label>
+                                                <input type="email" th:field="*{headOfficeEmail}" class="f-input"
+                                                    th:classappend="${#fields.hasErrors('headOfficeEmail') ? 'is-invalid' : ''}"
+                                                    placeholder="e.g. headoffice@example.com">
+                                                <div class="text-danger small mt-1" th:errors="*{headOfficeEmail}"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Contact Person Section -->
+                                    <div class="mt-4 pt-3 border-top">
+                                        <div class="subsection-title">
+                                            <i class="bi bi-person-lines-fill"></i> Name of Contact Person
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-6 col-lg-3">
+                                                <label class="f-label">Name of Contact Person</label>
+                                                <input type="text" th:field="*{contactPersonName}" class="f-input"
+                                                    th:classappend="${#fields.hasErrors('contactPersonName') ? 'is-invalid' : ''}"
+                                                    placeholder="e.g. Md. Rafiqul Islam"
+                                                    oninput="this.value = this.value.replace(/[^a-zA-Z\s.]/g, '')">
+                                                <div class="text-danger small mt-1" th:errors="*{contactPersonName}"></div>
+                                            </div>
+                                            <div class="col-md-6 col-lg-2">
+                                                <label class="f-label">Designation</label>
+                                                <input type="text" th:field="*{contactPersonDesignation}" class="f-input"
+                                                    th:classappend="${#fields.hasErrors('contactPersonDesignation') ? 'is-invalid' : ''}"
+                                                    placeholder="e.g. Manager">
+                                                <div class="text-danger small mt-1" th:errors="*{contactPersonDesignation}"></div>
+                                            </div>
+                                            <div class="col-md-6 col-lg-2">
+                                                <label class="f-label">Post Location</label>
+                                                <input type="text" th:field="*{contactPersonPostLocation}" class="f-input"
+                                                    th:classappend="${#fields.hasErrors('contactPersonPostLocation') ? 'is-invalid' : ''}"
+                                                    placeholder="e.g. Dhaka">
+                                                <div class="text-danger small mt-1" th:errors="*{contactPersonPostLocation}"></div>
+                                            </div>
+                                            <div class="col-md-6 col-lg-2">
+                                                <label class="f-label">Phone/ Mobile</label>
+                                                <input type="text" th:field="*{contactPersonPhone}" class="f-input"
+                                                    th:classappend="${#fields.hasErrors('contactPersonPhone') ? 'is-invalid' : ''}"
+                                                    placeholder="e.g. 01711234567" pattern="^$|^01[3-9]\d{8}$"
+                                                    maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                <div class="text-danger small mt-1" th:errors="*{contactPersonPhone}"></div>
+                                            </div>
+                                            <div class="col-md-6 col-lg-3">
+                                                <label class="f-label">e-mail</label>
+                                                <input type="email" th:field="*{contactPersonEmail}" class="f-input"
+                                                    th:classappend="${#fields.hasErrors('contactPersonEmail') ? 'is-invalid' : ''}"
+                                                    placeholder="e.g. contact@example.com">
+                                                <div class="text-danger small mt-1" th:errors="*{contactPersonEmail}"></div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- 3. Settlement & Terminal Information (Side by Side Horizontal) -->
+                                <!-- 3. Business Details (Part 2 Sample) -->
+                                <div class="section-box">
+                                    <div class="section-title">
+                                        <i class="bi bi-briefcase-fill me-2"></i> Business Details
+                                    </div>
+
+                                    <div class="row g-3">
+                                        <!-- Business Type -->
+                                        <div class="col-12">
+                                            <label class="f-label">Business Type<span class="req">*</span></label>
+                                            <div class="option-radio-group flex-wrap">
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{businessType}" value="Sole Proprietorship" checked> Sole Proprietorship
+                                                </label>
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{businessType}" value="Partnership"> Partnership
+                                                </label>
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{businessType}" value="Limited Company"> Limited Company
+                                                </label>
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{businessType}" value="Other"> Other
+                                                </label>
+                                            </div>
+                                            <div class="text-danger small mt-1" th:errors="*{businessType}"></div>
+                                        </div>
+
+                                        <!-- Name of Proprietor/Managing Director/Representative -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">Name of Proprietor/Managing Director/Representative<span class="req">*</span></label>
+                                            <input type="text" th:field="*{ownerName}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('ownerName') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. Md. Abdur Rahim" pattern="^[a-zA-Z\s.]+$"
+                                                title="Owner Name can only contain letters, spaces, and dot(.)"
+                                                oninput="this.value = this.value.replace(/[^a-zA-Z\s.]/g, '')" required>
+                                            <div class="text-danger small mt-1" th:errors="*{ownerName}"></div>
+                                        </div>
+
+                                        <!-- Address -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">Address (Proprietor / MD)</label>
+                                            <input type="text" th:field="*{proprietorAddress}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('proprietorAddress') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. House #45, Road #03, Dhanmondi, Dhaka">
+                                            <div class="text-danger small mt-1" th:errors="*{proprietorAddress}"></div>
+                                        </div>
+
+                                        <!-- NID -->
+                                        <div class="col-md-6 col-lg-4">
+                                            <label class="f-label">NID</label>
+                                            <input type="text" th:field="*{proprietorNid}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('proprietorNid') ? 'is-invalid' : ''}"
+                                                placeholder="10, 13, or 17 digit NID" pattern="^$|^\d{10}$|^\d{13}$|^\d{17}$"
+                                                maxlength="17" inputmode="numeric"
+                                                oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                            <div class="text-danger small mt-1" th:errors="*{proprietorNid}"></div>
+                                        </div>
+
+                                        <!-- Phone/ Mobile -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">Phone/ Mobile</label>
+                                            <input type="text" th:field="*{proprietorPhone}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('proprietorPhone') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 01711234567" pattern="^$|^01[3-9]\d{8}$"
+                                                maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                            <div class="text-danger small mt-1" th:errors="*{proprietorPhone}"></div>
+                                        </div>
+
+                                        <!-- E-mail -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">E-mail</label>
+                                            <input type="email" th:field="*{proprietorEmail}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('proprietorEmail') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. proprietor@example.com">
+                                            <div class="text-danger small mt-1" th:errors="*{proprietorEmail}"></div>
+                                        </div>
+
+                                        <!-- Nature of Business -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">Nature of Business</label>
+                                            <input type="text" th:field="*{natureOfBusiness}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('natureOfBusiness') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. Retail Departmental Store">
+                                            <div class="text-danger small mt-1" th:errors="*{natureOfBusiness}"></div>
+                                        </div>
+
+                                        <!-- Merchant Category Code (MCC) -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">Merchant Category Code (MCC)</label>
+                                            <div class="mcc-search-wrap">
+                                                <input type="text" th:field="*{merchantCategoryCode}" id="businessMccInput"
+                                                    class="f-input"
+                                                    th:classappend="${#fields.hasErrors('merchantCategoryCode') ? 'is-invalid' : ''}"
+                                                    placeholder="-- Search MCC --" autocomplete="off"
+                                                    oninput="filterGenericOptions('businessMccList', 'businessMccInput', MCC_CODES, this.value, 'code')"
+                                                    onfocus="this.select(); filterGenericOptions('businessMccList', 'businessMccInput', MCC_CODES, '', 'code')"
+                                                    onclick="this.select(); filterGenericOptions('businessMccList', 'businessMccInput', MCC_CODES, '', 'code')"
+                                                    onkeydown="handleGenericKeydown(event, 'businessMccList', 'businessMccInput')">
+                                                <div class="mcc-search-list" id="businessMccList"></div>
+                                            </div>
+                                            <div class="text-danger small mt-1" th:errors="*{merchantCategoryCode}"></div>
+                                        </div>
+
+                                        <!-- Floor Area of Outlet (Sq. Ft.) -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">Floor Area of Outlet (Sq. Ft.)</label>
+                                            <input type="text" th:field="*{floorAreaSqFt}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('floorAreaSqFt') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 1200" inputmode="numeric"
+                                                oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                                            <div class="text-danger small mt-1" th:errors="*{floorAreaSqFt}"></div>
+                                        </div>
+
+                                        <!-- Space Ownership -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">Space Ownership</label>
+                                            <div class="option-radio-group">
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{spaceOwnership}" value="Owned" checked> Owned
+                                                </label>
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{spaceOwnership}" value="Rented"> Rented
+                                                </label>
+                                            </div>
+                                            <div class="text-danger small mt-1" th:errors="*{spaceOwnership}"></div>
+                                        </div>
+
+                                        <!-- No. of Years in Business -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">No. of Years in Business</label>
+                                            <input type="number" min="0" max="150" th:field="*{yearsInBusiness}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('yearsInBusiness') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 5">
+                                            <div class="text-danger small mt-1" th:errors="*{yearsInBusiness}"></div>
+                                        </div>
+
+                                        <!-- No. of Years at Present Address -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <label class="f-label">No. of Years at Present Address</label>
+                                            <input type="number" min="0" max="150" th:field="*{yearsAtPresentAddress}" class="f-input"
+                                                th:classappend="${#fields.hasErrors('yearsAtPresentAddress') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 3">
+                                            <div class="text-danger small mt-1" th:errors="*{yearsAtPresentAddress}"></div>
+                                        </div>
+
+                                        <!-- Average Monthly Sales Turnover (BDT) -->
+                                        <div class="col-md-6 col-lg-6">
+                                            <label class="f-label">Average Monthly Sales Turnover (BDT)</label>
+                                            <input type="text" th:field="*{monthlyTurnover}" class="f-input text-end"
+                                                th:classappend="${#fields.hasErrors('monthlyTurnover') ? 'is-invalid' : ''}"
+                                                placeholder="e.g. 2500000" inputmode="numeric"
+                                                oninput="this.value = this.value.replace(/[^0-9.]/g, '')">
+                                            <div class="text-danger small mt-1" th:errors="*{monthlyTurnover}"></div>
+                                        </div>
+
+                                        <!-- Other Bank POS Terminal -->
+                                        <div class="col-md-6 col-lg-6">
+                                            <label class="f-label">Other Bank POS Terminal</label>
+                                            <div class="option-radio-group">
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{otherBankPos}" value="Yes"> Yes
+                                                </label>
+                                                <label class="option-radio-label">
+                                                    <input type="radio" th:field="*{otherBankPos}" value="No" checked> No
+                                                </label>
+                                            </div>
+                                            <div class="text-danger small mt-1" th:errors="*{otherBankPos}"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 4. Settlement & Terminal Information (Instruction 3: Do not change) -->
                                 <div class="row g-3">
 
                                     <!-- Settlement Information -->
                                     <div class="col-lg-6">
                                         <div class="section-box h-100 mb-0">
                                             <div class="section-title">
-                                                <i class="bi bi-bank2 me-2"></i> Settlement Information
+                                                <i class="bi bi-bank2 me-2"></i> Account Information for Settlement
                                             </div>
 
                                             <div class="row g-3">
@@ -667,70 +975,62 @@
 
                                 </div>
 
-                                <!-- 4. MDR Configuration & Limits (Horizontal Layout) -->
+                                <!-- 5. MDR Configuration & Limits (Instruction 4: Unlocked for Branch Maker) -->
                                 <div class="section-box mt-3">
                                     <div class="row g-3">
 
                                         <!-- MDR Configuration -->
                                         <div class="col-lg-7">
                                             <div class="section-title">
-                                                <i class="bi bi-percent me-2"></i> MDR Configuration
+                                                <i class="bi bi-percent me-2"></i> MDR Configuration (%)
                                             </div>
 
                                             <div class="row g-3">
                                                 <div class="col-6 col-md-3">
-                                                    <label class="f-label">On-us (Acc.)<span
-                                                            class="req">*</span></label>
+                                                    <label class="f-label">On-us (Acc.)<span class="req">*</span></label>
                                                     <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{onUsMdrAccount}" th:readonly="${!isOnUsAccountMdrEditable}"
+                                                        th:field="*{onUsMdrAccount}"
                                                         onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
                                                         class="f-input text-end"
                                                         th:classappend="${#fields.hasErrors('onUsMdrAccount') ? 'is-invalid' : ''}"
-                                                        placeholder="0.00" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{onUsMdrAccount}">
-                                                    </div>
+                                                        placeholder="0.50" required>
+                                                    <div class="text-danger small mt-1" th:errors="*{onUsMdrAccount}"></div>
                                                 </div>
 
                                                 <div class="col-6 col-md-3">
-                                                    <label class="f-label">On-us (Credit)<span
-                                                            class="req">*</span></label>
+                                                    <label class="f-label">On-us (Credit)<span class="req">*</span></label>
                                                     <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{onUsMdrCredit}" th:readonly="${!isOnUsCreditMdrEditable}"
+                                                        th:field="*{onUsMdrCredit}"
                                                         onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
                                                         class="f-input text-end"
                                                         th:classappend="${#fields.hasErrors('onUsMdrCredit') ? 'is-invalid' : ''}"
-                                                        placeholder="0.00" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{onUsMdrCredit}">
-                                                    </div>
+                                                        placeholder="0.50" required>
+                                                    <div class="text-danger small mt-1" th:errors="*{onUsMdrCredit}"></div>
                                                 </div>
 
                                                 <div class="col-6 col-md-3">
-                                                    <label class="f-label">Other (Acc.)<span
-                                                            class="req">*</span></label>
+                                                    <label class="f-label">Other (Acc.)<span class="req">*</span></label>
                                                     <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{otherMdrAccount}" th:readonly="${!isOtherAccountMdrEditable}"
+                                                        th:field="*{otherMdrAccount}"
                                                         onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
                                                         class="f-input text-end"
                                                         th:classappend="${#fields.hasErrors('otherMdrAccount') ? 'is-invalid' : ''}"
-                                                        placeholder="0.00" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{otherMdrAccount}">
-                                                    </div>
+                                                        placeholder="1.00" required>
+                                                    <div class="text-danger small mt-1" th:errors="*{otherMdrAccount}"></div>
                                                 </div>
 
                                                 <div class="col-6 col-md-3">
-                                                    <label class="f-label">Other (Credit)<span
-                                                            class="req">*</span></label>
+                                                    <label class="f-label">Other (Credit)<span class="req">*</span></label>
                                                     <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{otherMdrCredit}" th:readonly="${!isOtherCreditMdrEditable}"
+                                                        th:field="*{otherMdrCredit}"
                                                         onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
                                                         class="f-input text-end"
                                                         th:classappend="${#fields.hasErrors('otherMdrCredit') ? 'is-invalid' : ''}"
-                                                        placeholder="0.00" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{otherMdrCredit}">
-                                                    </div>
+                                                        placeholder="1.00" required>
+                                                    <div class="text-danger small mt-1" th:errors="*{otherMdrCredit}"></div>
                                                 </div>
 
-                                                <!-- Hidden Fees Type (always defaults to PERCENTAGE / 1 in DB) -->
+                                                <!-- Hidden Fees Type -->
                                                 <input type="hidden" name="feesType"
                                                     th:value="*{feesType != null ? feesType : 'PERCENTAGE'}">
                                             </div>
@@ -745,13 +1045,12 @@
                                             <div class="row g-3">
                                                 <div class="col-6">
                                                     <label class="f-label" for="dailyLimit">Daily Limit<span
-                                                            class="req">*</span>
-                                                        (BDT)</label>
+                                                            class="req">*</span> (BDT)</label>
                                                     <input type="text" inputmode="numeric" maxlength="12"
                                                         th:field="*{dailyLimit}" id="dailyLimit"
                                                         class="f-input text-end"
                                                         th:classappend="${#fields.hasErrors('dailyLimit') ? 'is-invalid' : ''}"
-                                                        placeholder="50000" pattern="^[1-9]\d*$"
+                                                        placeholder="500000" pattern="^[1-9]\d*$"
                                                         title="Must be a whole number greater than 0" required>
                                                     <div id="dailyLimitWords" class="fw-semibold mt-1"
                                                         style="font-size: 0.72rem; color: #006A4E; min-height: 1.1rem; line-height: 1.2;">
@@ -761,13 +1060,12 @@
 
                                                 <div class="col-6">
                                                     <label class="f-label" for="monthlyLimit">Monthly Limit<span
-                                                            class="req">*</span>
-                                                        (BDT)</label>
+                                                            class="req">*</span> (BDT)</label>
                                                     <input type="text" inputmode="numeric" maxlength="12"
                                                         th:field="*{monthlyLimit}" id="monthlyLimit"
                                                         class="f-input text-end"
                                                         th:classappend="${#fields.hasErrors('monthlyLimit') ? 'is-invalid' : ''}"
-                                                        placeholder="500000" pattern="^[1-9]\d*$"
+                                                        placeholder="10000000" pattern="^[1-9]\d*$"
                                                         title="Must be a whole number greater than 0" required>
                                                     <div id="monthlyLimitWords" class="fw-semibold mt-1"
                                                         style="font-size: 0.72rem; color: #006A4E; min-height: 1.1rem; line-height: 1.2;">
@@ -781,7 +1079,147 @@
                                     </div>
                                 </div>
 
-                                <!-- 5. Application Form Upload -->
+                                <!-- 6. Required Documents (Part 3 Sample & Instruction 5) -->
+                                <div class="section-box mt-3">
+                                    <div class="section-title">
+                                        <i class="bi bi-paperclip me-2"></i> Required Documents
+                                    </div>
+                                    <p class="text-muted small mb-3">
+                                        Select the required documents provided by the merchant. When selected, an upload option will appear to attach each document (PDF, JPG, PNG up to 10MB).
+                                    </p>
+
+                                    <div class="row g-3">
+                                        <!-- Trade License -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="doc-check-card" id="card_docTradeLicense">
+                                                <label class="doc-check-label" for="cb_docTradeLicense">
+                                                    <input type="checkbox" th:field="*{docTradeLicense}" id="cb_docTradeLicense"
+                                                        onchange="handleDocCheckboxToggle('cb_docTradeLicense', 'box_docTradeLicense', 'card_docTradeLicense', 'file_tradeLicense')">
+                                                    <span>Trade License</span>
+                                                </label>
+                                                <div id="box_docTradeLicense" class="doc-upload-box" style="display: none;">
+                                                    <input type="file" name="tradeLicenseFile" id="file_tradeLicense"
+                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
+                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- National ID -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="doc-check-card" id="card_docNationalId">
+                                                <label class="doc-check-label" for="cb_docNationalId">
+                                                    <input type="checkbox" th:field="*{docNationalId}" id="cb_docNationalId"
+                                                        onchange="handleDocCheckboxToggle('cb_docNationalId', 'box_docNationalId', 'card_docNationalId', 'file_nid')">
+                                                    <span>National ID</span>
+                                                </label>
+                                                <div id="box_docNationalId" class="doc-upload-box" style="display: none;">
+                                                    <input type="file" name="nidFile" id="file_nid"
+                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
+                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Passport-size Photograph -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="doc-check-card" id="card_docPhoto">
+                                                <label class="doc-check-label" for="cb_docPhoto">
+                                                    <input type="checkbox" th:field="*{docPhoto}" id="cb_docPhoto"
+                                                        onchange="handleDocCheckboxToggle('cb_docPhoto', 'box_docPhoto', 'card_docPhoto', 'file_photo')">
+                                                    <span>Passport-size Photograph</span>
+                                                </label>
+                                                <div id="box_docPhoto" class="doc-upload-box" style="display: none;">
+                                                    <input type="file" name="photoFile" id="file_photo"
+                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
+                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Bank Account Proof -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="doc-check-card" id="card_docBankProof">
+                                                <label class="doc-check-label" for="cb_docBankProof">
+                                                    <input type="checkbox" th:field="*{docBankProof}" id="cb_docBankProof"
+                                                        onchange="handleDocCheckboxToggle('cb_docBankProof', 'box_docBankProof', 'card_docBankProof', 'file_bankProof')">
+                                                    <span>Bank Account Proof</span>
+                                                </label>
+                                                <div id="box_docBankProof" class="doc-upload-box" style="display: none;">
+                                                    <input type="file" name="bankProofFile" id="file_bankProof"
+                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
+                                                    <span class="text-muted" style="font-size: 0.72rem;">Cheque / Statement (Max 10MB)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- e-TIN Certificate -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="doc-check-card" id="card_docTinCert">
+                                                <label class="doc-check-label" for="cb_docTinCert">
+                                                    <input type="checkbox" th:field="*{docTinCert}" id="cb_docTinCert"
+                                                        onchange="handleDocCheckboxToggle('cb_docTinCert', 'box_docTinCert', 'card_docTinCert', 'file_tinCert')">
+                                                    <span>e-TIN Certificate</span>
+                                                </label>
+                                                <div id="box_docTinCert" class="doc-upload-box" style="display: none;">
+                                                    <input type="file" name="tinCertFile" id="file_tinCert"
+                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
+                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- BIN -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="doc-check-card" id="card_docBin">
+                                                <label class="doc-check-label" for="cb_docBin">
+                                                    <input type="checkbox" th:field="*{docBin}" id="cb_docBin"
+                                                        onchange="handleDocCheckboxToggle('cb_docBin', 'box_docBin', 'card_docBin', 'file_bin')">
+                                                    <span>BIN</span>
+                                                </label>
+                                                <div id="box_docBin" class="doc-upload-box" style="display: none;">
+                                                    <input type="file" name="binFile" id="file_bin"
+                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
+                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Partnership Deed -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="doc-check-card" id="card_docPartnershipDeed">
+                                                <label class="doc-check-label" for="cb_docPartnershipDeed">
+                                                    <input type="checkbox" th:field="*{docPartnershipDeed}" id="cb_docPartnershipDeed"
+                                                        onchange="handleDocCheckboxToggle('cb_docPartnershipDeed', 'box_docPartnershipDeed', 'card_docPartnershipDeed', 'file_partnershipDeed')">
+                                                    <span>Partnership Deed</span>
+                                                </label>
+                                                <div id="box_docPartnershipDeed" class="doc-upload-box" style="display: none;">
+                                                    <input type="file" name="partnershipDeedFile" id="file_partnershipDeed"
+                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
+                                                    <span class="text-muted" style="font-size: 0.72rem;">Deed / MoA / AoA (Max 10MB)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Others Docs -->
+                                        <div class="col-md-6 col-lg-3">
+                                            <div class="doc-check-card" id="card_docOther">
+                                                <label class="doc-check-label" for="cb_docOther">
+                                                    <input type="checkbox" th:field="*{docOther}" id="cb_docOther"
+                                                        onchange="handleDocCheckboxToggle('cb_docOther', 'box_docOther', 'card_docOther', 'file_otherDoc')">
+                                                    <span>Others Docs</span>
+                                                </label>
+                                                <div id="box_docOther" class="doc-upload-box" style="display: none;">
+                                                    <input type="file" name="otherDocFile" id="file_otherDoc"
+                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
+                                                    <span class="text-muted" style="font-size: 0.72rem;">Supporting Documents (Max 10MB)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 7. Application Form Upload (Instruction 6: Keep as is) -->
                                 <div class="section-box mt-3">
                                     <div class="section-title">
                                         <i class="bi bi-file-earmark-arrow-up me-2"></i> Upload Application Form (PDF)
@@ -884,7 +1322,7 @@
                                     </div>
                                 </div>
 
-                                <!-- 6. Remarks -->
+                                <!-- 8. Remarks (Instruction 6: Keep as is) -->
                                 <div class="section-box mt-3">
                                     <div class="section-title">
                                         <i class="bi bi-chat-left-text me-2"></i> Remarks
@@ -905,7 +1343,7 @@
                                     </div>
                                 </div>
 
-                                <!-- 7. Declaration & Acknowledgment -->
+                                <!-- 9. Declaration & Acknowledgment -->
                                 <div class="card rounded-3 mt-3 shadow-none p-3" style="background-color: #f0fdf4; border: 1px solid #bbf7d0 !important;">
                                     <div class="form-check d-flex align-items-start gap-2 mb-0">
                                         <input class="form-check-input mt-1" type="checkbox" id="acknowledgmentCheckbox" autocomplete="off" style="cursor: pointer; width: 1.25rem; height: 1.25rem; border-color: #006A4E;">
@@ -915,7 +1353,7 @@
                                     </div>
                                 </div>
 
-                                <!-- Form Actions (Pattern 1: Split & Right-Aligned Standard) -->
+                                <!-- Form Actions (Split & Right-Aligned Standard) -->
                                 <div
                                     class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4 pt-3 border-top">
                                     <div>
@@ -955,6 +1393,22 @@
     <script th:src="@{/js/terminal-validator.js(v=${#dates.createNow().getTime()})}"></script>
     <script th:src="@{/js/application-form.js(v=${#dates.createNow().getTime()})}"></script>
     <script th:inline="javascript">
+        function handleDocCheckboxToggle(cbId, boxId, cardId, fileInputId) {
+            const cb = document.getElementById(cbId);
+            const box = document.getElementById(boxId);
+            const card = document.getElementById(cardId);
+            if (!cb) return;
+            if (cb.checked) {
+                if (box) box.style.display = 'block';
+                if (card) card.classList.add('active');
+            } else {
+                if (box) box.style.display = 'none';
+                if (card) card.classList.remove('active');
+                const fileIn = document.getElementById(fileInputId);
+                if (fileIn) fileIn.value = '';
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             initApplicationForm({
                 mccCodes: /*[[${mccCodes}]]*/[],
@@ -966,10 +1420,20 @@
                 terminals: /*[[${applicationForm.terminals}]]*/[],
                 userBranchCode: /*[[${userBranchCode != null ? userBranchCode : '----'}]]*/ '----'
             });
+
+            // Initialize document checkboxes state
+            ['docTradeLicense', 'docNationalId', 'docPhoto', 'docBankProof', 'docTinCert', 'docBin', 'docPartnershipDeed', 'docOther'].forEach(function(docKey) {
+                const cbId = 'cb_' + docKey;
+                const boxId = 'box_' + docKey;
+                const cardId = 'card_' + docKey;
+                const fileInputId = 'file_' + docKey.replace('doc', '').toLowerCase();
+                const cb = document.getElementById(cbId);
+                if (cb && cb.checked) {
+                    handleDocCheckboxToggle(cbId, boxId, cardId, fileInputId);
+                }
+            });
         });
     </script>
 </body>
-
-</html>
 
 </html>

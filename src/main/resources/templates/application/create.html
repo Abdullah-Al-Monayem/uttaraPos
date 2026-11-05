@@ -197,24 +197,33 @@
             cursor: pointer;
         }
 
-        /* Required Document Checkbox Card */
+        /* Required Document Checkbox Card & Modern Uploader */
         .doc-check-card {
             background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 6px;
-            padding: 10px 14px;
-            transition: all 0.15s ease;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 12px 14px;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
         }
 
         .doc-check-card:hover {
             border-color: #006A4E;
-            box-shadow: 0 2px 4px rgba(0, 106, 78, 0.06);
+            box-shadow: 0 4px 12px rgba(0, 106, 78, 0.08);
         }
 
         .doc-check-card.active {
             border-color: #006A4E;
-            background-color: #F0FDF4;
+            background-color: #FAFCFB;
+        }
+
+        .doc-check-card.has-file {
+            border-color: #10B981 !important;
+            background: linear-gradient(180deg, #F0FDF4 0%, #FFFFFF 100%) !important;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.12) !important;
         }
 
         .doc-check-label {
@@ -237,9 +246,96 @@
         }
 
         .doc-upload-box {
-            margin-top: 8px;
-            padding-top: 8px;
-            border-top: 1px dashed #CBD5E1;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #D1D5DB;
+        }
+
+        /* Modern Dropzone Box */
+        .doc-dropzone {
+            border: 1.5px dashed #CBD5E1;
+            background-color: #F8FAFC;
+            border-radius: 6px;
+            padding: 8px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .doc-dropzone:hover, .doc-dropzone.dragover {
+            border-color: #006A4E;
+            background-color: #F0FDF4;
+            transform: translateY(-1px);
+        }
+
+        .doc-dropzone-inner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .doc-dropzone-icon {
+            font-size: 1.3rem;
+            color: #006A4E;
+        }
+
+        .doc-dropzone-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #1E293B;
+            display: block;
+            line-height: 1.2;
+        }
+
+        .doc-dropzone-sub {
+            font-size: 0.68rem;
+            color: #64748B;
+            display: block;
+        }
+
+        /* Modern Attached File Preview */
+        .doc-file-preview {
+            background: #FFFFFF;
+            border: 1.5px solid #10B981;
+            border-radius: 6px;
+            padding: 8px 10px;
+            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.12);
+            animation: docPreviewFadeIn 0.25s ease-out;
+        }
+
+        @keyframes docPreviewFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .doc-file-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #0F172A;
+            line-height: 1.2;
+            word-break: break-all;
+        }
+
+        .doc-remove-btn {
+            border: none;
+            background: transparent;
+            color: #EF4444;
+            padding: 4px 6px;
+            border-radius: 4px;
+            transition: all 0.15s ease;
+            line-height: 1;
+        }
+
+        .doc-remove-btn:hover {
+            background-color: #FEE2E2;
+            color: #DC2626;
         }
 
         /* Terminal Sub-card */
@@ -1031,19 +1127,52 @@
                                         Select the required documents provided by the merchant. When selected, an upload option will appear to attach each document (PDF, JPG, PNG up to 10MB).
                                     </p>
 
-                                    <div class="row g-3">
+                                                                        <div class="row g-3">
                                         <!-- Trade License -->
                                         <div class="col-md-6 col-lg-3">
                                             <div class="doc-check-card" id="card_docTradeLicense">
                                                 <label class="doc-check-label" for="cb_docTradeLicense">
                                                     <input type="checkbox" th:field="*{docTradeLicense}" id="cb_docTradeLicense"
-                                                        onchange="handleDocCheckboxToggle('cb_docTradeLicense', 'box_docTradeLicense', 'card_docTradeLicense', 'file_tradeLicense')">
+                                                        onchange="handleDocCheckboxToggle('cb_docTradeLicense', 'box_docTradeLicense', 'card_docTradeLicense', 'file_tradeLicense', 'prompt_tradeLicense', 'preview_tradeLicense')">
                                                     <span>Trade License</span>
                                                 </label>
                                                 <div id="box_docTradeLicense" class="doc-upload-box" style="display: none;">
                                                     <input type="file" name="tradeLicenseFile" id="file_tradeLicense"
-                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
-                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                        style="display: none;" accept=".pdf,.jpg,.jpeg,.png"
+                                                        onchange="handleDocFileChange(this, 'prompt_tradeLicense', 'preview_tradeLicense', 'card_docTradeLicense')">
+                                                    <div id="prompt_tradeLicense" class="doc-dropzone"
+                                                        onclick="triggerDocFileInput('file_tradeLicense')"
+                                                        ondragover="handleDocDragOver(event)" ondragleave="handleDocDragLeave(event)"
+                                                        ondrop="handleDocDrop(event, 'file_tradeLicense', 'prompt_tradeLicense', 'preview_tradeLicense', 'card_docTradeLicense')">
+                                                        <div class="doc-dropzone-inner">
+                                                            <i class="bi bi-cloud-arrow-up doc-dropzone-icon"></i>
+                                                            <div class="text-start">
+                                                                <span class="doc-dropzone-title">Upload File</span>
+                                                                <span class="doc-dropzone-sub">PDF or Image (Max 10MB)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="preview_tradeLicense" class="doc-file-preview" style="display: none;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="doc-file-icon">
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                            </div>
+                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
+                                                                <div class="doc-file-name text-truncate" title=""></div>
+                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
+                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm doc-remove-btn"
+                                                                onclick="clearDocFile('file_tradeLicense', 'prompt_tradeLicense', 'preview_tradeLicense', 'card_docTradeLicense')"
+                                                                title="Remove file">
+                                                                <i class="bi bi-trash3-fill"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1053,13 +1182,46 @@
                                             <div class="doc-check-card" id="card_docNationalId">
                                                 <label class="doc-check-label" for="cb_docNationalId">
                                                     <input type="checkbox" th:field="*{docNationalId}" id="cb_docNationalId"
-                                                        onchange="handleDocCheckboxToggle('cb_docNationalId', 'box_docNationalId', 'card_docNationalId', 'file_nid')">
+                                                        onchange="handleDocCheckboxToggle('cb_docNationalId', 'box_docNationalId', 'card_docNationalId', 'file_nid', 'prompt_nid', 'preview_nid')">
                                                     <span>National ID</span>
                                                 </label>
                                                 <div id="box_docNationalId" class="doc-upload-box" style="display: none;">
                                                     <input type="file" name="nidFile" id="file_nid"
-                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
-                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                        style="display: none;" accept=".pdf,.jpg,.jpeg,.png"
+                                                        onchange="handleDocFileChange(this, 'prompt_nid', 'preview_nid', 'card_docNationalId')">
+                                                    <div id="prompt_nid" class="doc-dropzone"
+                                                        onclick="triggerDocFileInput('file_nid')"
+                                                        ondragover="handleDocDragOver(event)" ondragleave="handleDocDragLeave(event)"
+                                                        ondrop="handleDocDrop(event, 'file_nid', 'prompt_nid', 'preview_nid', 'card_docNationalId')">
+                                                        <div class="doc-dropzone-inner">
+                                                            <i class="bi bi-cloud-arrow-up doc-dropzone-icon"></i>
+                                                            <div class="text-start">
+                                                                <span class="doc-dropzone-title">Upload File</span>
+                                                                <span class="doc-dropzone-sub">PDF or Image (Max 10MB)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="preview_nid" class="doc-file-preview" style="display: none;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="doc-file-icon">
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                            </div>
+                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
+                                                                <div class="doc-file-name text-truncate" title=""></div>
+                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
+                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm doc-remove-btn"
+                                                                onclick="clearDocFile('file_nid', 'prompt_nid', 'preview_nid', 'card_docNationalId')"
+                                                                title="Remove file">
+                                                                <i class="bi bi-trash3-fill"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1069,13 +1231,46 @@
                                             <div class="doc-check-card" id="card_docPhoto">
                                                 <label class="doc-check-label" for="cb_docPhoto">
                                                     <input type="checkbox" th:field="*{docPhoto}" id="cb_docPhoto"
-                                                        onchange="handleDocCheckboxToggle('cb_docPhoto', 'box_docPhoto', 'card_docPhoto', 'file_photo')">
+                                                        onchange="handleDocCheckboxToggle('cb_docPhoto', 'box_docPhoto', 'card_docPhoto', 'file_photo', 'prompt_photo', 'preview_photo')">
                                                     <span>Passport-size Photograph</span>
                                                 </label>
                                                 <div id="box_docPhoto" class="doc-upload-box" style="display: none;">
                                                     <input type="file" name="photoFile" id="file_photo"
-                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
-                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                        style="display: none;" accept=".pdf,.jpg,.jpeg,.png"
+                                                        onchange="handleDocFileChange(this, 'prompt_photo', 'preview_photo', 'card_docPhoto')">
+                                                    <div id="prompt_photo" class="doc-dropzone"
+                                                        onclick="triggerDocFileInput('file_photo')"
+                                                        ondragover="handleDocDragOver(event)" ondragleave="handleDocDragLeave(event)"
+                                                        ondrop="handleDocDrop(event, 'file_photo', 'prompt_photo', 'preview_photo', 'card_docPhoto')">
+                                                        <div class="doc-dropzone-inner">
+                                                            <i class="bi bi-cloud-arrow-up doc-dropzone-icon"></i>
+                                                            <div class="text-start">
+                                                                <span class="doc-dropzone-title">Upload File</span>
+                                                                <span class="doc-dropzone-sub">JPG or PNG (Max 10MB)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="preview_photo" class="doc-file-preview" style="display: none;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="doc-file-icon">
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                            </div>
+                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
+                                                                <div class="doc-file-name text-truncate" title=""></div>
+                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
+                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm doc-remove-btn"
+                                                                onclick="clearDocFile('file_photo', 'prompt_photo', 'preview_photo', 'card_docPhoto')"
+                                                                title="Remove file">
+                                                                <i class="bi bi-trash3-fill"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1085,13 +1280,46 @@
                                             <div class="doc-check-card" id="card_docBankProof">
                                                 <label class="doc-check-label" for="cb_docBankProof">
                                                     <input type="checkbox" th:field="*{docBankProof}" id="cb_docBankProof"
-                                                        onchange="handleDocCheckboxToggle('cb_docBankProof', 'box_docBankProof', 'card_docBankProof', 'file_bankProof')">
+                                                        onchange="handleDocCheckboxToggle('cb_docBankProof', 'box_docBankProof', 'card_docBankProof', 'file_bankProof', 'prompt_bankProof', 'preview_bankProof')">
                                                     <span>Bank Account Proof</span>
                                                 </label>
                                                 <div id="box_docBankProof" class="doc-upload-box" style="display: none;">
                                                     <input type="file" name="bankProofFile" id="file_bankProof"
-                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
-                                                    <span class="text-muted" style="font-size: 0.72rem;">Cheque / Statement (Max 10MB)</span>
+                                                        style="display: none;" accept=".pdf,.jpg,.jpeg,.png"
+                                                        onchange="handleDocFileChange(this, 'prompt_bankProof', 'preview_bankProof', 'card_docBankProof')">
+                                                    <div id="prompt_bankProof" class="doc-dropzone"
+                                                        onclick="triggerDocFileInput('file_bankProof')"
+                                                        ondragover="handleDocDragOver(event)" ondragleave="handleDocDragLeave(event)"
+                                                        ondrop="handleDocDrop(event, 'file_bankProof', 'prompt_bankProof', 'preview_bankProof', 'card_docBankProof')">
+                                                        <div class="doc-dropzone-inner">
+                                                            <i class="bi bi-cloud-arrow-up doc-dropzone-icon"></i>
+                                                            <div class="text-start">
+                                                                <span class="doc-dropzone-title">Upload File</span>
+                                                                <span class="doc-dropzone-sub">Cheque / Statement (Max 10MB)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="preview_bankProof" class="doc-file-preview" style="display: none;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="doc-file-icon">
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                            </div>
+                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
+                                                                <div class="doc-file-name text-truncate" title=""></div>
+                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
+                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm doc-remove-btn"
+                                                                onclick="clearDocFile('file_bankProof', 'prompt_bankProof', 'preview_bankProof', 'card_docBankProof')"
+                                                                title="Remove file">
+                                                                <i class="bi bi-trash3-fill"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1101,13 +1329,46 @@
                                             <div class="doc-check-card" id="card_docTinCert">
                                                 <label class="doc-check-label" for="cb_docTinCert">
                                                     <input type="checkbox" th:field="*{docTinCert}" id="cb_docTinCert"
-                                                        onchange="handleDocCheckboxToggle('cb_docTinCert', 'box_docTinCert', 'card_docTinCert', 'file_tinCert')">
+                                                        onchange="handleDocCheckboxToggle('cb_docTinCert', 'box_docTinCert', 'card_docTinCert', 'file_tinCert', 'prompt_tinCert', 'preview_tinCert')">
                                                     <span>e-TIN Certificate</span>
                                                 </label>
                                                 <div id="box_docTinCert" class="doc-upload-box" style="display: none;">
                                                     <input type="file" name="tinCertFile" id="file_tinCert"
-                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
-                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                        style="display: none;" accept=".pdf,.jpg,.jpeg,.png"
+                                                        onchange="handleDocFileChange(this, 'prompt_tinCert', 'preview_tinCert', 'card_docTinCert')">
+                                                    <div id="prompt_tinCert" class="doc-dropzone"
+                                                        onclick="triggerDocFileInput('file_tinCert')"
+                                                        ondragover="handleDocDragOver(event)" ondragleave="handleDocDragLeave(event)"
+                                                        ondrop="handleDocDrop(event, 'file_tinCert', 'prompt_tinCert', 'preview_tinCert', 'card_docTinCert')">
+                                                        <div class="doc-dropzone-inner">
+                                                            <i class="bi bi-cloud-arrow-up doc-dropzone-icon"></i>
+                                                            <div class="text-start">
+                                                                <span class="doc-dropzone-title">Upload File</span>
+                                                                <span class="doc-dropzone-sub">PDF or Image (Max 10MB)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="preview_tinCert" class="doc-file-preview" style="display: none;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="doc-file-icon">
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                            </div>
+                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
+                                                                <div class="doc-file-name text-truncate" title=""></div>
+                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
+                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm doc-remove-btn"
+                                                                onclick="clearDocFile('file_tinCert', 'prompt_tinCert', 'preview_tinCert', 'card_docTinCert')"
+                                                                title="Remove file">
+                                                                <i class="bi bi-trash3-fill"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1117,13 +1378,46 @@
                                             <div class="doc-check-card" id="card_docBin">
                                                 <label class="doc-check-label" for="cb_docBin">
                                                     <input type="checkbox" th:field="*{docBin}" id="cb_docBin"
-                                                        onchange="handleDocCheckboxToggle('cb_docBin', 'box_docBin', 'card_docBin', 'file_bin')">
+                                                        onchange="handleDocCheckboxToggle('cb_docBin', 'box_docBin', 'card_docBin', 'file_bin', 'prompt_bin', 'preview_bin')">
                                                     <span>BIN</span>
                                                 </label>
                                                 <div id="box_docBin" class="doc-upload-box" style="display: none;">
                                                     <input type="file" name="binFile" id="file_bin"
-                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
-                                                    <span class="text-muted" style="font-size: 0.72rem;">PDF/Image (Max 10MB)</span>
+                                                        style="display: none;" accept=".pdf,.jpg,.jpeg,.png"
+                                                        onchange="handleDocFileChange(this, 'prompt_bin', 'preview_bin', 'card_docBin')">
+                                                    <div id="prompt_bin" class="doc-dropzone"
+                                                        onclick="triggerDocFileInput('file_bin')"
+                                                        ondragover="handleDocDragOver(event)" ondragleave="handleDocDragLeave(event)"
+                                                        ondrop="handleDocDrop(event, 'file_bin', 'prompt_bin', 'preview_bin', 'card_docBin')">
+                                                        <div class="doc-dropzone-inner">
+                                                            <i class="bi bi-cloud-arrow-up doc-dropzone-icon"></i>
+                                                            <div class="text-start">
+                                                                <span class="doc-dropzone-title">Upload File</span>
+                                                                <span class="doc-dropzone-sub">PDF or Image (Max 10MB)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="preview_bin" class="doc-file-preview" style="display: none;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="doc-file-icon">
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                            </div>
+                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
+                                                                <div class="doc-file-name text-truncate" title=""></div>
+                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
+                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm doc-remove-btn"
+                                                                onclick="clearDocFile('file_bin', 'prompt_bin', 'preview_bin', 'card_docBin')"
+                                                                title="Remove file">
+                                                                <i class="bi bi-trash3-fill"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1133,13 +1427,46 @@
                                             <div class="doc-check-card" id="card_docPartnershipDeed">
                                                 <label class="doc-check-label" for="cb_docPartnershipDeed">
                                                     <input type="checkbox" th:field="*{docPartnershipDeed}" id="cb_docPartnershipDeed"
-                                                        onchange="handleDocCheckboxToggle('cb_docPartnershipDeed', 'box_docPartnershipDeed', 'card_docPartnershipDeed', 'file_partnershipDeed')">
+                                                        onchange="handleDocCheckboxToggle('cb_docPartnershipDeed', 'box_docPartnershipDeed', 'card_docPartnershipDeed', 'file_partnershipDeed', 'prompt_partnershipDeed', 'preview_partnershipDeed')">
                                                     <span>Partnership Deed</span>
                                                 </label>
                                                 <div id="box_docPartnershipDeed" class="doc-upload-box" style="display: none;">
                                                     <input type="file" name="partnershipDeedFile" id="file_partnershipDeed"
-                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
-                                                    <span class="text-muted" style="font-size: 0.72rem;">Deed / MoA / AoA (Max 10MB)</span>
+                                                        style="display: none;" accept=".pdf,.jpg,.jpeg,.png"
+                                                        onchange="handleDocFileChange(this, 'prompt_partnershipDeed', 'preview_partnershipDeed', 'card_docPartnershipDeed')">
+                                                    <div id="prompt_partnershipDeed" class="doc-dropzone"
+                                                        onclick="triggerDocFileInput('file_partnershipDeed')"
+                                                        ondragover="handleDocDragOver(event)" ondragleave="handleDocDragLeave(event)"
+                                                        ondrop="handleDocDrop(event, 'file_partnershipDeed', 'prompt_partnershipDeed', 'preview_partnershipDeed', 'card_docPartnershipDeed')">
+                                                        <div class="doc-dropzone-inner">
+                                                            <i class="bi bi-cloud-arrow-up doc-dropzone-icon"></i>
+                                                            <div class="text-start">
+                                                                <span class="doc-dropzone-title">Upload File</span>
+                                                                <span class="doc-dropzone-sub">Deed / MoA / AoA (Max 10MB)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="preview_partnershipDeed" class="doc-file-preview" style="display: none;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="doc-file-icon">
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                            </div>
+                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
+                                                                <div class="doc-file-name text-truncate" title=""></div>
+                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
+                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm doc-remove-btn"
+                                                                onclick="clearDocFile('file_partnershipDeed', 'prompt_partnershipDeed', 'preview_partnershipDeed', 'card_docPartnershipDeed')"
+                                                                title="Remove file">
+                                                                <i class="bi bi-trash3-fill"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1149,17 +1476,51 @@
                                             <div class="doc-check-card" id="card_docOther">
                                                 <label class="doc-check-label" for="cb_docOther">
                                                     <input type="checkbox" th:field="*{docOther}" id="cb_docOther"
-                                                        onchange="handleDocCheckboxToggle('cb_docOther', 'box_docOther', 'card_docOther', 'file_otherDoc')">
+                                                        onchange="handleDocCheckboxToggle('cb_docOther', 'box_docOther', 'card_docOther', 'file_otherDoc', 'prompt_otherDoc', 'preview_otherDoc')">
                                                     <span>Others Docs</span>
                                                 </label>
                                                 <div id="box_docOther" class="doc-upload-box" style="display: none;">
                                                     <input type="file" name="otherDocFile" id="file_otherDoc"
-                                                        class="form-control form-control-sm f-input" accept=".pdf,.jpg,.jpeg,.png">
-                                                    <span class="text-muted" style="font-size: 0.72rem;">Supporting Documents (Max 10MB)</span>
+                                                        style="display: none;" accept=".pdf,.jpg,.jpeg,.png"
+                                                        onchange="handleDocFileChange(this, 'prompt_otherDoc', 'preview_otherDoc', 'card_docOther')">
+                                                    <div id="prompt_otherDoc" class="doc-dropzone"
+                                                        onclick="triggerDocFileInput('file_otherDoc')"
+                                                        ondragover="handleDocDragOver(event)" ondragleave="handleDocDragLeave(event)"
+                                                        ondrop="handleDocDrop(event, 'file_otherDoc', 'prompt_otherDoc', 'preview_otherDoc', 'card_docOther')">
+                                                        <div class="doc-dropzone-inner">
+                                                            <i class="bi bi-cloud-arrow-up doc-dropzone-icon"></i>
+                                                            <div class="text-start">
+                                                                <span class="doc-dropzone-title">Upload File</span>
+                                                                <span class="doc-dropzone-sub">Supporting Docs (Max 10MB)</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div id="preview_otherDoc" class="doc-file-preview" style="display: none;">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="doc-file-icon">
+                                                                <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
+                                                            </div>
+                                                            <div class="doc-file-info flex-grow-1 overflow-hidden">
+                                                                <div class="doc-file-name text-truncate" title=""></div>
+                                                                <div class="d-flex align-items-center gap-2 mt-0.5">
+                                                                    <span class="doc-file-size text-muted small" style="font-size: 0.7rem;"></span>
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill py-0.5 px-1.5" style="font-size: 0.65rem;">
+                                                                        <i class="bi bi-check-circle-fill me-0.5"></i> Attached
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm doc-remove-btn"
+                                                                onclick="clearDocFile('file_otherDoc', 'prompt_otherDoc', 'preview_otherDoc', 'card_docOther')"
+                                                                title="Remove file">
+                                                                <i class="bi bi-trash3-fill"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
+                                </div>
                                 </div>
 
                                 <!-- 7. Application Form Upload (Instruction 6: Keep as is) -->

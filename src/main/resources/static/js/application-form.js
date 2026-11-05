@@ -169,31 +169,167 @@ function initApplicationForm(config) {
     initDocumentCheckboxes();
 }
 
-function handleDocCheckboxToggle(cbId, boxId, cardId, fileInputId) {
+// ----------------------------------------------------
+// Required Documents Modern Upload Handlers
+// ----------------------------------------------------
+function triggerDocFileInput(fileInputId) {
+    const input = document.getElementById(fileInputId);
+    if (input) input.click();
+}
+
+function handleDocDragOver(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.add('dragover');
+}
+
+function handleDocDragLeave(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.remove('dragover');
+}
+
+function handleDocDrop(e, fileInputId, promptId, previewId, cardId) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.remove('dragover');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const input = document.getElementById(fileInputId);
+        if (input) {
+            input.files = e.dataTransfer.files;
+            handleDocFileChange(input, promptId, previewId, cardId);
+        }
+    }
+}
+
+function handleDocFileChange(input, promptId, previewId, cardId) {
+    const prompt = document.getElementById(promptId);
+    const preview = document.getElementById(previewId);
+    const card = document.getElementById(cardId);
+
+    if (!input || !input.files || input.files.length === 0) {
+        if (prompt) prompt.style.display = 'block';
+        if (preview) preview.style.display = 'none';
+        if (card) card.classList.remove('has-file');
+        return;
+    }
+
+    const file = input.files[0];
+    const maxBytes = 10 * 1024 * 1024; // 10MB
+    const ext = file.name.split('.').pop().toLowerCase();
+    const allowed = ['pdf', 'jpg', 'jpeg', 'png'];
+
+    if (!allowed.includes(ext)) {
+        alert('Invalid file format. Please upload PDF, JPG, or PNG.');
+        input.value = '';
+        if (prompt) prompt.style.display = 'block';
+        if (preview) preview.style.display = 'none';
+        if (card) card.classList.remove('has-file');
+        return;
+    }
+
+    if (file.size > maxBytes) {
+        alert('File size exceeds 10MB limit. Please choose a smaller file.');
+        input.value = '';
+        if (prompt) prompt.style.display = 'block';
+        if (preview) preview.style.display = 'none';
+        if (card) card.classList.remove('has-file');
+        return;
+    }
+
+    // Format size
+    let formattedSize = '';
+    if (file.size < 1024 * 1024) {
+        formattedSize = Math.max(1, Math.round(file.size / 1024)) + ' KB';
+    } else {
+        formattedSize = (file.size / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    // Dynamic icon based on file type
+    let iconHtml = '<i class="bi bi-file-earmark-check-fill text-success fs-3"></i>';
+    if (ext === 'pdf') {
+        iconHtml = '<i class="bi bi-file-earmark-pdf-fill text-danger fs-3"></i>';
+    } else if (['jpg', 'jpeg', 'png'].includes(ext)) {
+        iconHtml = '<i class="bi bi-file-earmark-image-fill text-primary fs-3"></i>';
+    }
+
+    if (preview) {
+        const iconEl = preview.querySelector('.doc-file-icon');
+        const nameEl = preview.querySelector('.doc-file-name');
+        const sizeEl = preview.querySelector('.doc-file-size');
+        if (iconEl) iconEl.innerHTML = iconHtml;
+        if (nameEl) {
+            nameEl.innerText = file.name;
+            nameEl.title = file.name;
+        }
+        if (sizeEl) sizeEl.innerText = formattedSize;
+        preview.style.display = 'block';
+    }
+    if (prompt) prompt.style.display = 'none';
+    if (card) {
+        card.classList.add('has-file');
+        card.classList.add('active');
+    }
+}
+
+function clearDocFile(fileInputId, promptId, previewId, cardId) {
+    const input = document.getElementById(fileInputId);
+    const prompt = document.getElementById(promptId);
+    const preview = document.getElementById(previewId);
+    const card = document.getElementById(cardId);
+
+    if (input) input.value = '';
+    if (prompt) prompt.style.display = 'block';
+    if (preview) preview.style.display = 'none';
+    if (card) card.classList.remove('has-file');
+}
+
+function handleDocCheckboxToggle(cbId, boxId, cardId, fileInputId, promptId, previewId) {
     const cb = document.getElementById(cbId);
     const box = document.getElementById(boxId);
     const card = document.getElementById(cardId);
+    if (!promptId && fileInputId) promptId = fileInputId.replace('file_', 'prompt_');
+    if (!previewId && fileInputId) previewId = fileInputId.replace('file_', 'preview_');
+
     if (!cb) return;
     if (cb.checked) {
         if (box) box.style.display = 'block';
         if (card) card.classList.add('active');
+        const fileIn = document.getElementById(fileInputId);
+        if (fileIn && fileIn.files && fileIn.files.length > 0) {
+            handleDocFileChange(fileIn, promptId, previewId, cardId);
+        }
     } else {
         if (box) box.style.display = 'none';
-        if (card) card.classList.remove('active');
-        const fileIn = document.getElementById(fileInputId);
-        if (fileIn) fileIn.value = '';
+        if (card) {
+            card.classList.remove('active');
+            card.classList.remove('has-file');
+        }
+        if (fileInputId) {
+            clearDocFile(fileInputId, promptId, previewId, cardId);
+        }
     }
 }
 
 function initDocumentCheckboxes() {
-    ['docTradeLicense', 'docNationalId', 'docPhoto', 'docBankProof', 'docTinCert', 'docBin', 'docPartnershipDeed', 'docOther'].forEach(function (docKey) {
-        const cbId = 'cb_' + docKey;
-        const boxId = 'box_' + docKey;
-        const cardId = 'card_' + docKey;
-        const fileInputId = 'file_' + docKey.replace('doc', '').toLowerCase();
+    const docConfigs = [
+        { key: 'docTradeLicense', file: 'file_tradeLicense', prompt: 'prompt_tradeLicense', prev: 'preview_tradeLicense' },
+        { key: 'docNationalId', file: 'file_nid', prompt: 'prompt_nid', prev: 'preview_nid' },
+        { key: 'docPhoto', file: 'file_photo', prompt: 'prompt_photo', prev: 'preview_photo' },
+        { key: 'docBankProof', file: 'file_bankProof', prompt: 'prompt_bankProof', prev: 'preview_bankProof' },
+        { key: 'docTinCert', file: 'file_tinCert', prompt: 'prompt_tinCert', prev: 'preview_tinCert' },
+        { key: 'docBin', file: 'file_bin', prompt: 'prompt_bin', prev: 'preview_bin' },
+        { key: 'docPartnershipDeed', file: 'file_partnershipDeed', prompt: 'prompt_partnershipDeed', prev: 'preview_partnershipDeed' },
+        { key: 'docOther', file: 'file_otherDoc', prompt: 'prompt_otherDoc', prev: 'preview_otherDoc' }
+    ];
+
+    docConfigs.forEach(function (cfg) {
+        const cbId = 'cb_' + cfg.key;
+        const boxId = 'box_' + cfg.key;
+        const cardId = 'card_' + cfg.key;
         const cb = document.getElementById(cbId);
         if (cb && cb.checked) {
-            handleDocCheckboxToggle(cbId, boxId, cardId, fileInputId);
+            handleDocCheckboxToggle(cbId, boxId, cardId, cfg.file, cfg.prompt, cfg.prev);
         }
     });
 }

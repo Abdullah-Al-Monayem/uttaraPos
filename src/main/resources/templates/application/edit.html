@@ -574,7 +574,7 @@
 
                                         <!-- SMS Notification Mobile -->
                                         <div class="col-md-6 col-lg-4">
-                                            <label class="f-label">SMS NotificationMobile</label>
+                                            <label class="f-label">SMS Notification Mobile</label>
                                             <input type="text" th:field="*{smsNotificationMobile}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('smsNotificationMobile') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 01711234567" pattern="^$|^01[3-9]\d{8}$"
@@ -583,9 +583,9 @@
                                             <div class="text-danger small mt-1" th:errors="*{smsNotificationMobile}"></div>
                                         </div>
 
-                                        <!-- e-mail -->
+                                        <!-- E-mail -->
                                         <div class="col-md-6 col-lg-4">
-                                            <label class="f-label">e-mail</label>
+                                            <label class="f-label">E-mail</label>
                                             <input type="email" th:field="*{email}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('email') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. outlet@example.com">
@@ -615,7 +615,7 @@
                                                 <div class="text-danger small mt-1" th:errors="*{headOfficePhone}"></div>
                                             </div>
                                             <div class="col-md-6 col-lg-3">
-                                                <label class="f-label">e-mail</label>
+                                                <label class="f-label">E-mail</label>
                                                 <input type="email" th:field="*{headOfficeEmail}" class="f-input"
                                                     th:classappend="${#fields.hasErrors('headOfficeEmail') ? 'is-invalid' : ''}"
                                                     placeholder="e.g. headoffice@example.com">
@@ -661,7 +661,7 @@
                                                 <div class="text-danger small mt-1" th:errors="*{contactPersonPhone}"></div>
                                             </div>
                                             <div class="col-md-6 col-lg-3">
-                                                <label class="f-label">e-mail</label>
+                                                <label class="f-label">E-mail</label>
                                                 <input type="email" th:field="*{contactPersonEmail}" class="f-input"
                                                     th:classappend="${#fields.hasErrors('contactPersonEmail') ? 'is-invalid' : ''}"
                                                     placeholder="e.g. contact@example.com">

@@ -686,13 +686,18 @@
                                         <!-- Business Type -->
                                         <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Business Type<span class="req">*</span></label>
-                                            <select th:field="*{businessType}" class="f-select"
-                                                th:classappend="${#fields.hasErrors('businessType') ? 'is-invalid' : ''}" required>
-                                                <option value="Sole Proprietorship">Sole Proprietorship</option>
-                                                <option value="Partnership">Partnership</option>
-                                                <option value="Limited Company">Limited Company</option>
-                                                <option value="Other">Other</option>
-                                            </select>
+                                            <div class="mcc-search-wrap">
+                                                <input type="text" th:field="*{businessType}" id="businessTypeInput"
+                                                    class="f-input"
+                                                    th:classappend="${#fields.hasErrors('businessType') ? 'is-invalid' : ''}"
+                                                    placeholder="-- Select Business Type --" autocomplete="off"
+                                                    oninput="filterGenericOptions('businessTypeList', 'businessTypeInput', BUSINESS_TYPES, this.value, 'description')"
+                                                    onfocus="this.select(); filterGenericOptions('businessTypeList', 'businessTypeInput', BUSINESS_TYPES, '', 'description')"
+                                                    onclick="this.select(); filterGenericOptions('businessTypeList', 'businessTypeInput', BUSINESS_TYPES, '', 'description')"
+                                                    onkeydown="handleGenericKeydown(event, 'businessTypeList', 'businessTypeInput')"
+                                                    required>
+                                                <div class="mcc-search-list" id="businessTypeList"></div>
+                                            </div>
                                             <div class="text-danger small mt-1" th:errors="*{businessType}"></div>
                                         </div>
 
@@ -788,11 +793,17 @@
                                         <!-- Space Ownership -->
                                         <div class="col-md-6 col-lg-3">
                                             <label class="f-label">Space Ownership</label>
-                                            <select th:field="*{spaceOwnership}" class="f-select"
-                                                th:classappend="${#fields.hasErrors('spaceOwnership') ? 'is-invalid' : ''}">
-                                                <option value="Owned">Owned</option>
-                                                <option value="Rented">Rented</option>
-                                            </select>
+                                            <div class="mcc-search-wrap">
+                                                <input type="text" th:field="*{spaceOwnership}" id="spaceOwnershipInput"
+                                                    class="f-input"
+                                                    th:classappend="${#fields.hasErrors('spaceOwnership') ? 'is-invalid' : ''}"
+                                                    placeholder="-- Select Space Ownership --" autocomplete="off"
+                                                    oninput="filterGenericOptions('spaceOwnershipList', 'spaceOwnershipInput', SPACE_OWNERSHIPS, this.value, 'name')"
+                                                    onfocus="this.select(); filterGenericOptions('spaceOwnershipList', 'spaceOwnershipInput', SPACE_OWNERSHIPS, '', 'name')"
+                                                    onclick="this.select(); filterGenericOptions('spaceOwnershipList', 'spaceOwnershipInput', SPACE_OWNERSHIPS, '', 'name')"
+                                                    onkeydown="handleGenericKeydown(event, 'spaceOwnershipList', 'spaceOwnershipInput')">
+                                                <div class="mcc-search-list" id="spaceOwnershipList"></div>
+                                            </div>
                                             <div class="text-danger small mt-1" th:errors="*{spaceOwnership}"></div>
                                         </div>
 
@@ -828,11 +839,17 @@
                                         <!-- Other Bank POS Terminal -->
                                         <div class="col-md-6 col-lg-6">
                                             <label class="f-label">Other Bank POS Terminal</label>
-                                            <select th:field="*{otherBankPos}" class="f-select"
-                                                th:classappend="${#fields.hasErrors('otherBankPos') ? 'is-invalid' : ''}">
-                                                <option value="No">No</option>
-                                                <option value="Yes">Yes</option>
-                                            </select>
+                                            <div class="mcc-search-wrap">
+                                                <input type="text" th:field="*{otherBankPos}" id="otherBankPosInput"
+                                                    class="f-input"
+                                                    th:classappend="${#fields.hasErrors('otherBankPos') ? 'is-invalid' : ''}"
+                                                    placeholder="-- Select Other Bank POS --" autocomplete="off"
+                                                    oninput="filterGenericOptions('otherBankPosList', 'otherBankPosInput', OTHER_BANK_POS_OPTIONS, this.value, 'name')"
+                                                    onfocus="this.select(); filterGenericOptions('otherBankPosList', 'otherBankPosInput', OTHER_BANK_POS_OPTIONS, '', 'name')"
+                                                    onclick="this.select(); filterGenericOptions('otherBankPosList', 'otherBankPosInput', OTHER_BANK_POS_OPTIONS, '', 'name')"
+                                                    onkeydown="handleGenericKeydown(event, 'otherBankPosList', 'otherBankPosInput')">
+                                                <div class="mcc-search-list" id="otherBankPosList"></div>
+                                            </div>
                                             <div class="text-danger small mt-1" th:errors="*{otherBankPos}"></div>
                                         </div>
                                     </div>

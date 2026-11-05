@@ -159,8 +159,8 @@ public class ApplicationFormDto {
     @Size(max = 50, message = "Floor area cannot exceed 50 characters")
     private String floorAreaSqFt;
 
-    @Builder.Default
-    private String spaceOwnership = "Owned"; // Owned / Rented
+    @Pattern(regexp = "^$|^(?i)(Owned|Rented)$", message = "Space Ownership must be either Owned or Rented")
+    private String spaceOwnership; // Owned / Rented
 
     @Min(value = 0, message = "Years in Business cannot be negative")
     @Max(value = 150, message = "Years in Business is too large")
@@ -173,8 +173,8 @@ public class ApplicationFormDto {
     @DecimalMin(value = "0.0", inclusive = true, message = "Monthly turnover cannot be negative")
     private BigDecimal monthlyTurnover;
 
-    @Builder.Default
-    private String otherBankPos = "No"; // Yes / No
+    @Pattern(regexp = "^$|^(?i)(Yes|No)$", message = "Other Bank POS must be either Yes or No")
+    private String otherBankPos; // Yes / No
 
     // ==========================================
     // 3. Settlement Information & Terminals (Part 3 Sample)

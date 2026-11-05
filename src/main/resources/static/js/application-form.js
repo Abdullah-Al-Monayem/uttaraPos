@@ -18,6 +18,8 @@ let DISTRICTS = [];
 let PAYMENT_MODES = [];
 let BRANCHES = [];
 let OUTLET_LOCATIONS = [{ name: 'Urban' }, { name: 'Rural' }];
+let SPACE_OWNERSHIPS = [{ name: 'Owned' }, { name: 'Rented' }];
+let OTHER_BANK_POS_OPTIONS = [{ name: 'No' }, { name: 'Yes' }];
 let terminals = [];
 let isFormSubmitting = false;
 
@@ -620,11 +622,14 @@ function filterGenericOptions(listId, displayInputId, items, query, displayKey, 
     let sourceItems = (items && items.length > 0) ? items : [];
     if (sourceItems.length === 0) {
         if (listId === 'branchList') sourceItems = BRANCHES;
+        else if (listId === 'businessTypeList') sourceItems = (BUSINESS_TYPES && BUSINESS_TYPES.length > 0) ? BUSINESS_TYPES : [{ description: 'Sole Proprietorship' }, { description: 'Partnership' }, { description: 'Limited Company' }, { description: 'Other' }];
         else if (listId === 'businessTypeList') sourceItems = BUSINESS_TYPES;
         else if (listId === 'merchantTypeList') sourceItems = MERCHANT_TYPES;
         else if (listId === 'districtList') sourceItems = DISTRICTS;
         else if (listId === 'paymentMethodList') sourceItems = PAYMENT_MODES;
         else if (listId === 'outletLocationList') sourceItems = OUTLET_LOCATIONS;
+        else if (listId === 'spaceOwnershipList') sourceItems = SPACE_OWNERSHIPS;
+        else if (listId === 'otherBankPosList') sourceItems = OTHER_BANK_POS_OPTIONS;
     }
 
     const q = (query || '').trim().toLowerCase();
@@ -1534,6 +1539,30 @@ function validateField(field) {
             isValid = false;
             errorMsg = 'Please select a valid Outlet Location from the dropdown list';
         } else {
+            field.value = found.name;
+        }
+    }
+        else if (field.id === 'spaceOwnershipInput') {
+        const found = (SPACE_OWNERSHIPS || []).find(s => {
+            const name = (s.name || '').trim().toLowerCase();
+            return name === val.toLowerCase();
+        });
+        if (!found && val !== '') {
+            isValid = false;
+            errorMsg = 'Please select a valid Space Ownership (Owned or Rented)';
+        } else if (found) {
+            field.value = found.name;
+        }
+    }
+    else if (field.id === 'otherBankPosInput') {
+        const found = (OTHER_BANK_POS_OPTIONS || []).find(o => {
+            const name = (o.name || '').trim().toLowerCase();
+            return name === val.toLowerCase();
+        });
+        if (!found && val !== '') {
+            isValid = false;
+            errorMsg = 'Please select a valid option (Yes or No)';
+        } else if (found) {
             field.value = found.name;
         }
     }

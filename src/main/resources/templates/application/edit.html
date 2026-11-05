@@ -821,8 +821,11 @@
                                         </div>
 
                                         <!-- Row 2: 4 columns x 3 -->
+                                        <!-- Hidden Merchant Category Code -->
+                                        <input type="hidden" th:field="*{merchantCategoryCode}" id="merchantCategoryCodeHidden">
+
                                         <!-- Phone/ Mobile -->
-                                        <div class="col-md-6 col-lg-3">
+                                        <div class="col-md-4">
                                             <label class="f-label">Phone/ Mobile</label>
                                             <input type="text" th:field="*{proprietorPhone}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('proprietorPhone') ? 'is-invalid' : ''}"
@@ -832,7 +835,7 @@
                                         </div>
 
                                         <!-- E-mail -->
-                                        <div class="col-md-6 col-lg-3">
+                                        <div class="col-md-4">
                                             <label class="f-label">E-mail</label>
                                             <input type="email" th:field="*{proprietorEmail}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('proprietorEmail') ? 'is-invalid' : ''}"
@@ -841,30 +844,12 @@
                                         </div>
 
                                         <!-- Nature of Business -->
-                                        <div class="col-md-6 col-lg-3">
+                                        <div class="col-md-4">
                                             <label class="f-label">Nature of Business</label>
                                             <input type="text" th:field="*{natureOfBusiness}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('natureOfBusiness') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. Retail Departmental Store">
                                             <div class="text-danger small mt-1" th:errors="*{natureOfBusiness}"></div>
-                                        </div>
-
-                                        <!-- Merchant Category Code (MCC) -->
-                                        <div class="col-md-6 col-lg-3">
-                                            <label class="f-label">Merchant Category Code (MCC)</label>
-                                            <div class="mcc-search-wrap">
-                                                <input type="hidden" th:field="*{merchantCategoryCode}" id="merchantCategoryCodeHidden">
-                                                <input type="text" id="businessMccInput"
-                                                    class="f-input"
-                                                    th:classappend="${#fields.hasErrors('merchantCategoryCode') ? 'is-invalid' : ''}"
-                                                    placeholder="Search by code or category" autocomplete="off"
-                                                    oninput="filterBusinessMcc(this.value)"
-                                                    onfocus="this.select(); filterBusinessMcc(this.value)"
-                                                    onclick="this.select(); filterBusinessMcc(this.value)"
-                                                    onkeydown="handleBusinessMccKeydown(event)">
-                                                <div class="mcc-search-list" id="businessMccList"></div>
-                                            </div>
-                                            <div class="text-danger small mt-1" th:errors="*{merchantCategoryCode}"></div>
                                         </div>
 
                                         <!-- Row 3: 4 columns x 3 -->

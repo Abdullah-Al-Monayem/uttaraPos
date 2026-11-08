@@ -27,5 +27,9 @@ public interface ItclExportService {
     ByteArrayInputStream downloadBatchExcel(Long batchId);
 
     ByteArrayInputStream exportToItclExcel(List<Long> applicationIds, User currentUser);
+
+    com.uttarabank.bqrmerchantacquisition.export.dto.ItclConfigurationFormDto getItclConfigurationFormData(Long applicationId);
+
+    ByteArrayInputStream generateItclConfigurationFormPdf(Long applicationId);
 }
 

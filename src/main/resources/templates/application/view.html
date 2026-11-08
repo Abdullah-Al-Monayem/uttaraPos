@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
 
 <head>
@@ -565,6 +565,13 @@
                                     <i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i> View Attached PDF
                                 </a>
 
+                                <!-- View ITCL Configuration Form PDF -->
+                                <a th:href="@{/applications/{id}/itcl-form(id=${app.id})}" target="_blank"
+                                    class="btn btn-sm btn-outline-primary d-flex align-items-center gap-2 shadow-sm px-3 py-1"
+                                    title="View official 4-page ITCL POS Configuration Form">
+                                    <i class="bi bi-file-earmark-check-fill text-primary fs-5"></i> ITCL Configuration Form
+                                </a>
+
                                 <!-- Maker Edit Details (if rejected, draft, or submitted) -->
                                 <a th:if="${app.status.name() == 'REJECTED' or app.status.name() == 'SUBMITTED' or app.status.name() == 'DRAFT'}"
                                     sec:authorize="hasAnyAuthority('APP_EDIT') and !hasAnyAuthority('APP_CHECK')"
@@ -1009,6 +1016,26 @@
                                                     <td class="text-end pe-3 py-2">
                                                         <a th:if="${app.documentAvailable}" th:href="@{/applications/{id}/document(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
                                                             <i class="bi bi-eye"></i> View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+
+                                                <!-- ITCL Configuration Form (PDF) -->
+                                                <tr class="border-bottom">
+                                                    <td class="ps-3 py-2 fw-semibold text-dark">
+                                                        <i class="bi bi-file-earmark-check-fill text-primary me-1"></i> ITCL Configuration Form (PDF)
+                                                    </td>
+                                                    <td class="py-2">
+                                                        <span th:if="${app.status.name() == 'APPROVED' or app.status.name() == 'SENT_TO_VENDOR' or app.status.name() == 'QR_CODE_UPLOADED' or app.status.name() == 'QR_CODE_DOWNLOADED'}" class="badge bg-success-lt text-success">
+                                                            <i class="bi bi-check-circle me-1"></i> Generated / Approved
+                                                        </span>
+                                                        <span th:unless="${app.status.name() == 'APPROVED' or app.status.name() == 'SENT_TO_VENDOR' or app.status.name() == 'QR_CODE_UPLOADED' or app.status.name() == 'QR_CODE_DOWNLOADED'}" class="badge bg-info-lt text-info">
+                                                            Ready for Preview
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-end pe-3 py-2">
+                                                        <a th:href="@{/applications/{id}/itcl-form(id=${app.id})}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;">
+                                                            <i class="bi bi-eye"></i> View / Download
                                                         </a>
                                                     </td>
                                                 </tr>

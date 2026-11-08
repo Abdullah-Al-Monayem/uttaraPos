@@ -1,6 +1,7 @@
 package com.uttarabank.bqrmerchantacquisition.export.service;
 
 import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository;
+import com.uttarabank.bqrmerchantacquisition.application.repository.BqrApplicationStatusHistoryRepository;
 import com.uttarabank.bqrmerchantacquisition.application.repository.BusinessTypeRepository;
 import com.uttarabank.bqrmerchantacquisition.application.repository.PaymentModeRepository;
 import com.uttarabank.bqrmerchantacquisition.application.repository.TerminalTypeRepository;
@@ -8,6 +9,7 @@ import com.uttarabank.bqrmerchantacquisition.application.workflow.ApplicationWor
 import com.uttarabank.bqrmerchantacquisition.audit.service.AuditService;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
 import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatus;
+import com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory;
 import com.uttarabank.bqrmerchantacquisition.domain.application.BusinessType;
 import com.uttarabank.bqrmerchantacquisition.domain.application.PaymentMode;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Terminal;
@@ -19,7 +21,9 @@ import com.uttarabank.bqrmerchantacquisition.exception.BusinessException;
 import com.uttarabank.bqrmerchantacquisition.export.domain.ItclExportBatch;
 import com.uttarabank.bqrmerchantacquisition.export.domain.ItclExportBatchItem;
 import com.uttarabank.bqrmerchantacquisition.export.dto.BatchItemResponseDto;
+import com.uttarabank.bqrmerchantacquisition.export.dto.ItclConfigurationFormDto;
 import com.uttarabank.bqrmerchantacquisition.export.repository.ItclExportBatchRepository;
+import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.DataFormat;
@@ -30,17 +34,23 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.thymeleaf.TemplateEngine;
+import org.thymeleaf.context.Context;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -66,6 +76,12 @@ public class ItclExportServiceImpl implements ItclExportService {
     private final ItclExportBatchRepository itclExportBatchRepository;
     private final ApplicationWorkflowService workflowService;
     private final AuditService auditService;
+    private final TemplateEngine templateEngine;
+    private final BqrApplicationStatusHistoryRepository statusHistoryRepository;
+
+    private volatile String cachedItclLogoUri;
+    private volatile String cachedQcashLogoUri;
+    private volatile String cachedWatermarkUri;
 
     public ItclExportServiceImpl(ApplicationRepository applicationRepository,
                                   BusinessTypeRepository businessTypeRepository,
@@ -73,7 +89,9 @@ public class ItclExportServiceImpl implements ItclExportService {
                                   TerminalTypeRepository terminalTypeRepository,
                                   ItclExportBatchRepository itclExportBatchRepository,
                                   ApplicationWorkflowService workflowService,
-                                  AuditService auditService) {
+                                  AuditService auditService,
+                                  TemplateEngine templateEngine,
+                                  BqrApplicationStatusHistoryRepository statusHistoryRepository) {
         this.applicationRepository = applicationRepository;
         this.businessTypeRepository = businessTypeRepository;
         this.paymentModeRepository = paymentModeRepository;
@@ -81,6 +99,8 @@ public class ItclExportServiceImpl implements ItclExportService {
         this.itclExportBatchRepository = itclExportBatchRepository;
         this.workflowService = workflowService;
         this.auditService = auditService;
+        this.templateEngine = templateEngine;
+        this.statusHistoryRepository = statusHistoryRepository;
     }
 
     @Override
@@ -439,5 +459,195 @@ public class ItclExportServiceImpl implements ItclExportService {
             }
         }
         return 1;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ItclConfigurationFormDto getItclConfigurationFormData(Long applicationId) {
+        Application app = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new BusinessException("Application not found with ID: " + applicationId));
+
+        Terminal primaryTerminal = (app.getTerminals() != null && !app.getTerminals().isEmpty())
+                ? app.getTerminals().get(0)
+                : null;
+
+        int numTerminals = (app.getTerminals() != null && !app.getTerminals().isEmpty())
+                ? app.getTerminals().size()
+                : 1;
+
+        String pMethod = app.getPaymentMethod() != null ? app.getPaymentMethod().toUpperCase() : "";
+        boolean isPayorder = pMethod.contains("PAYORDER");
+        boolean isEftn = pMethod.contains("EFTN") || pMethod.contains("BEFTN");
+        boolean isOwnAccount = !isPayorder && !isEftn;
+
+        String mdr = "";
+        if (app.getOnUsMdrAccount() != null) {
+            mdr = app.getOnUsMdrAccount().stripTrailingZeros().toPlainString();
+        } else if (app.getOtherMdrAccount() != null) {
+            mdr = app.getOtherMdrAccount().stripTrailingZeros().toPlainString();
+        }
+
+        String serialNo = "";
+        String brand = "WIZAR";
+        if (primaryTerminal != null && primaryTerminal.getPosMachine() != null) {
+            serialNo = primaryTerminal.getPosMachine().getSerialNumber();
+            if (primaryTerminal.getPosMachine().getBrand() != null && !primaryTerminal.getPosMachine().getBrand().isBlank()) {
+                brand = primaryTerminal.getPosMachine().getBrand();
+            }
+        }
+
+        BqrApplicationStatusHistory authHistory = statusHistoryRepository
+                .findFirstByApplicationIdAndActionOrderByChangedAtDesc(applicationId, "AUTHORIZE_BRANCH");
+        BqrApplicationStatusHistory approveHistory = statusHistoryRepository
+                .findFirstByApplicationIdAndActionOrderByChangedAtDesc(applicationId, "APPROVE");
+
+        DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+        String checkerName = null;
+        String checkerDesig = null;
+        String checkerDept = null;
+        String checkerDate = null;
+        if (authHistory != null && authHistory.getChangedBy() != null) {
+            checkerName = authHistory.getChangedBy().getFullName();
+            checkerDesig = authHistory.getChangedBy().getRole() != null
+                    ? authHistory.getChangedBy().getRole().getName().replace("ROLE_", "").replace("_", " ")
+                    : "Branch Checker";
+            checkerDept = (app.getBranch() != null ? app.getBranch().getBranchName() : "Branch") + " Branch";
+            checkerDate = authHistory.getChangedAt() != null ? authHistory.getChangedAt().format(dateFmt) : null;
+        }
+
+        String approverName = null;
+        String approverDesig = null;
+        String approverDept = null;
+        String approverDate = null;
+        if (approveHistory != null && approveHistory.getChangedBy() != null) {
+            approverName = approveHistory.getChangedBy().getFullName();
+            approverDesig = approveHistory.getChangedBy().getRole() != null
+                    ? approveHistory.getChangedBy().getRole().getName().replace("ROLE_", "").replace("_", " ")
+                    : "POS Administrator";
+            approverDept = "Card Division";
+            approverDate = approveHistory.getChangedAt() != null ? approveHistory.getChangedAt().format(dateFmt) : null;
+        }
+
+        String deploymentDate = approverDate != null ? approverDate
+                : (app.getAgreementDate() != null ? app.getAgreementDate().format(dateFmt) : LocalDate.now().format(dateFmt));
+
+        String paymentName = app.getOutletName() != null && !app.getOutletName().isBlank()
+                ? app.getOutletName()
+                : (app.getAccountName() != null ? app.getAccountName() : app.getMerchantName());
+
+        String routing = app.getRoutingNo() != null && !app.getRoutingNo().isBlank()
+                ? app.getRoutingNo()
+                : "";
+
+        String branchName = app.getBankBranch() != null && !app.getBankBranch().isBlank()
+                ? app.getBankBranch()
+                : (app.getBranch() != null ? app.getBranch().getBranchName() : "");
+
+        String mcc = app.getMerchantCategoryCode() != null && !app.getMerchantCategoryCode().isBlank()
+                ? app.getMerchantCategoryCode()
+                : (primaryTerminal != null ? primaryTerminal.getMcc() : "");
+
+        return ItclConfigurationFormDto.builder()
+                .applicationId(app.getId())
+                .applicationNo(app.getApplicationNo())
+                .status(app.getStatus().name())
+                .bankName("Uttara Bank PLC")
+                .merchantName(app.getMerchantName())
+                .merchantAddress(app.getOutletAddress() != null && !app.getOutletAddress().isBlank() ? app.getOutletAddress() : app.getContactAddress())
+                .city(app.getDistrict() != null ? app.getDistrict() : (app.getDistrictRef() != null ? app.getDistrictRef().getDistrictName() : ""))
+                .postalCode(app.getPostalCode() != null ? app.getPostalCode() : "")
+                .telephoneMobile(app.getContactNo() != null ? app.getContactNo() : "")
+                .email(app.getEmail() != null ? app.getEmail() : "")
+                .ownerName(app.getOwnerName() != null ? app.getOwnerName() : "")
+                .contactPersonName(app.getContactPersonName() != null && !app.getContactPersonName().isBlank() ? app.getContactPersonName() : app.getOwnerName())
+                .contactPersonPhone(app.getContactPersonPhone() != null && !app.getContactPersonPhone().isBlank() ? app.getContactPersonPhone() : app.getContactNo())
+                .mid("")
+                .tid("")
+                .numberOfTerminals(numTerminals)
+                .mccCode(mcc)
+                .mdrPercent(mdr)
+                .terminalTypeBdt(true)
+                .terminalTypeUsd(false)
+                .paymentName(paymentName)
+                .paymentModeOwnAccount(isOwnAccount)
+                .paymentModePayorder(isPayorder)
+                .paymentModeEftn(isEftn)
+                .settlementBankName("Uttara Bank PLC")
+                .settlementPaymentName(app.getAccountName() != null ? app.getAccountName() : app.getMerchantName())
+                .settlementAccountNumber(app.getSettlementAccount() != null ? app.getSettlementAccount() : "")
+                .settlementRoutingNumber(routing)
+                .settlementBranchName(branchName)
+                .simGp(true)
+                .simBlink(false)
+                .simRobi(false)
+                .simAirtel(false)
+                .simTeletalk(false)
+                .terminalBrand(brand)
+                .terminalSerialNo(serialNo)
+                .networkOnus(true)
+                .networkQcash(true)
+                .networkVisa(true)
+                .networkMc(true)
+                .networkNpsb(true)
+                .capMagneticStripe(true)
+                .capChipReader(true)
+                .capContactless(true)
+                .pinMandatory(false)
+                .pinAndWithoutPin(true)
+                .deploymentDate(deploymentDate)
+                .checkerName(checkerName)
+                .checkerDesignation(checkerDesig)
+                .checkerDepartment(checkerDept)
+                .checkerDate(checkerDate)
+                .approverName(approverName)
+                .approverDesignation(approverDesig)
+                .approverDepartment(approverDept)
+                .approverDate(approverDate)
+                .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ByteArrayInputStream generateItclConfigurationFormPdf(Long applicationId) {
+        ItclConfigurationFormDto dto = getItclConfigurationFormData(applicationId);
+
+        if (cachedItclLogoUri == null) {
+            cachedItclLogoUri = loadDataUri("static/images/itcl/itcl-logo.png");
+        }
+        if (cachedQcashLogoUri == null) {
+            cachedQcashLogoUri = loadDataUri("static/images/itcl/qcash-pso-logo.png");
+        }
+        if (cachedWatermarkUri == null) {
+            cachedWatermarkUri = loadDataUri("static/images/itcl/itcl-watermark.png");
+        }
+
+        Context context = new Context(Locale.ENGLISH);
+        context.setVariable("form", dto);
+        context.setVariable("itclLogoUri", cachedItclLogoUri);
+        context.setVariable("qcashLogoUri", cachedQcashLogoUri);
+        context.setVariable("watermarkUri", cachedWatermarkUri);
+
+        String html = templateEngine.process("export/itcl-pos-configuration-form-pdf", context);
+
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            PdfRendererBuilder builder = new PdfRendererBuilder();
+            builder.useFastMode();
+            builder.withHtmlContent(html, null);
+            builder.toStream(out);
+            builder.run();
+            return new ByteArrayInputStream(out.toByteArray());
+        } catch (Exception e) {
+            throw new BusinessException("Failed to generate ITCL POS Configuration Form PDF: " + e.getMessage());
+        }
+    }
+
+    private String loadDataUri(String resourcePath) {
+        try (InputStream in = new ClassPathResource(resourcePath).getInputStream()) {
+            byte[] bytes = in.readAllBytes();
+            return "data:image/png;base64," + Base64.getEncoder().encodeToString(bytes);
+        } catch (IOException e) {
+            throw new BusinessException("Failed to load ITCL form asset '" + resourcePath + "': " + e.getMessage());
+        }
     }
 }

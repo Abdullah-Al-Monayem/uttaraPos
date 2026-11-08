@@ -74,6 +74,7 @@ public class ApplicationController {
     private final SystemConfigurationService systemConfigurationService;
     private final com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository terminalRepository;
     private final com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository;
+    private final com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService;
 
     public ApplicationController(ApplicationService applicationService,
             BranchRepository branchRepository,
@@ -88,7 +89,8 @@ public class ApplicationController {
             ApplicationDocumentRepository applicationDocumentRepository,
             SystemConfigurationService systemConfigurationService,
             com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository terminalRepository,
-            com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository) {
+            com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository,
+            com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService) {
         this.applicationService = applicationService;
         this.branchRepository = branchRepository;
         this.districtRepository = districtRepository;
@@ -103,6 +105,7 @@ public class ApplicationController {
         this.systemConfigurationService = systemConfigurationService;
         this.terminalRepository = terminalRepository;
         this.applicationRepository = applicationRepository;
+        this.itclExportService = itclExportService;
     }
 
     @ModelAttribute("userBranchCode")
@@ -1074,5 +1077,21 @@ public class ApplicationController {
                 .contentType(MediaType.parseMediaType(contentType))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
                 .body(resource);
+    }
+
+    @GetMapping("/{id}/itcl-form")
+    @PreAuthorize("hasAnyAuthority('APP_VIEW', 'APP_CHECK', 'APP_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
+    public ResponseEntity<Resource> downloadItclConfigurationForm(@PathVariable("id") Long id) {
+        User currentUser = dashboardService.getCurrentUser();
+        // Validates branch access and existence
+        ApplicationResponseDto appDto = applicationService.getApplicationById(id, currentUser);
+
+        java.io.ByteArrayInputStream stream = itclExportService.generateItclConfigurationFormPdf(id);
+        String filename = "ITCL_POS_Configuration_Form_" + appDto.getApplicationNo() + ".pdf";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(new org.springframework.core.io.InputStreamResource(stream));
     }
 }

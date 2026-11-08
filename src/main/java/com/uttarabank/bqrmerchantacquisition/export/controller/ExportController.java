@@ -90,5 +90,17 @@ public class ExportController {
         List<BatchItemResponseDto> items = itclExportService.getBatchItems(id);
         return ResponseEntity.ok(items);
     }
+
+    @GetMapping("/applications/{id}/itcl-form")
+    public ResponseEntity<InputStreamResource> downloadItclFormForExport(@PathVariable("id") Long id) {
+        var form = itclExportService.getItclConfigurationFormData(id);
+        ByteArrayInputStream stream = itclExportService.generateItclConfigurationFormPdf(id);
+        String filename = "ITCL_POS_Configuration_Form_" + form.getApplicationNo() + ".pdf";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(new InputStreamResource(stream));
+    }
 }
 

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
 
 <head>
@@ -274,12 +274,13 @@
                                                         <th>Mobile</th>
                                                         <th>Branch</th>
                                                         <th>Terminals</th>
-                                                        <th class="pe-3 text-center">Approved At</th>
+                                                        <th class="text-center">Approved At</th>
+                                                        <th class="pe-3 text-center">ITCL Form</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody id="generatorTableBody">
                                                     <tr th:if="${applications == null or #lists.isEmpty(applications)}" id="emptyGeneratorRow">
-                                                        <td colspan="9" class="text-center py-5 text-muted">
+                                                        <td colspan="10" class="text-center py-5 text-muted">
                                                             <div th:replace="~{fragments/table :: emptyState('bi-check2-circle', 'No Pending Applications', 'All approved applications have already been batched or no new applications are pending.')}"></div>
                                                         </td>
                                                     </tr>
@@ -307,12 +308,18 @@
                                                         <td>
                                                             <span class="badge bg-primary-lt text-primary fw-semibold px-2.5 py-1.5 fs-6" th:text="${(app.approvedTerminalsCount > 0 ? app.approvedTerminalsCount : (app.terminals != null ? app.terminals.size() : 0)) + ' Terminal(s)'}">1 Terminal</span>
                                                         </td>
-                                                        <td class="pe-3 text-center text-muted fs-6" th:text="${app.updatedAt != null ? #temporals.format(app.updatedAt, 'dd MMM yyyy, hh:mm a') : '-'}">
+                                                        <td class="text-center text-muted fs-6" th:text="${app.updatedAt != null ? #temporals.format(app.updatedAt, 'dd MMM yyyy, hh:mm a') : '-'}">
                                                             28 Aug 2026
+                                                        </td>
+                                                        <td class="pe-3 text-center">
+                                                            <a th:href="@{/export/applications/{id}/itcl-form(id=${app.id})}" target="_blank"
+                                                               class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size: 0.78rem;" title="Download ITCL Configuration Form PDF">
+                                                                <i class="bi bi-file-earmark-pdf me-1"></i> ITCL Form
+                                                            </a>
                                                         </td>
                                                     </tr>
                                                     <tr id="noGeneratorFilterResults" class="d-none">
-                                                        <td colspan="9" class="text-center py-5 text-muted">
+                                                        <td colspan="10" class="text-center py-5 text-muted">
                                                             <i class="bi bi-search fs-1 d-block mb-2 text-secondary"></i>
                                                             No applications match your search criteria.
                                                         </td>

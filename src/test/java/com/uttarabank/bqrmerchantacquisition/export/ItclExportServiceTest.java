@@ -61,6 +61,12 @@ class ItclExportServiceTest {
     @Mock
     private AuditService auditService;
 
+    @Mock
+    private org.thymeleaf.TemplateEngine templateEngine;
+
+    @Mock
+    private com.uttarabank.bqrmerchantacquisition.application.repository.BqrApplicationStatusHistoryRepository statusHistoryRepository;
+
     @InjectMocks
     private ItclExportServiceImpl itclExportService;
 
@@ -201,5 +207,62 @@ class ItclExportServiceTest {
             assertEquals("250000", row.getCell(37).getStringCellValue());
             assertEquals("5000000", row.getCell(38).getStringCellValue());
         }
+    }
+
+    @Test
+    @DisplayName("3. Verify ITCL configuration form DTO mapping with full merchant and terminal details")
+    void testItclConfigurationFormDataMapping() {
+        Application app = Application.builder()
+                .id(55L)
+                .applicationNo("BQR-20261108-0055")
+                .merchantName("Uttara Mega Store")
+                .outletName("Uttara Mega Store Outlet 1")
+                .outletAddress("House 10, Road 5, Uttara")
+                .district("Dhaka")
+                .postalCode("1230")
+                .contactNo("01711000000")
+                .email("store@example.com")
+                .ownerName("Al-Amin Hossain")
+                .merchantCategoryCode("5411")
+                .settlementAccount("1234567890123")
+                .accountName("Uttara Mega Store")
+                .status(ApplicationStatus.APPROVED)
+                .onUsMdrAccount(new BigDecimal("1.5000"))
+                .terminals(new ArrayList<>())
+                .build();
+
+        Terminal term = Terminal.builder()
+                .id(1L)
+                .terminalName("POS-01")
+                .location("House 10, Road 5, Uttara")
+                .status(TerminalStatus.APPROVED)
+                .mcc("5411")
+                .application(app)
+                .build();
+        app.getTerminals().add(term);
+
+        when(applicationRepository.findById(55L)).thenReturn(Optional.of(app));
+
+        var dto = itclExportService.getItclConfigurationFormData(55L);
+
+        assertNotNull(dto);
+        assertEquals("Uttara Bank PLC", dto.getBankName());
+        assertEquals("Uttara Mega Store", dto.getMerchantName());
+        assertEquals("House 10, Road 5, Uttara", dto.getMerchantAddress());
+        assertEquals("Dhaka", dto.getCity());
+        assertEquals("1230", dto.getPostalCode());
+        assertEquals("01711000000", dto.getTelephoneMobile());
+        assertEquals("store@example.com", dto.getEmail());
+        assertEquals("Al-Amin Hossain", dto.getOwnerName());
+        assertEquals("5411", dto.getMccCode());
+        assertEquals("1.5", dto.getMdrPercent());
+        assertTrue(dto.isTerminalTypeBdt());
+        assertTrue(dto.isNetworkOnus());
+        assertTrue(dto.isNetworkQcash());
+        assertTrue(dto.isNetworkVisa());
+        assertTrue(dto.isNetworkMc());
+        assertTrue(dto.isCapContactless());
+        assertTrue(dto.isPinAndWithoutPin());
+        assertEquals("WIZAR", dto.getTerminalBrand());
     }
 }

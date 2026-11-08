@@ -89,7 +89,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public Object handleMaxSizeException(MaxUploadSizeExceededException ex, HttpServletRequest request, RedirectAttributes redirectAttributes) {
-        String msg = "The uploaded file exceeds the maximum allowed size limit (Max 1 MB for PDF documents, 2 MB for images).";
+        String msg = "The uploaded file exceeds the maximum allowed size limit (Max 10 MB for supporting documents, 1 MB for application form).";
         log.warn("File upload size exceeded on [{}]: {}", request.getRequestURI(), ex.getMessage());
 
         if (isJsonOrAjaxRequest(request)) {
@@ -103,7 +103,7 @@ public class GlobalExceptionHandler {
             return "redirect:" + referer;
         }
 
-        ModelAndView mav = new ModelAndView("error/500");
+        ModelAndView mav = new ModelAndView("error/413");
         mav.addObject("errorMessage", msg);
         mav.addObject("status", 413);
         return mav;

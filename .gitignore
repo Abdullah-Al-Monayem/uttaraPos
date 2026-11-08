@@ -36,6 +36,7 @@ build/
 *.log
 *.doc
 uploads/
+logs/
 
 git_log.txt
 Hash.java

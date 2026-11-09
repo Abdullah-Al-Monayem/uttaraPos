@@ -126,103 +126,162 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
 
-                    <!-- Status Filter Cards (Matching Design from Feedback Item 07) -->
+                    <!-- Status Filter Cards (Redesigned with Image 6 Style for all 8 Original Statuses) -->
                     <div class="mb-4" th:if="${statistics != null}">
-                        <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5">
-                            <!-- 1. SUBMITTED -->
+                        <div class="row g-2 g-xl-3 row-cols-2 row-cols-sm-4 row-cols-lg-4 row-cols-xl-8">
+
+                            <!-- 1. TOTAL -->
+                            <div class="col">
+                                <a th:href="@{/applications(size=${pageSize}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card shadow-sm rounded-4 p-2.5 p-xl-3 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${filter == null or filter.status == null ? 'border: 2px solid #006A4E !important; box-shadow: 0 4px 14px rgba(0,106,78,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-1.5 mb-1.5">
+                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 24px; height: 24px; background-color: #475569;">
+                                                <i class="bi bi-collection-fill" style="font-size: 11px;"></i>
+                                            </span>
+                                            <span class="text-secondary text-uppercase fw-bold text-truncate" style="font-size: 0.68rem; letter-spacing: 0.4px;">TOTAL</span>
+                                        </div>
+                                        <div class="fs-2 fw-bolder text-dark" th:text="${statistics['total'] != null ? statistics['total'] : 0}">0</div>
+                                        <div class="position-absolute" style="right: 8px; bottom: 4px; opacity: 0.10; pointer-events: none;">
+                                            <i class="bi bi-collection-fill" style="font-size: 44px; color: #475569;"></i>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- 2. SUBMITTED -->
                             <div class="col">
                                 <a th:href="@{/applications(status='SUBMITTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card shadow-sm rounded-4 p-3 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'SUBMITTED' ? 'border: 2px solid #1E88E5 !important; box-shadow: 0 4px 16px rgba(30,136,229,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 28px; height: 28px; background-color: #1E88E5;">
-                                                <i class="bi bi-folder-fill" style="font-size: 13px;"></i>
+                                    <div class="card shadow-sm rounded-4 p-2.5 p-xl-3 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'SUBMITTED' ? 'border: 2px solid #1E88E5 !important; box-shadow: 0 4px 14px rgba(30,136,229,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-1.5 mb-1.5">
+                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 24px; height: 24px; background-color: #1E88E5;">
+                                                <i class="bi bi-folder-fill" style="font-size: 11px;"></i>
                                             </span>
-                                            <span class="text-secondary text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px;">SUBMITTED</span>
+                                            <span class="text-secondary text-uppercase fw-bold text-truncate" style="font-size: 0.68rem; letter-spacing: 0.4px;">SUBMITTED</span>
                                         </div>
-                                        <div class="fs-1 fw-bolder text-dark" style="font-size: 2.2rem; line-height: 1.1;" th:text="${statistics['submitted'] != null ? statistics['submitted'] : 0}">6</div>
-                                        <div class="position-absolute" style="right: 12px; bottom: 6px; opacity: 0.12; pointer-events: none;">
-                                            <i class="bi bi-folder-fill" style="font-size: 56px; color: #1E88E5;"></i>
+                                        <div class="fs-2 fw-bolder text-primary" th:text="${statistics['submitted'] != null ? statistics['submitted'] : 0}">0</div>
+                                        <div class="position-absolute" style="right: 8px; bottom: 4px; opacity: 0.12; pointer-events: none;">
+                                            <i class="bi bi-folder-fill" style="font-size: 44px; color: #1E88E5;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 2. APPROVED -->
-                            <div class="col">
-                                <a th:href="@{/applications(status='APPROVED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card shadow-sm rounded-4 p-3 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'APPROVED' ? 'border: 2px solid #2E7D32 !important; box-shadow: 0 4px 16px rgba(46,125,50,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 28px; height: 28px; background-color: #2E7D32;">
-                                                <i class="bi bi-check-lg" style="font-size: 16px;"></i>
-                                            </span>
-                                            <span class="text-secondary text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px;">APPROVED</span>
-                                        </div>
-                                        <div class="fs-1 fw-bolder" style="font-size: 2.2rem; line-height: 1.1; color: #2E7D32;" th:text="${statistics['approved'] != null ? statistics['approved'] : 0}">2</div>
-                                        <div class="position-absolute" style="right: 12px; bottom: 6px; opacity: 0.12; pointer-events: none;">
-                                            <i class="bi bi-check-circle-fill" style="font-size: 56px; color: #2E7D32;"></i>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-
-                            <!-- 3. PENDING -->
+                            <!-- 3. AUTHORIZED -->
                             <div class="col">
                                 <a th:href="@{/applications(status='AUTHORIZED_BY_BRANCH', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card shadow-sm rounded-4 p-3 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'border: 2px solid #1976D2 !important; box-shadow: 0 4px 16px rgba(25,118,210,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 28px; height: 28px; background-color: #1976D2;">
-                                                <i class="bi bi-hourglass-split" style="font-size: 13px;"></i>
+                                    <div class="card shadow-sm rounded-4 p-2.5 p-xl-3 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'border: 2px solid #0891B2 !important; box-shadow: 0 4px 14px rgba(8,145,178,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-1.5 mb-1.5">
+                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 24px; height: 24px; background-color: #0891B2;">
+                                                <i class="bi bi-patch-check-fill" style="font-size: 11px;"></i>
                                             </span>
-                                            <span class="text-secondary text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px;">PENDING</span>
+                                            <span class="text-secondary text-uppercase fw-bold text-truncate" style="font-size: 0.68rem; letter-spacing: 0.4px;">AUTHORIZED</span>
                                         </div>
-                                        <div class="fs-1 fw-bolder" style="font-size: 2.2rem; line-height: 1.1; color: #1976D2;" th:text="${statistics['authorizedByBranch'] != null ? statistics['authorizedByBranch'] : 0}">0</div>
-                                        <div class="position-absolute" style="right: 12px; bottom: 6px; opacity: 0.12; pointer-events: none;">
-                                            <i class="bi bi-hourglass-split" style="font-size: 56px; color: #1976D2;"></i>
+                                        <div class="fs-2 fw-bolder" style="color: #0891B2;" th:text="${statistics['authorizedByBranch'] != null ? statistics['authorizedByBranch'] : 0}">0</div>
+                                        <div class="position-absolute" style="right: 8px; bottom: 4px; opacity: 0.12; pointer-events: none;">
+                                            <i class="bi bi-patch-check-fill" style="font-size: 44px; color: #0891B2;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 4. FIX NEEDED -->
+                            <!-- 4. APPROVED -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='APPROVED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card shadow-sm rounded-4 p-2.5 p-xl-3 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'APPROVED' ? 'border: 2px solid #2E7D32 !important; box-shadow: 0 4px 14px rgba(46,125,50,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-1.5 mb-1.5">
+                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 24px; height: 24px; background-color: #2E7D32;">
+                                                <i class="bi bi-check-lg" style="font-size: 14px;"></i>
+                                            </span>
+                                            <span class="text-secondary text-uppercase fw-bold text-truncate" style="font-size: 0.68rem; letter-spacing: 0.4px;">APPROVED</span>
+                                        </div>
+                                        <div class="fs-2 fw-bolder" style="color: #2E7D32;" th:text="${statistics['approved'] != null ? statistics['approved'] : 0}">0</div>
+                                        <div class="position-absolute" style="right: 8px; bottom: 4px; opacity: 0.12; pointer-events: none;">
+                                            <i class="bi bi-check-circle-fill" style="font-size: 44px; color: #2E7D32;"></i>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- 5. PROCESSING -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='SENT_TO_VENDOR', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card shadow-sm rounded-4 p-2.5 p-xl-3 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'SENT_TO_VENDOR' ? 'border: 2px solid #0D9488 !important; box-shadow: 0 4px 14px rgba(13,148,136,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-1.5 mb-1.5">
+                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 24px; height: 24px; background-color: #0D9488;">
+                                                <i class="bi bi-gear-wide-connected" style="font-size: 11px;"></i>
+                                            </span>
+                                            <span class="text-secondary text-uppercase fw-bold text-truncate" style="font-size: 0.68rem; letter-spacing: 0.4px;">PROCESSING</span>
+                                        </div>
+                                        <div class="fs-2 fw-bolder" style="color: #0D9488;" th:text="${statistics['sentToVendor'] != null ? statistics['sentToVendor'] : 0}">0</div>
+                                        <div class="position-absolute" style="right: 8px; bottom: 4px; opacity: 0.12; pointer-events: none;">
+                                            <i class="bi bi-gear-wide-connected" style="font-size: 44px; color: #0D9488;"></i>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- 6. FIX NEEDED (REJECTED) -->
                             <div class="col">
                                 <a th:href="@{/applications(status='REJECTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card shadow-sm rounded-4 p-3 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'REJECTED' ? 'border: 2px solid #D32F2F !important; box-shadow: 0 4px 16px rgba(211,47,47,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 28px; height: 28px; background-color: #D32F2F;">
-                                                <i class="bi bi-x-lg" style="font-size: 14px;"></i>
+                                    <div class="card shadow-sm rounded-4 p-2.5 p-xl-3 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'REJECTED' ? 'border: 2px solid #D32F2F !important; box-shadow: 0 4px 14px rgba(211,47,47,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-1.5 mb-1.5">
+                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 24px; height: 24px; background-color: #D32F2F;">
+                                                <i class="bi bi-x-lg" style="font-size: 12px;"></i>
                                             </span>
-                                            <span class="text-secondary text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.5px;">FIX NEEDED</span>
+                                            <span class="text-secondary text-uppercase fw-bold text-truncate" style="font-size: 0.68rem; letter-spacing: 0.4px;">FIX NEEDED</span>
                                         </div>
-                                        <div class="fs-1 fw-bolder" style="font-size: 2.2rem; line-height: 1.1; color: #D32F2F;" th:text="${statistics['rejected'] != null ? statistics['rejected'] : 0}">0</div>
-                                        <div class="position-absolute" style="right: 12px; bottom: 6px; opacity: 0.12; pointer-events: none;">
-                                            <i class="bi bi-x-circle-fill" style="font-size: 56px; color: #D32F2F;"></i>
+                                        <div class="fs-2 fw-bolder" style="color: #D32F2F;" th:text="${statistics['rejected'] != null ? statistics['rejected'] : 0}">0</div>
+                                        <div class="position-absolute" style="right: 8px; bottom: 4px; opacity: 0.12; pointer-events: none;">
+                                            <i class="bi bi-x-circle-fill" style="font-size: 44px; color: #D32F2F;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 5. POS DELIVERED -->
+                            <!-- 7. CONFIGURED (QR UPLOADED) -->
                             <div class="col">
-                                <a th:href="@{/applications(status='DELIVERED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card shadow-sm rounded-4 p-3 h-100 border-0 position-relative overflow-hidden transition-all text-white"
-                                         style="background: #005C42;">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 28px; height: 28px; background-color: #ffffff; color: #005C42;">
-                                                <i class="bi bi-display" style="font-size: 14px;"></i>
+                                <a th:href="@{/applications(status='QR_CODE_UPLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card shadow-sm rounded-4 p-2.5 p-xl-3 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_UPLOADED' ? 'border: 2px solid #D97706 !important; box-shadow: 0 4px 14px rgba(217,119,6,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-1.5 mb-1.5">
+                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white" style="width: 24px; height: 24px; background-color: #D97706;">
+                                                <i class="bi bi-qr-code-scan" style="font-size: 11px;"></i>
                                             </span>
-                                            <span class="text-uppercase fw-bold text-white-50" style="font-size: 0.72rem; letter-spacing: 0.5px;">POS DELIVERED</span>
+                                            <span class="text-secondary text-uppercase fw-bold text-truncate" style="font-size: 0.68rem; letter-spacing: 0.4px;">CONFIGURED</span>
                                         </div>
-                                        <div class="fs-1 fw-bolder text-white" style="font-size: 2.2rem; line-height: 1.1;" th:text="${statistics['delivered'] != null ? statistics['delivered'] : (statistics['qrDownloaded'] != null ? statistics['qrDownloaded'] : 0)}">8</div>
-                                        <div class="position-absolute" style="right: 12px; bottom: 6px; opacity: 0.15; pointer-events: none;">
-                                            <i class="bi bi-display" style="font-size: 56px; color: #ffffff;"></i>
+                                        <div class="fs-2 fw-bolder" style="color: #D97706;" th:text="${statistics['qrUploaded'] != null ? statistics['qrUploaded'] : 0}">0</div>
+                                        <div class="position-absolute" style="right: 8px; bottom: 4px; opacity: 0.12; pointer-events: none;">
+                                            <i class="bi bi-qr-code-scan" style="font-size: 44px; color: #D97706;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
+
+                            <!-- 8. POS DELIVERED (DELIVERED) -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='QR_CODE_DOWNLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card shadow-sm rounded-4 p-2.5 p-xl-3 h-100 border position-relative overflow-hidden transition-all text-white"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_DOWNLOADED' ? 'background: #005C42; border: 2px solid #22c55e !important; box-shadow: 0 4px 14px rgba(0,92,66,0.35) !important;' : 'background: #005C42; border: 1px solid #004D36;'}">
+                                        <div class="d-flex align-items-center gap-1.5 mb-1.5">
+                                            <span class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 24px; height: 24px; background-color: #ffffff; color: #005C42;">
+                                                <i class="bi bi-display" style="font-size: 11px;"></i>
+                                            </span>
+                                            <span class="text-uppercase fw-bold text-white-50 text-truncate" style="font-size: 0.68rem; letter-spacing: 0.4px;">POS DELIVERED</span>
+                                        </div>
+                                        <div class="fs-2 fw-bolder text-white" th:text="${statistics['qrDownloaded'] != null ? statistics['qrDownloaded'] : 0}">0</div>
+                                        <div class="position-absolute" style="right: 8px; bottom: 4px; opacity: 0.15; pointer-events: none;">
+                                            <i class="bi bi-display" style="font-size: 44px; color: #ffffff;"></i>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
                         </div>
                     </div>
 

@@ -4,6 +4,7 @@ import com.uttarabank.bqrmerchantacquisition.authentication.repository.UserRepos
 import com.uttarabank.bqrmerchantacquisition.branch.repository.BranchRepository;
 import com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.user.User;
+import com.uttarabank.bqrmerchantacquisition.inventory.service.InventoryService;
 import com.uttarabank.bqrmerchantacquisition.posterminal.dto.MerchantPosSummaryDto;
 import com.uttarabank.bqrmerchantacquisition.posterminal.dto.PosTerminalViewDto;
 import com.uttarabank.bqrmerchantacquisition.posterminal.service.PosTerminalService;
@@ -33,6 +34,7 @@ public class PosTerminalController {
     private final PosTerminalService posTerminalService;
     private final UserRepository userRepository;
     private final BranchRepository branchRepository;
+    private final InventoryService inventoryService;
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
@@ -73,6 +75,7 @@ public class PosTerminalController {
         model.addAttribute("terminals", terminals);
         model.addAttribute("merchantSummaries", merchantSummaries);
         model.addAttribute("stats", stats);
+        model.addAttribute("availableMachines", inventoryService.getAvailableMachines());
         model.addAttribute("statuses", TerminalStatus.values());
         model.addAttribute("branches", branchRepository.findByStatusTrue());
         model.addAttribute("isBranchUser", isBranchUser);

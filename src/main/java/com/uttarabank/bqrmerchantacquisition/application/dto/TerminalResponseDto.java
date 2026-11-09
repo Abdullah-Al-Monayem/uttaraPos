@@ -21,4 +21,11 @@ public class TerminalResponseDto {
     private boolean qrAvailable;
     private String qrFileName;
     private String rejectionReason;
+
+    private Long posMachineId;
+    private String posSerialNumber;
+    private String posModel;
+    private String posBrand;
+    private String simNumber;
+    private String simOperator;
 }

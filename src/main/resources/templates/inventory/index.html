@@ -41,11 +41,11 @@
                             </h2>
                             <p class="text-muted mb-0 fs-5">Manage hardware stock, POS machines, and SIM card lifecycle.</p>
                         </div>
-                        <div class="d-flex gap-2" sec:authorize="hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('CD_ADMIN')">
-                            <button type="button" class="btn text-white rounded-pill px-3 shadow-sm border-0 fw-semibold" style="background-color: #006A4E;" data-bs-toggle="modal" data-bs-target="#addMachineModal">
+                        <div class="d-flex gap-2" sec:authorize="hasAuthority('INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')">
+                            <button type="button" class="btn text-white rounded-pill px-3 shadow-sm border-0 fw-semibold" style="background-color: #006A4E;" onclick="openAddMachineModal()">
                                 <i class="bi bi-plus-lg me-1"></i> Add POS Machine
                             </button>
-                            <button type="button" class="btn btn-outline-success rounded-pill px-3 shadow-sm fw-semibold" style="color: #006A4E; border-color: #006A4E;" data-bs-toggle="modal" data-bs-target="#addSimModal">
+                            <button type="button" class="btn btn-outline-success rounded-pill px-3 shadow-sm fw-semibold" style="color: #006A4E; border-color: #006A4E;" onclick="openAddSimModal()">
                                 <i class="bi bi-sim me-1"></i> Add SIM Card
                             </button>
                         </div>
@@ -67,8 +67,9 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
 
-                    <!-- Quick Stock Metrics -->
+                    <!-- Quick Stock Metrics (Swapped: Allocated Machines and Machines In Stock as requested in Item 03) -->
                     <div class="row g-3 mb-4">
+                        <!-- Card 1: Total POS Machines -->
                         <div class="col-sm-6 col-xl-3">
                             <div class="card stat-card border-0 shadow-sm bg-white p-3">
                                 <div class="d-flex align-items-center justify-content-between">
@@ -82,19 +83,8 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="col-sm-6 col-xl-3">
-                            <div class="card stat-card border-0 shadow-sm bg-white p-3">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted small fw-semibold text-uppercase">Machines In Stock</div>
-                                        <div class="fs-2 fw-bold text-success" th:text="${availableMachines}">0</div>
-                                    </div>
-                                    <div class="p-3 bg-success-subtle rounded-circle text-success">
-                                        <i class="bi bi-box-seam fs-3"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+
+                        <!-- Card 2: Allocated Machines (Swapped with Card 3) -->
                         <div class="col-sm-6 col-xl-3">
                             <div class="card stat-card border-0 shadow-sm bg-white p-3">
                                 <div class="d-flex align-items-center justify-content-between">
@@ -108,6 +98,23 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Card 3: Machines In Stock (Swapped with Card 2) -->
+                        <div class="col-sm-6 col-xl-3">
+                            <div class="card stat-card border-0 shadow-sm bg-white p-3">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted small fw-semibold text-uppercase">Machines In Stock</div>
+                                        <div class="fs-2 fw-bold text-success" th:text="${availableMachines}">0</div>
+                                    </div>
+                                    <div class="p-3 bg-success-subtle rounded-circle text-success">
+                                        <i class="bi bi-box-seam fs-3"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 4: SIM Cards Available -->
                         <div class="col-sm-6 col-xl-3">
                             <div class="card stat-card border-0 shadow-sm bg-white p-3">
                                 <div class="d-flex align-items-center justify-content-between">
@@ -123,15 +130,15 @@
                         </div>
                     </div>
 
-                    <!-- Navigation Tabs -->
+                    <!-- Navigation Tabs (Item 04: Fixed Tab Switching) -->
                     <ul class="nav nav-tabs nav-bordered mb-4" role="tablist">
                         <li class="nav-item">
-                            <button class="nav-link active fw-bold fs-5" id="machines-tab" data-bs-toggle="tab" data-bs-target="#machines-pane" type="button" role="tab">
+                            <button class="nav-link fw-bold fs-5" th:classappend="${activeTab != 'sims' ? 'active' : ''}" id="machines-tab" type="button" role="tab" onclick="switchInventoryTab('machines')">
                                 <i class="bi bi-terminal me-2"></i> POS Machines
                             </button>
                         </li>
                         <li class="nav-item">
-                            <button class="nav-link fw-bold fs-5" id="sims-tab" data-bs-toggle="tab" data-bs-target="#sims-pane" type="button" role="tab">
+                            <button class="nav-link fw-bold fs-5" th:classappend="${activeTab == 'sims' ? 'active' : ''}" id="sims-tab" type="button" role="tab" onclick="switchInventoryTab('sims')">
                                 <i class="bi bi-sim me-2"></i> SIM Cards Stock
                             </button>
                         </li>
@@ -139,7 +146,7 @@
 
                     <div class="tab-content">
                         <!-- POS Machines Pane -->
-                        <div class="tab-pane fade show active" id="machines-pane" role="tabpanel">
+                        <div class="tab-pane fade" th:classappend="${activeTab != 'sims' ? 'show active' : ''}" id="machines-pane" role="tabpanel">
                             <div class="card shadow-sm border-0 rounded-3">
                                 <div class="card-header bg-white py-3">
                                     <form method="get" th:action="@{/inventory}" class="row g-2 align-items-center">
@@ -165,12 +172,12 @@
                                         <thead class="table-light">
                                             <tr>
                                                 <th>Serial Number</th>
-                                                <th>Model</th>
-                                                <th>Brand</th>
-                                                <th>Type</th>
+                                                <th>Model &amp; Brand</th>
+                                                <th>POS Type</th>
                                                 <th>Status</th>
-                                                <th>Allocated TID</th>
-                                                <th>Created At</th>
+                                                <th>Bound SIM Card</th>
+                                                <th>Allocated Terminal / Merchant</th>
+                                                <th class="text-end">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -180,15 +187,57 @@
                                                 </td>
                                             </tr>
                                             <tr th:each="m : ${machines}">
-                                                <td class="fw-bold font-monospace text-primary" th:text="${m.serialNumber}">POS-123</td>
-                                                <td th:text="${m.modelName}">A920 Pro</td>
-                                                <td th:text="${m.brand != null ? m.brand : 'N/A'}">PAX</td>
-                                                <td th:text="${m.posType}">ANDROID_POS</td>
+                                                <td>
+                                                    <span class="fw-bold font-monospace text-primary" th:text="${m.serialNumber}">POS-123</span>
+                                                    <div class="small text-muted" th:text="${#temporals.format(m.createdAt, 'dd MMM yyyy')}">Date</div>
+                                                </td>
+                                                <td>
+                                                    <div class="fw-semibold text-dark" th:text="${m.modelName}">A920 Pro</div>
+                                                    <div class="small text-muted" th:text="${m.brand != null ? m.brand : 'Generic'}">PAX</div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-light text-dark border" th:text="${m.posType}">ANDROID_POS</span>
+                                                </td>
                                                 <td>
                                                     <span class="badge" th:classappend="'bg-' + ${m.status.badgeClass} + '-subtle text-' + ${m.status.badgeClass}" th:text="${m.status.displayName}">In Stock</span>
                                                 </td>
-                                                <td th:text="${m.allocatedTerminal != null ? m.allocatedTerminal.tid : 'Unassigned'}">Unassigned</td>
-                                                <td class="small text-muted" th:text="${#temporals.format(m.createdAt, 'dd MMM yyyy')}">Date</td>
+                                                <td>
+                                                    <div th:if="${m.allocatedSimCard != null}">
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace" th:text="${m.allocatedSimCard.mobileNumber}">01711223344</span>
+                                                        <div class="small text-muted mt-0.5" th:text="${m.allocatedSimCard.operator}">Grameenphone</div>
+                                                    </div>
+                                                    <div th:unless="${m.allocatedSimCard != null}">
+                                                        <span class="badge bg-light text-muted border">No SIM Bound</span>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div th:if="${m.allocatedTerminal != null}">
+                                                        <span class="fw-bold text-dark" th:text="${m.allocatedTerminal.terminalName}">Counter-01</span>
+                                                        <div class="small text-muted" th:if="${m.allocatedTerminal.application != null}" th:text="${m.allocatedTerminal.application.merchantName}">Merchant Name</div>
+                                                    </div>
+                                                    <div th:unless="${m.allocatedTerminal != null}" class="text-muted small">
+                                                        Unassigned
+                                                    </div>
+                                                </td>
+                                                <td class="text-end">
+                                                    <div class="d-flex justify-content-end align-items-center gap-1" sec:authorize="hasAuthority('INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')">
+                                                        <!-- Bind SIM Button (when in stock and has no SIM) -->
+                                                        <button th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard == null}"
+                                                                type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1"
+                                                                th:onclick="'openBindSimModal(' + ${m.id} + ', \'' + ${m.serialNumber} + '\')'"
+                                                                title="Bind SIM card with this POS machine">
+                                                            <i class="bi bi-link-45deg me-1"></i> Bind SIM
+                                                        </button>
+                                                        <!-- Unbind SIM Button (when in stock and has SIM) -->
+                                                        <form th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard != null}"
+                                                              th:action="@{/inventory/machines/{id}/unbind-sim(id=${m.id})}" method="post" class="d-inline"
+                                                              onsubmit="return confirm('Unbind SIM from this POS machine?')">
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1" title="Unbind SIM card">
+                                                                <i class="bi bi-x-circle me-1"></i> Unbind SIM
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -197,7 +246,7 @@
                         </div>
 
                         <!-- SIM Cards Pane -->
-                        <div class="tab-pane fade" id="sims-pane" role="tabpanel">
+                        <div class="tab-pane fade" th:classappend="${activeTab == 'sims' ? 'show active' : ''}" id="sims-pane" role="tabpanel">
                             <div class="card shadow-sm border-0 rounded-3">
                                 <div class="card-header bg-white py-3">
                                     <form method="get" th:action="@{/inventory}" class="row g-2 align-items-center">
@@ -264,15 +313,15 @@
     </div>
 
     <!-- Modal: Add POS Machine -->
-    <div class="modal fade" id="addMachineModal" tabindex="-1">
+    <div class="modal fade" id="addMachineModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
+            <div class="modal-content rounded-4 shadow border-0">
                 <form th:action="@{/inventory/machines}" method="post" th:object="${machineForm}">
-                    <div class="modal-header">
-                        <h5 class="modal-title fw-bold"><i class="bi bi-terminal me-2"></i> Add POS Machine to Inventory</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold fs-4"><i class="bi bi-terminal me-2 text-success"></i> Add POS Machine to Inventory</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <div class="modal-body">
+                    <div class="modal-body p-4">
                         <div class="mb-3">
                             <label class="form-label required">Serial Number</label>
                             <input type="text" th:field="*{serialNumber}" class="form-control" placeholder="e.g. SN-98234729" required>
@@ -300,9 +349,9 @@
                             <textarea th:field="*{remarks}" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn text-white rounded-pill px-3 shadow-sm border-0 fw-semibold" style="background-color: #006A4E;"><i class="bi bi-check-lg me-1"></i> Save to Stock</button>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white rounded-pill px-4 shadow-sm fw-semibold" style="background-color: #006A4E;"><i class="bi bi-check-lg me-1"></i> Save to Stock</button>
                     </div>
                 </form>
             </div>
@@ -310,22 +359,22 @@
     </div>
 
     <!-- Modal: Add SIM Card -->
-    <div class="modal fade" id="addSimModal" tabindex="-1">
+    <div class="modal fade" id="addSimModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
+            <div class="modal-content rounded-4 shadow border-0">
                 <form th:action="@{/inventory/sim-cards}" method="post" th:object="${simForm}">
-                    <div class="modal-header">
-                        <h5 class="modal-title fw-bold"><i class="bi bi-sim me-2"></i> Add SIM Card to Inventory</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold fs-4"><i class="bi bi-sim me-2 text-success"></i> Add SIM Card to Inventory</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <div class="modal-body">
+                    <div class="modal-body p-4">
                         <div class="mb-3">
                             <label class="form-label required">Mobile Number (MSISDN)</label>
-                            <input type="text" th:field="*{mobileNumber}" class="form-control" placeholder="017XXXXXXXX" required>
+                            <input type="text" th:field="*{mobileNumber}" class="form-control font-monospace" placeholder="017XXXXXXXX" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label required">ICCID Number</label>
-                            <input type="text" th:field="*{iccid}" class="form-control" placeholder="89880..." required>
+                            <input type="text" th:field="*{iccid}" class="form-control font-monospace" placeholder="89880..." required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label required">Operator</label>
@@ -341,18 +390,101 @@
                             <textarea th:field="*{remarks}" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn text-white rounded-pill px-3 shadow-sm border-0 fw-semibold" style="background-color: #006A4E;"><i class="bi bi-check-lg me-1"></i> Save to Stock</button>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white rounded-pill px-4 shadow-sm fw-semibold" style="background-color: #006A4E;"><i class="bi bi-check-lg me-1"></i> Save to Stock</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 
-    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <!-- Modal: Bind SIM with POS Machine (Item 05: At first bind a sim with a pos) -->
+    <div class="modal fade" id="bindSimModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 shadow border-0">
+                <form id="bindSimForm" method="post">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold fs-4"><i class="bi bi-link-45deg me-2 text-success"></i> Bind SIM Card with POS Machine</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="text-secondary mb-3">
+                            Pair an in-stock SIM card with POS Machine <strong class="text-dark font-monospace" id="bindSimMachineSn"></strong> before merchant deployment.
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label required">Select Available SIM Card</label>
+                            <select name="simCardId" class="form-select font-monospace" required>
+                                <option value="">-- Choose an Available SIM Card --</option>
+                                <option th:each="sim : ${availableSimCardsList}"
+                                        th:value="${sim.id}"
+                                        th:text="${sim.mobileNumber + ' (' + sim.operator + ') - ICCID: ' + sim.iccid}">
+                                    01711223344 (GP)
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white rounded-pill px-4 shadow-sm fw-semibold" style="background-color: #006A4E;">
+                            <i class="bi bi-check-lg me-1"></i> Confirm Binding
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts: Loaded once to avoid Bootstrap event collision -->
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+    <script>
+        function openAddMachineModal() {
+            const modalEl = document.getElementById('addMachineModal');
+            if (modalEl) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
+        }
+
+        function openAddSimModal() {
+            const modalEl = document.getElementById('addSimModal');
+            if (modalEl) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
+        }
+
+        function openBindSimModal(machineId, serialNumber) {
+            const modalEl = document.getElementById('bindSimModal');
+            const snEl = document.getElementById('bindSimMachineSn');
+            const formEl = document.getElementById('bindSimForm');
+            if (modalEl && formEl) {
+                formEl.action = '/inventory/machines/' + machineId + '/bind-sim';
+                if (snEl) snEl.innerText = serialNumber;
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
+        }
+
+        function switchInventoryTab(tabName) {
+            const machinesTab = document.getElementById('machines-tab');
+            const simsTab = document.getElementById('sims-tab');
+            const machinesPane = document.getElementById('machines-pane');
+            const simsPane = document.getElementById('sims-pane');
+
+            if (tabName === 'sims') {
+                machinesTab.classList.remove('active');
+                simsTab.classList.add('active');
+                machinesPane.classList.remove('show', 'active');
+                simsPane.classList.add('show', 'active');
+            } else {
+                simsTab.classList.remove('active');
+                machinesTab.classList.add('active');
+                simsPane.classList.remove('show', 'active');
+                machinesPane.classList.add('show', 'active');
+            }
+        }
+    </script>
 </body>
 
 </html>
-

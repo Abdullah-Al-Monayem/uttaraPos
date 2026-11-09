@@ -18,6 +18,25 @@ public class ApplicationMapper {
 
     public TerminalResponseDto toTerminalResponseDto(Terminal terminal) {
         boolean qrAvailable = terminal.isQrAvailable();
+        Long posMachineId = null;
+        String posSerialNumber = null;
+        String posModel = null;
+        String posBrand = null;
+        String simNumber = null;
+        String simOperator = null;
+
+        if (terminal.getPosMachine() != null) {
+            var pos = terminal.getPosMachine();
+            posMachineId = pos.getId();
+            posSerialNumber = pos.getSerialNumber();
+            posModel = pos.getModelName();
+            posBrand = pos.getBrand();
+            if (pos.getAllocatedSimCard() != null) {
+                simNumber = pos.getAllocatedSimCard().getMobileNumber();
+                simOperator = pos.getAllocatedSimCard().getOperator();
+            }
+        }
+
         return TerminalResponseDto.builder()
                 .id(terminal.getId())
                 .terminalName(terminal.getTerminalName())
@@ -28,6 +47,12 @@ public class ApplicationMapper {
                 .qrAvailable(qrAvailable)
                 .qrFileName(null)
                 .rejectionReason(terminal.getRejectionReason())
+                .posMachineId(posMachineId)
+                .posSerialNumber(posSerialNumber)
+                .posModel(posModel)
+                .posBrand(posBrand)
+                .simNumber(simNumber)
+                .simOperator(simOperator)
                 .build();
     }
 

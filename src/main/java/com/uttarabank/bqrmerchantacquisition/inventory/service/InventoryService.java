@@ -1,7 +1,11 @@
 package com.uttarabank.bqrmerchantacquisition.inventory.service;
 
+import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository;
 import com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository;
+import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Terminal;
+import com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.inventory.PosMachine;
 import com.uttarabank.bqrmerchantacquisition.domain.inventory.PosMachineStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.inventory.SimCard;
@@ -28,6 +32,7 @@ public class InventoryService {
     private final PosMachineRepository posMachineRepository;
     private final SimCardRepository simCardRepository;
     private final TerminalRepository terminalRepository;
+    private final ApplicationRepository applicationRepository;
 
     public Page<PosMachine> getMachines(PosMachineStatus status, String search, Pageable pageable) {
         return posMachineRepository.searchMachines(status, search, pageable);
@@ -117,6 +122,98 @@ public class InventoryService {
         }
 
         log.info("Successfully allocated POS Machine {} and SIM {} to Terminal {}", machine.getSerialNumber(), simCardId, terminalId);
+    }
+
+    @Transactional
+    public void bindSimToMachine(Long posMachineId, Long simCardId, String username) {
+        PosMachine machine = posMachineRepository.findById(posMachineId)
+                .orElseThrow(() -> new IllegalArgumentException("POS Machine not found: " + posMachineId));
+        SimCard sim = simCardRepository.findById(simCardId)
+                .orElseThrow(() -> new IllegalArgumentException("SIM Card not found: " + simCardId));
+
+        if (machine.getStatus() != PosMachineStatus.IN_STOCK) {
+            throw new IllegalStateException("POS Machine is not in stock");
+        }
+        if (sim.getStatus() != SimCardStatus.IN_STOCK) {
+            throw new IllegalStateException("SIM Card is not in stock");
+        }
+
+        // If machine previously had another SIM, unbind it
+        if (machine.getAllocatedSimCard() != null) {
+            SimCard oldSim = machine.getAllocatedSimCard();
+            oldSim.setAllocatedPosMachine(null);
+            oldSim.setUpdatedBy(username);
+            simCardRepository.save(oldSim);
+        }
+
+        machine.setAllocatedSimCard(sim);
+        machine.setUpdatedBy(username);
+        posMachineRepository.save(machine);
+
+        sim.setAllocatedPosMachine(machine);
+        sim.setUpdatedBy(username);
+        simCardRepository.save(sim);
+
+        log.info("Bound SIM {} to POS Machine {}", sim.getMobileNumber(), machine.getSerialNumber());
+    }
+
+    @Transactional
+    public void unbindSimFromMachine(Long posMachineId, String username) {
+        PosMachine machine = posMachineRepository.findById(posMachineId)
+                .orElseThrow(() -> new IllegalArgumentException("POS Machine not found: " + posMachineId));
+        if (machine.getAllocatedSimCard() != null) {
+            SimCard sim = machine.getAllocatedSimCard();
+            sim.setAllocatedPosMachine(null);
+            sim.setUpdatedBy(username);
+            simCardRepository.save(sim);
+
+            machine.setAllocatedSimCard(null);
+            machine.setUpdatedBy(username);
+            posMachineRepository.save(machine);
+
+            log.info("Unbound SIM {} from POS Machine {}", sim.getMobileNumber(), machine.getSerialNumber());
+        }
+    }
+
+    @Transactional
+    public void assignPosToTerminal(Long terminalId, Long posMachineId, String username) {
+        Terminal terminal = terminalRepository.findById(terminalId)
+                .orElseThrow(() -> new IllegalArgumentException("Terminal not found: " + terminalId));
+        PosMachine machine = posMachineRepository.findById(posMachineId)
+                .orElseThrow(() -> new IllegalArgumentException("POS Machine not found: " + posMachineId));
+
+        if (machine.getStatus() != PosMachineStatus.IN_STOCK) {
+            throw new IllegalStateException("POS Machine is not available in stock");
+        }
+
+        machine.setStatus(PosMachineStatus.ALLOCATED);
+        machine.setAllocatedTerminal(terminal);
+        machine.setUpdatedBy(username);
+        posMachineRepository.save(machine);
+
+        terminal.setPosMachine(machine);
+        terminal.setStatus(TerminalStatus.QR_CODE_DOWNLOADED);
+        terminalRepository.save(terminal);
+
+        if (machine.getAllocatedSimCard() != null) {
+            SimCard sim = machine.getAllocatedSimCard();
+            sim.setStatus(SimCardStatus.ALLOCATED);
+            sim.setAllocatedPosMachine(machine);
+            sim.setUpdatedBy(username);
+            simCardRepository.save(sim);
+        }
+
+        Application application = terminal.getApplication();
+        if (application != null && application.getTerminals() != null) {
+            boolean allDelivered = application.getTerminals().stream()
+                    .allMatch(t -> t.getStatus() == TerminalStatus.QR_CODE_DOWNLOADED);
+            if (allDelivered) {
+                application.setStatus(ApplicationStatus.QR_CODE_DOWNLOADED);
+                applicationRepository.save(application);
+            }
+        }
+
+        log.info("Assigned POS Machine {} to Terminal {}", machine.getSerialNumber(), terminalId);
     }
 
     public long getTotalMachines() {

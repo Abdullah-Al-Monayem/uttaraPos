@@ -91,4 +91,8 @@ public class Terminal {
     public boolean isQrAvailable() {
         return status == TerminalStatus.QR_CODE_UPLOADED || status == TerminalStatus.QR_CODE_DOWNLOADED;
     }
+
+    public String getTid() {
+        return this.terminalName;
+    }
 }

@@ -553,20 +553,16 @@ FROM roles r CROSS JOIN permissions p
 WHERE r.role_name = 'ADMIN'
   AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
 
--- B. POS_ADMIN: Full POS, Applications, Inventory, Requisitions, Reports, Vendor, Notices, User Unlock
+-- B. POS_ADMIN: POS Applications, Inventory, Terminals, Requisitions, ITCL Export
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles r CROSS JOIN permissions p
 WHERE r.role_name IN ('POS_ADMIN', 'CD_ADMIN')
   AND p.permission_code IN (
-      'APP_VIEW', 'APP_CHECK', 'APP_APPROVE', 'BRANCH_SELECT', 'APP_BRANCH_SELECT', 'ALL_BRANCH_VIEW', 'APP_ALL_BRANCH_VIEW',
-      'BRANCH_VIEW',
-      'USER_VIEW', 'USER_UNLOCK',
+      'APP_VIEW', 'APP_APPROVE', 'BRANCH_SELECT', 'APP_BRANCH_SELECT', 'ALL_BRANCH_VIEW', 'APP_ALL_BRANCH_VIEW',
       'INVENTORY_VIEW', 'INVENTORY_MANAGE', 'TERMINAL_MANAGE', 'QR_VIEW', 'QR_GENERATE', 'QR_UPLOAD',
       'REQUISITION_VIEW', 'REQUISITION_APPROVE',
-      'REPORT_VIEW', 'REPORT_EXPORT', 'ITCL_EXPORT',
-      'AUDIT_VIEW',
-      'NOTICE_VIEW', 'NOTICE_CREATE', 'NOTICE_EDIT', 'NOTICE_DELETE'
+      'ITCL_EXPORT'
   )
   AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
 

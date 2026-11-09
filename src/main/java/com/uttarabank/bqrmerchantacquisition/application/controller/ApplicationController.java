@@ -75,6 +75,7 @@ public class ApplicationController {
     private final com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository terminalRepository;
     private final com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository;
     private final com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService;
+    private final com.uttarabank.bqrmerchantacquisition.inventory.service.InventoryService inventoryService;
 
     public ApplicationController(ApplicationService applicationService,
             BranchRepository branchRepository,
@@ -90,7 +91,8 @@ public class ApplicationController {
             SystemConfigurationService systemConfigurationService,
             com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository terminalRepository,
             com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository,
-            com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService) {
+            com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService,
+            com.uttarabank.bqrmerchantacquisition.inventory.service.InventoryService inventoryService) {
         this.applicationService = applicationService;
         this.branchRepository = branchRepository;
         this.districtRepository = districtRepository;
@@ -106,6 +108,7 @@ public class ApplicationController {
         this.terminalRepository = terminalRepository;
         this.applicationRepository = applicationRepository;
         this.itclExportService = itclExportService;
+        this.inventoryService = inventoryService;
     }
 
     @ModelAttribute("userBranchCode")
@@ -637,6 +640,7 @@ public class ApplicationController {
             ApplicationResponseDto application = applicationService.getApplicationById(id, currentUser);
             model.addAttribute("app", application);
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
+            model.addAttribute("availableMachines", inventoryService.getAvailableMachines());
             model.addAttribute("activeMenu", "applications");
             return "application/view";
         } catch (Exception e) {

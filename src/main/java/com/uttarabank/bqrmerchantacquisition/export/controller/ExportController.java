@@ -33,24 +33,9 @@ public class ExportController {
         this.dashboardService = dashboardService;
     }
 
-    @GetMapping
-    public String exportPage(@RequestParam(value = "tab", required = false, defaultValue = "generator") String tab, Model model) {
-        // Normalise tab names
-        String activeTab = "batches".equalsIgnoreCase(tab) || "list".equalsIgnoreCase(tab) ? "batches" : "generator";
-
-        model.addAttribute("batches", itclExportService.getAllBatches());
-        model.addAttribute("applications", itclExportService.getApprovedApplicationsForExport());
-        model.addAttribute("applicationsCount", itclExportService.countApprovedApplicationsForExport());
-        model.addAttribute("batchesCount", itclExportService.countAllBatches());
-
-        model.addAttribute("activeTab", activeTab);
-        model.addAttribute("activeMenu", "export-itcl");
-        return "export/index";
-    }
-
-    @GetMapping("/batches")
-    public String batchesPage(Model model) {
-        return exportPage("batches", model);
+    @GetMapping({"", "/batches"})
+    public String exportPage() {
+        return "redirect:/applications";
     }
 
     @PostMapping({"/generate", "/itcl"})

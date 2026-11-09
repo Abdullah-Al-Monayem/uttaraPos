@@ -266,9 +266,19 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-end">
-                                                    <a th:href="@{/applications/{id}(id=${t.applicationId})}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1" title="View Application Details">
-                                                        <i class="bi bi-eye me-1"></i> View App
-                                                    </a>
+                                                    <div class="d-inline-flex align-items-center gap-1">
+                                                        <th:block sec:authorize="hasAnyAuthority('POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'INVENTORY_MANAGE')">
+                                                            <button th:if="${t.posSerialNumber == null}" type="button" 
+                                                                    class="btn btn-sm btn-success rounded-pill px-2.5 py-1"
+                                                                    th:onclick="openAssignPosModal([[${t.terminalId}]], [[${t.terminalName}]])"
+                                                                    title="Assign POS Machine to this Terminal">
+                                                                <i class="bi bi-cpu-fill me-1"></i> Assign POS
+                                                            </button>
+                                                        </th:block>
+                                                        <a th:href="@{/applications/{id}(id=${t.applicationId})}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1" title="View Application Details">
+                                                            <i class="bi bi-eye me-1"></i> View App
+                                                        </a>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         </tbody>
@@ -370,9 +380,64 @@
         </div>
     </div>
 
-    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <!-- Assign POS Modal (POS Admin / Item 05) -->
+    <div class="modal fade" id="assignPosModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form method="post" th:action="@{/inventory/assign-terminal}">
+                    <input type="hidden" name="terminalId" id="assignModalTerminalId">
+                    <input type="hidden" name="returnUrl" value="/pos-terminals">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-cpu me-1"></i> Assign POS Machine to Terminal
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-semibold text-uppercase">Target Terminal</label>
+                            <div class="form-control bg-light fw-bold text-dark" id="assignModalTerminalNameDisplay">Counter-01</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold required">Select Available POS Machine</label>
+                            <div th:if="${availableMachines == null or #lists.isEmpty(availableMachines)}" class="alert alert-warning py-2 px-3 small">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> No POS machines currently in stock. Please add machines in <a th:href="@{/inventory}" class="alert-link">POS & SIM Inventory</a>.
+                            </div>
+                            <select th:if="${availableMachines != null and !#lists.isEmpty(availableMachines)}" class="form-select" name="posMachineId" required>
+                                <option value="" disabled selected>-- Choose In-Stock POS Machine --</option>
+                                <option th:each="m : ${availableMachines}" 
+                                        th:value="${m.id}" 
+                                        th:text="${m.serialNumber + ' (' + m.modelName + (m.allocatedSimCard != null ? ' | SIM: ' + m.allocatedSimCard.mobileNumber + ' - ' + m.allocatedSimCard.operator : ' | No SIM Bound') + ')'}">
+                                    SN-001 (Pax A920 | SIM: 01711...)
+                                </option>
+                            </select>
+                            <div class="form-text small text-muted">
+                                Only machines with status <code>IN_STOCK</code> are listed. If the machine has a bound SIM card, the SIM is also automatically allocated.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light px-4 py-3">
+                        <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold" th:disabled="${availableMachines == null or #lists.isEmpty(availableMachines)}">
+                            <i class="bi bi-check-lg me-1"></i> Confirm Allocation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabler Core JS -->
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
     <script>
+        function openAssignPosModal(id, name) {
+            document.getElementById('assignModalTerminalId').value = id;
+            document.getElementById('assignModalTerminalNameDisplay').innerText = name || ('Terminal #' + id);
+            const modal = new bootstrap.Modal(document.getElementById('assignPosModal'));
+            modal.show();
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
             const terminalsTab = document.getElementById('terminals-tab');
             const merchantsTab = document.getElementById('merchants-tab');

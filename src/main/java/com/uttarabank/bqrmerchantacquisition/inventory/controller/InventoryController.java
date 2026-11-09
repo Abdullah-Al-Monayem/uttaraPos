@@ -16,6 +16,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -56,7 +57,10 @@ public class InventoryController {
 
         model.addAttribute("machineStatuses", PosMachineStatus.values());
         model.addAttribute("simStatuses", SimCardStatus.values());
+        model.addAttribute("availableMachinesList", inventoryService.getAvailableMachines());
+        model.addAttribute("availableSimCardsList", inventoryService.getAvailableSimCards());
         model.addAttribute("activeMenu", "inventory");
+        model.addAttribute("activeTab", "sims".equalsIgnoreCase(simSearch != null || simOperator != null ? "sims" : "machines") ? "sims" : "machines");
 
         if (!model.containsAttribute("machineForm")) {
             model.addAttribute("machineForm", new PosMachineFormDto());
@@ -120,6 +124,62 @@ public class InventoryController {
         }
 
         return "redirect:/inventory";
+    }
+
+    @PostMapping("/machines/{id}/bind-sim")
+    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    public String bindSim(
+            @PathVariable Long id,
+            @RequestParam Long simCardId,
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+        try {
+            inventoryService.bindSimToMachine(id, simCardId, principal != null ? principal.getName() : "SYSTEM");
+            redirectAttributes.addFlashAttribute("successMessage", "SIM card bound to POS machine successfully.");
+        } catch (Exception e) {
+            log.error("Failed to bind SIM to POS machine", e);
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/inventory";
+    }
+
+    @PostMapping("/machines/{id}/unbind-sim")
+    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    public String unbindSim(
+            @PathVariable Long id,
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+        try {
+            inventoryService.unbindSimFromMachine(id, principal != null ? principal.getName() : "SYSTEM");
+            redirectAttributes.addFlashAttribute("successMessage", "SIM card unbound from POS machine successfully.");
+        } catch (Exception e) {
+            log.error("Failed to unbind SIM from POS machine", e);
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/inventory";
+    }
+
+    @PostMapping("/assign-terminal")
+    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    public String assignToTerminal(
+            @RequestParam Long terminalId,
+            @RequestParam Long posMachineId,
+            @RequestParam(required = false) Long simCardId,
+            @RequestParam(required = false) String returnUrl,
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+        try {
+            if (simCardId != null) {
+                inventoryService.allocateHardwareToTerminal(terminalId, posMachineId, simCardId, principal != null ? principal.getName() : "SYSTEM");
+            } else {
+                inventoryService.assignPosToTerminal(terminalId, posMachineId, principal != null ? principal.getName() : "SYSTEM");
+            }
+            redirectAttributes.addFlashAttribute("successMessage", "POS hardware deployed to merchant terminal successfully.");
+        } catch (Exception e) {
+            log.error("Failed to assign POS hardware to terminal", e);
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return returnUrl != null && !returnUrl.isBlank() ? "redirect:" + returnUrl : "redirect:/pos-terminals";
     }
 }
 

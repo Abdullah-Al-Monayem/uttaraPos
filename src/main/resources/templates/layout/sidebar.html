@@ -500,38 +500,6 @@
                             </a>
                         </li>
 
-                        <!-- Batch Generator -->
-                        <li sec:authorize="hasAnyAuthority('ITCL_EXPORT')"
-                            class="nav-item rounded"
-                            th:classappend="${activeMenu == 'export-itcl' ? 'active bg-white shadow-sm' : ''}">
-                            <a class="nav-link text-white rounded" th:href="@{/export}" href="/export"
-                                th:classappend="${activeMenu == 'export-itcl' ? 'text-dark fw-bold' : ''}"
-                                th:style="${activeMenu == 'export-itcl' ? 'color: #004D3A !important;' : ''}">
-                                <span class="nav-link-icon"
-                                    th:style="${activeMenu == 'export-itcl' ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
-                                        class="bi bi-stack"></i></span>
-                                <span class="nav-link-title">Batch File Export</span>
-                            </a>
-                        </li>
-                    </th:block>
-
-                    <!-- ================= REPORTS MENU ================= -->
-                    <th:block sec:authorize="hasAnyAuthority('REPORT_VIEW', 'REPORT_EXPORT')">
-                        <div class="sidebar-heading text-uppercase">
-                            REPORTS
-                        </div>
-
-                        <li class="nav-item rounded"
-                            th:classappend="${activeMenu == 'reports' ? 'active bg-white shadow-sm' : ''}">
-                            <a class="nav-link text-white rounded" th:href="@{/reports}" href="/reports"
-                                th:classappend="${activeMenu == 'reports' ? 'text-dark fw-bold' : ''}"
-                                th:style="${activeMenu == 'reports' ? 'color: #004D3A !important;' : ''}">
-                                <span class="nav-link-icon"
-                                    th:style="${activeMenu == 'reports' ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
-                                        class="bi bi-file-earmark-bar-graph-fill"></i></span>
-                                <span class="nav-link-title">Reports</span>
-                            </a>
-                        </li>
                     </th:block>
 
                     <!-- ================= NOTICES MENU ================= -->

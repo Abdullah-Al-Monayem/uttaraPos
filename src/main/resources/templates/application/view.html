@@ -1044,8 +1044,9 @@
                                         <th>Outlet Location</th>
                                         <th>Terminal Mobile</th>
                                         <th>MCC Code</th>
+                                        <th>Assigned POS Machine</th>
                                         <th>Approval Status</th>
-                                        <th class="text-end" style="width: 160px;">Action</th>
+                                        <th class="text-end" style="width: 170px;">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1058,6 +1059,20 @@
                                         <td class="font-monospace" th:text="${term.terminalMobileNo != null and !term.terminalMobileNo.isBlank() ? term.terminalMobileNo : 'N/A'}">01711234567</td>
                                         <td>
                                             <span class="badge bg-light text-dark border px-2 py-1 font-monospace" th:text="${term.mcc}">5411</span>
+                                        </td>
+                                        <td>
+                                            <div th:if="${term.posSerialNumber}">
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace" th:text="${term.posSerialNumber}">POS-SN-001</span>
+                                                <div class="small text-muted mt-0.5">
+                                                    <span th:text="${term.posModel != null ? term.posModel : 'Android POS'}">Pax A920</span>
+                                                    <span th:if="${term.simNumber != null}" class="badge bg-success-subtle text-success border border-success-subtle ms-1 font-monospace" style="font-size: 0.72rem;">
+                                                        <i class="bi bi-sim me-0.5"></i><span th:text="${term.simNumber}">01711...</span>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div th:unless="${term.posSerialNumber}" class="text-muted small fst-italic">
+                                                <i class="bi bi-clock me-1"></i> Not Assigned
+                                            </div>
                                         </td>
                                         <td>
                                             <div th:replace="~{fragments/status :: badge(${term.status})}"></div>
@@ -1120,7 +1135,17 @@
                                                      </button>
                                                  </th:block>
 
-                                                 <span th:if="${!term.qrAvailable and term.status.name() != 'SENT_TO_VENDOR' and term.status.name() != 'PENDING_APPROVAL' and term.status.name() != 'AUTHORIZED_BY_BRANCH'}" class="text-muted small">--</span>
+                                                 <!-- POS Admin / Inventory Manager Action: Assign POS Machine to Terminal -->
+                                                 <th:block sec:authorize="hasAnyAuthority('POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'INVENTORY_MANAGE')">
+                                                     <button th:if="${(term.status.name() == 'APPROVED' or term.status.name() == 'QR_CODE_UPLOADED' or term.status.name() == 'QR_CODE_DOWNLOADED') and term.posSerialNumber == null}"
+                                                         type="button" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2.5 py-1 fw-semibold"
+                                                         th:onclick="openAssignPosModal([[${term.id}]], [[${term.terminalName}]])"
+                                                         title="Assign POS Machine to this Terminal">
+                                                         <i class="bi bi-cpu-fill"></i> <span>Assign POS</span>
+                                                     </button>
+                                                 </th:block>
+
+                                                 <span th:if="${!term.qrAvailable and term.status.name() != 'SENT_TO_VENDOR' and term.status.name() != 'PENDING_APPROVAL' and term.status.name() != 'AUTHORIZED_BY_BRANCH' and term.posSerialNumber != null}" class="text-muted small">--</span>
                                             </div>
                                         </td>
                                     </tr>
@@ -1465,8 +1490,55 @@
         </div>
     </div>
 
-    <!-- Bootstrap Core JS -->
-    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <!-- Assign POS Modal (POS Admin / Item 05) -->
+    <div class="modal fade" id="assignPosModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form method="post" th:action="@{/inventory/assign-terminal}">
+                    <input type="hidden" name="terminalId" id="assignModalTerminalId">
+                    <input type="hidden" name="returnUrl" th:value="@{/applications/{id}(id=${app.id})}">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-cpu me-1"></i> Assign POS Machine to Terminal
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-semibold text-uppercase">Target Terminal</label>
+                            <div class="form-control bg-light fw-bold text-dark" id="assignModalTerminalNameDisplay">Counter-01</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold required">Select Available POS Machine</label>
+                            <div th:if="${availableMachines == null or #lists.isEmpty(availableMachines)}" class="alert alert-warning py-2 px-3 small">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> No POS machines currently in stock. Please add machines in <a th:href="@{/inventory}" class="alert-link">POS & SIM Inventory</a>.
+                            </div>
+                            <select th:if="${availableMachines != null and !#lists.isEmpty(availableMachines)}" class="form-select" name="posMachineId" required>
+                                <option value="" disabled selected>-- Choose In-Stock POS Machine --</option>
+                                <option th:each="m : ${availableMachines}" 
+                                        th:value="${m.id}" 
+                                        th:text="${m.serialNumber + ' (' + m.modelName + (m.allocatedSimCard != null ? ' | SIM: ' + m.allocatedSimCard.mobileNumber + ' - ' + m.allocatedSimCard.operator : ' | No SIM Bound') + ')'}">
+                                    SN-001 (Pax A920 | SIM: 01711...)
+                                </option>
+                            </select>
+                            <div class="form-text small text-muted">
+                                Only machines with status <code>IN_STOCK</code> are listed. If the machine already has a bound SIM card, the SIM will also be automatically allocated.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light px-4 py-3">
+                        <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold" th:disabled="${availableMachines == null or #lists.isEmpty(availableMachines)}">
+                            <i class="bi bi-check-lg me-1"></i> Confirm Allocation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabler Core JS -->
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
     <script th:src="@{/js/terminal-validator.js(v=${#dates.createNow().getTime()})}"></script>
 
@@ -1941,6 +2013,13 @@
             const form = document.getElementById('rejectTerminalForm');
             form.action = '/applications/' + CURRENT_APPLICATION_ID + '/terminals/' + id + '/reject';
             const modal = new bootstrap.Modal(document.getElementById('rejectTerminalModal'));
+            modal.show();
+        }
+
+        function openAssignPosModal(id, name) {
+            document.getElementById('assignModalTerminalId').value = id;
+            document.getElementById('assignModalTerminalNameDisplay').innerText = name || ('Terminal #' + id);
+            const modal = new bootstrap.Modal(document.getElementById('assignPosModal'));
             modal.show();
         }
 

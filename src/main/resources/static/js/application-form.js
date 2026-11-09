@@ -237,12 +237,12 @@ function handleDocFileChange(input, promptId, previewId, cardId) {
         return;
     }
 
-    // Format size
+    // Format size (use non-breaking space to prevent 125 and KB from breaking across lines)
     let formattedSize = '';
     if (file.size < 1024 * 1024) {
-        formattedSize = Math.max(1, Math.round(file.size / 1024)) + ' KB';
+        formattedSize = Math.max(1, Math.round(file.size / 1024)) + '\u00A0KB';
     } else {
-        formattedSize = (file.size / (1024 * 1024)).toFixed(1) + ' MB';
+        formattedSize = (file.size / (1024 * 1024)).toFixed(1) + '\u00A0MB';
     }
 
     // Dynamic icon based on file type

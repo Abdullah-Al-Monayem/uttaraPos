@@ -351,21 +351,26 @@
             align-items: center;
             gap: 5px;
             margin-top: 2px;
+            flex-wrap: nowrap;
+            overflow: hidden;
         }
 
         .doc-file-size {
-            white-space: nowrap;
+            white-space: nowrap !important;
             color: #64748B;
             font-weight: 500;
+            flex-shrink: 0;
+            display: inline-block;
         }
 
         .doc-file-badge {
-            white-space: nowrap;
+            white-space: nowrap !important;
             color: #059669;
             font-weight: 600;
             display: inline-flex;
             align-items: center;
             gap: 3px;
+            flex-shrink: 0;
         }
 
         .doc-remove-btn {

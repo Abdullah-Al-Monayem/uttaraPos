@@ -27,7 +27,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/admin/notices")
-@PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'NOTICE_CREATE', 'NOTICE_EDIT', 'NOTICE_DELETE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+@PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'NOTICE_CREATE', 'NOTICE_EDIT', 'NOTICE_DELETE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
 public class NoticeAdminController {
 
     private final NoticeService noticeService;

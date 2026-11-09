@@ -468,7 +468,10 @@ public class DatabaseSchemaFixer {
                         FROM dbo.role_permissions rp
                         INNER JOIN dbo.roles r ON rp.role_id = r.id
                         INNER JOIN dbo.permissions p ON rp.permission_id = p.id
-                        WHERE r.role_name IN ('BRANCH_MAKER', 'BRANCH_CHECKER', 'POS_ADMIN', 'CD_ADMIN')
+                        WHERE (UPPER(r.role_name) LIKE '%MAKER%' 
+                            OR UPPER(r.role_name) LIKE '%CHECKER%'
+                            OR UPPER(r.role_name) LIKE '%POS_ADMIN%'
+                            OR UPPER(r.role_name) LIKE '%CD_ADMIN%')
                           AND p.permission_code LIKE 'NOTICE_%';
                     END;
                 """);

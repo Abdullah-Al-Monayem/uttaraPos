@@ -29,7 +29,7 @@ public class NoticeController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'BRANCH_MAKER', 'BRANCH_CHECKER', 'POS_ADMIN', 'CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'AUDITOR', 'ROLE_AUDITOR')")
+    @PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'ADMIN', 'ROLE_ADMIN')")
     public String viewNotices(@RequestParam(value = "search", required = false) String search,
                               @RequestParam(value = "page", defaultValue = "0") int page,
                               @RequestParam(value = "size", defaultValue = "10") int size,
@@ -48,14 +48,14 @@ public class NoticeController {
 
     @GetMapping("/{id}/api")
     @ResponseBody
-    @PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'BRANCH_MAKER', 'BRANCH_CHECKER', 'POS_ADMIN', 'CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'AUDITOR', 'ROLE_AUDITOR')")
+    @PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'ADMIN', 'ROLE_ADMIN')")
     public ResponseEntity<NoticeResponseDto> getNoticeJson(@PathVariable Long id) {
         NoticeResponseDto notice = noticeService.getNoticeById(id);
         return ResponseEntity.ok(notice);
     }
 
     @GetMapping("/{id}/download-pdf")
-    @PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'BRANCH_MAKER', 'BRANCH_CHECKER', 'POS_ADMIN', 'CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'AUDITOR', 'ROLE_AUDITOR')")
+    @PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'ADMIN', 'ROLE_ADMIN')")
     public ResponseEntity<Resource> downloadNoticePdf(@PathVariable Long id) {
         NoticeResponseDto notice = noticeService.getNoticeById(id);
         Resource resource = noticeService.getNoticePdfResource(id);
@@ -69,7 +69,7 @@ public class NoticeController {
     }
 
     @GetMapping("/{id}/preview-pdf")
-    @PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'BRANCH_MAKER', 'BRANCH_CHECKER', 'POS_ADMIN', 'CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'AUDITOR', 'ROLE_AUDITOR')")
+    @PreAuthorize("hasAnyAuthority('NOTICE_VIEW', 'ADMIN', 'ROLE_ADMIN')")
     public ResponseEntity<Resource> previewNoticePdf(@PathVariable Long id) {
         NoticeResponseDto notice = noticeService.getNoticeById(id);
         Resource resource = noticeService.getNoticePdfResource(id);

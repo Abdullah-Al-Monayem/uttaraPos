@@ -457,6 +457,26 @@ public class DatabaseSchemaFixer {
                 log.warn("CD_ADMIN APP_CHECK cleanup warning: {}", e.getMessage());
             }
 
+            // 8b. Ensure BRANCH_MAKER, BRANCH_CHECKER, and POS_ADMIN do not possess NOTICE permissions
+            try {
+                stmt.execute("""
+                    IF OBJECT_ID('dbo.role_permissions', 'U') IS NOT NULL 
+                       AND OBJECT_ID('dbo.roles', 'U') IS NOT NULL 
+                       AND OBJECT_ID('dbo.permissions', 'U') IS NOT NULL
+                    BEGIN
+                        DELETE rp
+                        FROM dbo.role_permissions rp
+                        INNER JOIN dbo.roles r ON rp.role_id = r.id
+                        INNER JOIN dbo.permissions p ON rp.permission_id = p.id
+                        WHERE r.role_name IN ('BRANCH_MAKER', 'BRANCH_CHECKER', 'POS_ADMIN', 'CD_ADMIN')
+                          AND p.permission_code LIKE 'NOTICE_%';
+                    END;
+                """);
+                log.info("SUCCESS: verified BRANCH_MAKER, BRANCH_CHECKER, and POS_ADMIN do not possess NOTICE permissions.");
+            } catch (Exception e) {
+                log.warn("Notice permissions cleanup warning: {}", e.getMessage());
+            }
+
             // 9. Ensure MDR Configuration keys exist in dbo.system_configurations
             try {
                 stmt.execute("""

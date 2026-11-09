@@ -566,7 +566,7 @@ WHERE r.role_name IN ('POS_ADMIN', 'CD_ADMIN')
   )
   AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
 
--- C. BRANCH_MAKER: Application Entry, Edit, Delete Draft, View, QR View, Requisition Create & View, Notice View
+-- C. BRANCH_MAKER: Application Entry, Edit, Delete Draft, View, QR View, Requisition Create & View
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles r CROSS JOIN permissions p
@@ -574,12 +574,11 @@ WHERE r.role_name = 'BRANCH_MAKER'
   AND p.permission_code IN (
       'APP_VIEW', 'APP_CREATE', 'APP_EDIT', 'APP_DELETE',
       'QR_VIEW', 'QR_GENERATE',
-      'REQUISITION_VIEW', 'REQUISITION_CREATE',
-      'NOTICE_VIEW'
+      'REQUISITION_VIEW', 'REQUISITION_CREATE'
   )
   AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
 
--- D. BRANCH_CHECKER: Application Check, Recommend, View, Requisition View, Notice View
+-- D. BRANCH_CHECKER: Application Check, Recommend, View, Requisition View
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles r CROSS JOIN permissions p
@@ -587,8 +586,7 @@ WHERE r.role_name = 'BRANCH_CHECKER'
   AND p.permission_code IN (
       'APP_VIEW', 'APP_CHECK',
       'QR_VIEW', 'QR_GENERATE',
-      'REQUISITION_VIEW',
-      'NOTICE_VIEW'
+      'REQUISITION_VIEW'
   )
   AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
 

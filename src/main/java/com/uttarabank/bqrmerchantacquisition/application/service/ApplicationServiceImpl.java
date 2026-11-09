@@ -308,7 +308,7 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         if (wasDraft) {
             workflowService.submitDraft(application, currentUser);
-            if (application.getApplicationNo() != null && application.getApplicationNo().startsWith("DRAFT_")) {
+            if (application.getApplicationNo() != null && (application.getApplicationNo().startsWith("DRAFT_") || application.getApplicationNo().startsWith("DRAFT-"))) {
                 String newAppNo = generateApplicationNumber(ApplicationStatus.SUBMITTED);
                 renameDraftDocumentIfExists(application, newAppNo);
                 application.setApplicationNo(newAppNo);
@@ -357,7 +357,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = getApplicationEntity(id, currentUser);
 
         workflowService.submitDraft(application, currentUser);
-        if (application.getApplicationNo() != null && application.getApplicationNo().startsWith("DRAFT_")) {
+        if (application.getApplicationNo() != null && (application.getApplicationNo().startsWith("DRAFT_") || application.getApplicationNo().startsWith("DRAFT-"))) {
             String newAppNo = generateApplicationNumber(ApplicationStatus.SUBMITTED);
             renameDraftDocumentIfExists(application, newAppNo);
             application.setApplicationNo(newAppNo);
@@ -907,8 +907,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         // and branch checker authorization.
         // Card Division can only access applications after they are authorized by the
         // branch checker.
-        if (currentUser != null && !currentUser.isAdmin() && !currentUser.isBranchScoped()
-                && !currentUser.isSuperMaker() && !currentUser.isSuperChecker()) {
+        if (currentUser != null && !currentUser.isAdmin() && !currentUser.isBranchScoped()) {
             if (application.getStatus() == ApplicationStatus.DRAFT
                     || application.getStatus() == ApplicationStatus.SUBMITTED) {
                 throw new BusinessException(
@@ -949,8 +948,7 @@ public class ApplicationServiceImpl implements ApplicationService {
 
             // 2. Head Office / Card Division Workflow Stage Isolation:
             // Non-branch users can view all formal applications starting from AUTHORIZED_BY_BRANCH onwards (excluding private drafts & branch pending submissions)
-            if (currentUser != null && !currentUser.isAdmin() && !currentUser.isBranchScoped()
-                    && !currentUser.isSuperMaker() && !currentUser.isSuperChecker()) {
+            if (currentUser != null && !currentUser.isAdmin() && !currentUser.isBranchScoped()) {
                 predicates.add(root.get("status").in(
                         ApplicationStatus.AUTHORIZED_BY_BRANCH,
                         ApplicationStatus.APPROVED,
@@ -1134,7 +1132,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         boolean isCentralOperations = branchId == null && currentUser != null
-                && !currentUser.isSuperMaker() && !currentUser.isSuperChecker() && !currentUser.isAdmin();
+                && !currentUser.isAdmin();
         if (isCentralOperations) {
             // Card Division / Central Operations: drafts and branch-pending submissions aren't
             // their concern yet, so "total" excludes those two statuses and they're zeroed out
@@ -1156,7 +1154,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (currentUser != null && currentUser.isBranchScoped() && currentUser.getBranch() != null) {
             applications = applicationRepository
                     .findTop10ByBranchIdOrderByCreatedAtDesc(currentUser.getBranch().getId());
-        } else if (currentUser != null && (currentUser.isSuperMaker() || currentUser.isSuperChecker() || currentUser.isAdmin())) {
+        } else if (currentUser != null && currentUser.isAdmin()) {
             applications = applicationRepository.findTop10ByStatusNotOrderByCreatedAtDesc(ApplicationStatus.DRAFT);
         } else if (currentUser != null && !currentUser.isAdmin()) {
             // Card Division only sees applications that reached authorized/approved/beyond
@@ -1193,18 +1191,18 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     private synchronized String generateApplicationNumber(ApplicationStatus status) {
-        String datePart = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        String typePrefix = (status == ApplicationStatus.DRAFT) ? "DRAFT_" : "BQR_";
-        String prefix = typePrefix + datePart + "_";
+        String datePart = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
+        String typePrefix = (status == ApplicationStatus.DRAFT) ? "DRAFT-" : "UBPOS-";
+        String prefix = typePrefix + datePart + "-";
 
         int nextSerial = 1;
         Optional<String> latestAppNoOpt = applicationRepository.findLatestApplicationNoByPrefix(prefix);
         if (latestAppNoOpt.isPresent()) {
             String latestAppNo = latestAppNoOpt.get();
             try {
-                int lastUnderscore = latestAppNo.lastIndexOf("_");
-                if (lastUnderscore != -1) {
-                    String serialStr = latestAppNo.substring(lastUnderscore + 1);
+                int lastDash = Math.max(latestAppNo.lastIndexOf("-"), latestAppNo.lastIndexOf("_"));
+                if (lastDash != -1) {
+                    String serialStr = latestAppNo.substring(lastDash + 1);
                     nextSerial = Integer.parseInt(serialStr) + 1;
                 }
             } catch (NumberFormatException ignored) {
@@ -1212,10 +1210,10 @@ public class ApplicationServiceImpl implements ApplicationService {
             }
         }
 
-        String appNo = String.format("%s%02d", prefix, nextSerial);
+        String appNo = String.format("%s%d", prefix, nextSerial);
         while (applicationRepository.existsByApplicationNo(appNo)) {
             nextSerial++;
-            appNo = String.format("%s%02d", prefix, nextSerial);
+            appNo = String.format("%s%d", prefix, nextSerial);
         }
         return appNo;
     }

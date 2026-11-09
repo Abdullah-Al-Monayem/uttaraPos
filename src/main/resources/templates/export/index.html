@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
 
 <head>
@@ -289,7 +289,7 @@
                                                             <input type="checkbox" name="selectedIds" th:value="${app.id}" class="form-check-input select-item" onchange="updateSelectedCount()" checked>
                                                         </td>
                                                         <td>
-                                                            <a th:href="@{/applications/{id}(id=${app.id})}" class="fw-bold text-decoration-none" style="color: var(--ubl-primary);" th:text="${app.applicationNo}">BQR-XXX</a>
+                                                            <a th:href="@{/applications/{id}(id=${app.id})}" class="fw-bold text-decoration-none" style="color: var(--ubl-primary);" th:text="${app.applicationNo}">UBPOS-261109-1</a>
                                                         </td>
                                                         <td>
                                                             <div class="fw-bold text-dark fs-5" th:text="${app.merchantName}">Merchant Name</div>

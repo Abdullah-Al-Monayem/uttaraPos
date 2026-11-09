@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Applications - POS Management System</title>
+    <title>Application List - POS Management System</title>
     <!-- Favicon -->
     <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
     <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
@@ -99,7 +99,7 @@
                         <div>
                             <h2 class="fw-bold text-dark mb-1 fs-1" style="letter-spacing: -0.5px;">
                                 <i class="bi bi-card-checklist text-primary me-2" style="color: #006A4E !important;"></i>
-                                Merchant Applications
+                                Application List
                             </h2>
                             <p class="text-muted mb-0 fs-5">Manage and track POS application requests.</p>
                         </div>
@@ -140,6 +140,17 @@
                                          th:style="${filter == null or filter.status == null ? 'background: #ffffff; border: 2px solid #006A4E !important; box-shadow: 0 4px 12px rgba(0,106,78,0.12) !important;' : 'background: #ffffff; border: 1px solid #e2e8f0;'}">
                                         <span class="text-muted text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Total</span>
                                         <div class="fs-2 fw-bolder text-dark mt-1" th:text="${statistics['total'] != null ? statistics['total'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Draft -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='DRAFT', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'DRAFT' ? 'background: #f1f5f9; border: 2px solid #64748b !important; box-shadow: 0 4px 12px rgba(100,116,139,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-secondary text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Draft</span>
+                                        <div class="fs-2 fw-bolder text-secondary mt-1" th:text="${statistics['draft'] != null ? statistics['draft'] : 0}">0</div>
                                     </div>
                                 </a>
                             </div>
@@ -188,28 +199,6 @@
                                 </a>
                             </div>
 
-                            <!-- Rejected -->
-                            <div class="col">
-                                <a th:href="@{/applications(status='REJECTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'REJECTED' ? 'background: #fef2f2; border: 2px solid #dc2626 !important; box-shadow: 0 4px 12px rgba(220,38,38,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
-                                        <span class="text-danger text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Rejected</span>
-                                        <div class="fs-2 fw-bolder text-danger mt-1" th:text="${statistics['rejected'] != null ? statistics['rejected'] : 0}">0</div>
-                                    </div>
-                                </a>
-                            </div>
-
-                            <!-- QR Uploaded -->
-                            <div class="col">
-                                <a th:href="@{/applications(status='QR_CODE_UPLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_UPLOADED' ? 'background: #fffbeb; border: 2px solid #d97706 !important; box-shadow: 0 4px 12px rgba(217,119,6,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
-                                        <span class="text-warning text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">QR Uploaded</span>
-                                        <div class="fs-2 fw-bolder text-warning mt-1" th:text="${statistics['qrUploaded'] != null ? statistics['qrUploaded'] : 0}">0</div>
-                                    </div>
-                                </a>
-                            </div>
-
                             <!-- Delivered -->
                             <div class="col">
                                 <a th:href="@{/applications(status='QR_CODE_DOWNLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
@@ -217,6 +206,17 @@
                                          th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_DOWNLOADED' ? 'background: #004D3A; border: 2px solid #C9A227 !important; color: white; box-shadow: 0 4px 12px rgba(0,77,58,0.25) !important;' : 'background: #006A4E; color: white; border: 1px solid #005a42;'}">
                                         <span class="text-white-50 text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Delivered</span>
                                         <div class="fs-2 fw-bolder text-white mt-1" th:text="${statistics['qrDownloaded'] != null ? statistics['qrDownloaded'] : 0}">0</div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- Rejected -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='REJECTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-none rounded-4 text-center p-3 h-100 border transition-all"
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'REJECTED' ? 'background: #fef2f2; border: 2px solid #dc2626 !important; box-shadow: 0 4px 12px rgba(220,38,38,0.15) !important;' : 'background: #f8fafc; border: 1px solid #e2e8f0;'}">
+                                        <span class="text-danger text-uppercase fw-bold d-block text-truncate" style="font-size: 0.70rem; letter-spacing: 0.5px;">Rejected</span>
+                                        <div class="fs-2 fw-bolder text-danger mt-1" th:text="${statistics['rejected'] != null ? statistics['rejected'] : 0}">0</div>
                                     </div>
                                 </a>
                             </div>

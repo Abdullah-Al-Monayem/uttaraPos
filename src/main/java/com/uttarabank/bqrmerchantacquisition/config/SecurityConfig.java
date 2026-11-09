@@ -144,18 +144,18 @@ public class SecurityConfig {
                 .requestMatchers("/audit/**").hasAnyAuthority("AUDIT_VIEW", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
 
                 // Application Creation & Editing (Makers & Admins only - Checkers cannot create/edit/resubmit)
-                .requestMatchers("/applications/create").hasAnyAuthority("APP_CREATE", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "SUPER_MAKER", "ROLE_SUPER_MAKER", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
-                .requestMatchers("/applications/draft", "/applications/*/draft", "/applications/*/submit-draft").hasAnyAuthority("APP_CREATE", "APP_DRAFT", "APP_EDIT", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "SUPER_MAKER", "ROLE_SUPER_MAKER", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
-                .requestMatchers("/applications/*/edit", "/applications/*/resubmit").hasAnyAuthority("APP_EDIT", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "SUPER_MAKER", "ROLE_SUPER_MAKER", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
-                .requestMatchers(HttpMethod.POST, "/applications/*/terminals", "/applications/*/terminals/*/edit", "/applications/*/terminals/*/delete").hasAnyAuthority("APP_EDIT", "APP_CREATE", "APP_DELETE", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "SUPER_MAKER", "ROLE_SUPER_MAKER", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
-                .requestMatchers(HttpMethod.POST, "/applications/*/terminals/*/reject").hasAnyAuthority("APP_APPROVE", "APP_CHECK", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "SUPER_CHECKER", "ROLE_SUPER_CHECKER", "BRANCH_CHECKER", "ROLE_BRANCH_CHECKER")
+                .requestMatchers("/applications/create").hasAnyAuthority("APP_CREATE", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
+                .requestMatchers("/applications/draft", "/applications/*/draft", "/applications/*/submit-draft").hasAnyAuthority("APP_CREATE", "APP_DRAFT", "APP_EDIT", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
+                .requestMatchers("/applications/*/edit", "/applications/*/resubmit").hasAnyAuthority("APP_EDIT", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
+                .requestMatchers(HttpMethod.POST, "/applications/*/terminals", "/applications/*/terminals/*/edit", "/applications/*/terminals/*/delete").hasAnyAuthority("APP_EDIT", "APP_CREATE", "APP_DELETE", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
+                .requestMatchers(HttpMethod.POST, "/applications/*/terminals/*/reject").hasAnyAuthority("APP_APPROVE", "APP_CHECK", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_CHECKER", "ROLE_BRANCH_CHECKER")
 
                 // Application Approval & Rejection
                 .requestMatchers(HttpMethod.POST, "/applications/*/approve", "/applications/*/reject", "/applications/*/authorize-branch")
-                    .hasAnyAuthority("APP_APPROVE", "APP_CHECK", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "SUPER_CHECKER", "ROLE_SUPER_CHECKER", "BRANCH_CHECKER", "ROLE_BRANCH_CHECKER")
+                    .hasAnyAuthority("APP_APPROVE", "APP_CHECK", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_CHECKER", "ROLE_BRANCH_CHECKER")
 
                 // Application Deletion
-                .requestMatchers(HttpMethod.POST, "/applications/*/delete").hasAnyAuthority("APP_DELETE", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "SUPER_MAKER", "ROLE_SUPER_MAKER", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
+                .requestMatchers(HttpMethod.POST, "/applications/*/delete").hasAnyAuthority("APP_DELETE", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
 
                 // General Authenticated Endpoints
                 .requestMatchers("/applications/**", "/dashboard/**", "/profile/**", "/inventory/**", "/requisitions/**", "/pos-terminals/**").authenticated()

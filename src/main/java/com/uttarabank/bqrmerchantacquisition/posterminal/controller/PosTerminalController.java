@@ -81,6 +81,7 @@ public class PosTerminalController {
         model.addAttribute("selectedStatus", status);
         model.addAttribute("search", search);
         model.addAttribute("activeTab", tab);
+        model.addAttribute("activeMenu", "pos-terminals");
 
         return "posterminal/index";
     }

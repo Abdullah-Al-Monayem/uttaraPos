@@ -37,7 +37,7 @@ public class RequisitionController {
     private final UserRepository userRepository;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('REQUISITION_VIEW') or hasRole('BRANCH_MAKER') or hasRole('BRANCH_CHECKER') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('REQUISITION_VIEW') or hasRole('BRANCH_MAKER') or hasRole('BRANCH_CHECKER') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
     public String index(
             @RequestParam(required = false) RequisitionStatus status,
             @RequestParam(required = false) String search,
@@ -59,6 +59,7 @@ public class RequisitionController {
         model.addAttribute("requisitions", requisitionService.searchRequisitions(
                 branchId, status, search, PageRequest.of(page, 15, Sort.by("id").descending())));
         model.addAttribute("statuses", RequisitionStatus.values());
+        model.addAttribute("activeMenu", "requisitions");
 
         if (!model.containsAttribute("requisitionForm")) {
             model.addAttribute("requisitionForm", new RequisitionFormDto());
@@ -114,7 +115,7 @@ public class RequisitionController {
     }
 
     @PostMapping("/{id}/approve")
-    @PreAuthorize("hasAuthority('REQUISITION_APPROVE') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('REQUISITION_APPROVE') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
     public String approveRequisition(
             @PathVariable Long id,
             @RequestParam(required = false) Integer approvedQty,
@@ -134,7 +135,7 @@ public class RequisitionController {
     }
 
     @PostMapping("/{id}/dispatch")
-    @PreAuthorize("hasAuthority('REQUISITION_APPROVE') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('REQUISITION_APPROVE') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
     public String dispatchRequisition(
             @PathVariable Long id,
             Principal principal,

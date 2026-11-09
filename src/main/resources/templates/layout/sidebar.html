@@ -404,12 +404,12 @@
 
                     <!-- Dashboard: Common to ALL Roles -->
                     <li class="nav-item rounded"
-                        th:classappend="${activeMenu == 'dashboard' or activeMenu == null ? 'active bg-white shadow-sm' : ''}">
+                        th:classappend="${activeMenu == 'dashboard' ? 'active bg-white shadow-sm' : ''}">
                         <a class="nav-link text-white rounded" href="/dashboard"
-                            th:classappend="${activeMenu == 'dashboard' or activeMenu == null ? 'text-dark fw-bold' : ''}"
-                            th:style="${activeMenu == 'dashboard' or activeMenu == null ? 'color: #004D3A !important;' : ''}">
+                            th:classappend="${activeMenu == 'dashboard' ? 'text-dark fw-bold' : ''}"
+                            th:style="${activeMenu == 'dashboard' ? 'color: #004D3A !important;' : ''}">
                             <span class="nav-link-icon"
-                                th:style="${activeMenu == 'dashboard' or activeMenu == null ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
+                                th:style="${activeMenu == 'dashboard' ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
                                     class="bi bi-grid-1x2-fill"></i></span>
                             <span class="nav-link-title">Dashboard</span>
                         </a>
@@ -453,7 +453,7 @@
                     </th:block>
 
                     <!-- ================= POS &amp; OPERATIONS MENUS ================= -->
-                    <th:block sec:authorize="hasAnyAuthority('INVENTORY_VIEW', 'REQUISITION_VIEW', 'ITCL_EXPORT', 'QR_UPLOAD') or hasAnyRole('ADMIN', 'CD_ADMIN', 'BRANCH_MAKER', 'BRANCH_CHECKER')">
+                    <th:block sec:authorize="hasAnyAuthority('INVENTORY_VIEW', 'REQUISITION_VIEW', 'ITCL_EXPORT', 'QR_UPLOAD') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN', 'BRANCH_MAKER', 'BRANCH_CHECKER')">
                         <div class="sidebar-heading text-uppercase">
                             POS &amp; OPERATIONS
                         </div>
@@ -473,7 +473,7 @@
                         </li>
 
                         <!-- POS & SIM Inventory -->
-                        <li sec:authorize="hasAnyAuthority('INVENTORY_VIEW', 'INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'CD_ADMIN')"
+                        <li sec:authorize="hasAnyAuthority('INVENTORY_VIEW', 'INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')"
                             class="nav-item rounded"
                             th:classappend="${activeMenu == 'inventory' ? 'active bg-white shadow-sm' : ''}">
                             <a class="nav-link text-white rounded" th:href="@{/inventory}" href="/inventory"
@@ -487,7 +487,7 @@
                         </li>
 
                         <!-- Roll Paper Requisitions -->
-                        <li sec:authorize="hasAnyAuthority('REQUISITION_VIEW', 'REQUISITION_CREATE', 'REQUISITION_APPROVE') or hasAnyRole('ADMIN', 'CD_ADMIN', 'BRANCH_MAKER', 'BRANCH_CHECKER')"
+                        <li sec:authorize="hasAnyAuthority('REQUISITION_VIEW', 'REQUISITION_CREATE', 'REQUISITION_APPROVE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN', 'BRANCH_MAKER', 'BRANCH_CHECKER')"
                             class="nav-item rounded"
                             th:classappend="${activeMenu == 'requisitions' ? 'active bg-white shadow-sm' : ''}">
                             <a class="nav-link text-white rounded" th:href="@{/requisitions}" href="/requisitions"

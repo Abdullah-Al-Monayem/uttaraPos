@@ -302,7 +302,9 @@ public class ApplicationController {
                 || currentUser.hasCentralOperationalPermission() || currentUser.canSelectAcquiringBranch());
         boolean isBranchUser = currentUser != null && !isSuperAdmin && !isCdAdmin && currentUser.isBranchScoped();
 
-        List<ApplicationStatus> availableStatuses = java.util.Arrays.asList(ApplicationStatus.values());
+        List<ApplicationStatus> availableStatuses = java.util.Arrays.stream(ApplicationStatus.values())
+                .filter(st -> st != ApplicationStatus.QR_CODE_UPLOADED)
+                .collect(java.util.stream.Collectors.toList());
 
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("isSuperAdmin", isSuperAdmin);
@@ -709,7 +711,7 @@ public class ApplicationController {
     }
 
     @GetMapping("/{id}/edit")
-    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'CD_MAKER', 'ROLE_CD_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String editForm(@PathVariable("id") Long id, Model model, RedirectAttributes redirectAttributes) {
         try {
             User currentUser = dashboardService.getCurrentUser();
@@ -743,7 +745,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/edit")
-    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'CD_MAKER', 'ROLE_CD_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String updateApplication(@PathVariable("id") Long id,
             @Valid @ModelAttribute("applicationForm") ApplicationFormDto formDto,
             BindingResult bindingResult,
@@ -794,7 +796,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/draft")
-    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'APP_DRAFT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'CD_MAKER', 'ROLE_CD_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'APP_DRAFT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String updateDraftApplication(@PathVariable("id") Long id,
             @Valid @ModelAttribute("applicationForm") ApplicationFormDto formDto,
             BindingResult bindingResult,
@@ -843,7 +845,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/submit-draft")
-    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'APP_CREATE', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'CD_MAKER', 'ROLE_CD_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'APP_CREATE', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String submitDraftApplication(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         try {
             User currentUser = dashboardService.getCurrentUser();
@@ -857,7 +859,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/resubmit")
-    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'CD_MAKER', 'ROLE_CD_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String resubmitApplication(@PathVariable("id") Long id,
             @Valid @ModelAttribute("applicationForm") ApplicationFormDto formDto,
             BindingResult bindingResult,
@@ -905,7 +907,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/terminals")
-    @PreAuthorize("hasAnyAuthority('APP_CREATE', 'APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_MAKER', 'ROLE_CD_MAKER', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_CREATE', 'APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String addTerminal(@PathVariable("id") Long id,
             @Valid @ModelAttribute("newTerminal") TerminalFormDto formDto,
             BindingResult bindingResult,
@@ -930,7 +932,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/terminals/{terminalId}/edit")
-    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_MAKER', 'ROLE_CD_MAKER', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String editTerminal(@PathVariable("id") Long id,
                                @PathVariable("terminalId") Long terminalId,
                                @Valid @ModelAttribute("terminalForm") TerminalFormDto formDto,
@@ -956,7 +958,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/terminals/{terminalId}/delete")
-    @PreAuthorize("hasAnyAuthority('APP_DELETE', 'APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'SUPER_MAKER', 'ROLE_SUPER_MAKER', 'ADMIN', 'ROLE_ADMIN', 'CD_MAKER', 'ROLE_CD_MAKER', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_DELETE', 'APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String deleteTerminal(@PathVariable("id") Long id,
                                  @PathVariable("terminalId") Long terminalId,
                                  RedirectAttributes redirectAttributes) {
@@ -971,7 +973,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/terminals/{terminalId}/reject")
-    @PreAuthorize("hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER', 'APP_APPROVE', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'CD_CHECKER', 'ROLE_CD_CHECKER', 'CD_CHEKER', 'ROLE_CD_CHEKER', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String rejectTerminal(@PathVariable("id") Long id,
                                  @PathVariable("terminalId") Long terminalId,
                                  @RequestParam("reason") String reason,
@@ -987,7 +989,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/authorize-branch")
-    @PreAuthorize("hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('CD_ADMIN', 'ROLE_CD_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN')")
     public String authorizeByBranch(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         try {
             User currentUser = dashboardService.getCurrentUser();
@@ -1001,7 +1003,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/approve")
-    @PreAuthorize("hasAnyAuthority('APP_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String approveApplication(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         try {
             User currentUser = dashboardService.getCurrentUser();
@@ -1015,7 +1017,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/reject")
-    @PreAuthorize("hasAnyAuthority('APP_CHECK', 'APP_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('APP_CHECK', 'APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String rejectApplication(@PathVariable("id") Long id,
             @RequestParam("reason") String reason,
             RedirectAttributes redirectAttributes) {
@@ -1080,7 +1082,7 @@ public class ApplicationController {
     }
 
     @GetMapping("/{id}/itcl-form")
-    @PreAuthorize("hasAnyAuthority('APP_VIEW', 'APP_CHECK', 'APP_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'SUPER_CHECKER', 'ROLE_SUPER_CHECKER', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
+    @PreAuthorize("hasAnyAuthority('ITCL_EXPORT', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<Resource> downloadItclConfigurationForm(@PathVariable("id") Long id) {
         User currentUser = dashboardService.getCurrentUser();
         // Validates branch access and existence

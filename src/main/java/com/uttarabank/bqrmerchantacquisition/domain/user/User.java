@@ -110,19 +110,23 @@ public class User {
                 isSuperAdmin());
     }
 
-    public boolean isCdAdmin() {
-        return role != null && (role.getName().toUpperCase().contains("CD_ADMIN") ||
+    public boolean isPosAdmin() {
+        return role != null && (role.getName().equalsIgnoreCase("POS_ADMIN") ||
+                role.getName().equalsIgnoreCase("ROLE_POS_ADMIN") ||
+                role.getName().equalsIgnoreCase("CD_ADMIN") ||
                 role.getName().equalsIgnoreCase("ROLE_CD_ADMIN"));
     }
 
+    public boolean isCdAdmin() {
+        return isPosAdmin();
+    }
+
     public boolean isSuperMaker() {
-        return role != null && (role.getName().toUpperCase().contains("SUPER_MAKER") ||
-                role.getName().equalsIgnoreCase("ROLE_SUPER_MAKER"));
+        return false;
     }
 
     public boolean isSuperChecker() {
-        return role != null && (role.getName().toUpperCase().contains("SUPER_CHECKER") ||
-                role.getName().equalsIgnoreCase("ROLE_SUPER_CHECKER"));
+        return false;
     }
 
     public boolean isBranchMaker() {

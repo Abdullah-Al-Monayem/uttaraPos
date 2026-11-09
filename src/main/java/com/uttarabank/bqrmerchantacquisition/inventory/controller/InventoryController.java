@@ -32,7 +32,7 @@ public class InventoryController {
     private final InventoryService inventoryService;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('INVENTORY_VIEW') or hasRole('ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAuthority('INVENTORY_VIEW') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
     public String index(
             @RequestParam(required = false) PosMachineStatus machineStatus,
             @RequestParam(required = false) String machineSearch,
@@ -56,6 +56,7 @@ public class InventoryController {
 
         model.addAttribute("machineStatuses", PosMachineStatus.values());
         model.addAttribute("simStatuses", SimCardStatus.values());
+        model.addAttribute("activeMenu", "inventory");
 
         if (!model.containsAttribute("machineForm")) {
             model.addAttribute("machineForm", new PosMachineFormDto());
@@ -68,7 +69,7 @@ public class InventoryController {
     }
 
     @PostMapping("/machines")
-    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
     public String addMachine(
             @Valid @ModelAttribute("machineForm") PosMachineFormDto formDto,
             BindingResult bindingResult,
@@ -95,7 +96,7 @@ public class InventoryController {
     }
 
     @PostMapping("/sim-cards")
-    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
     public String addSimCard(
             @Valid @ModelAttribute("simForm") SimCardFormDto formDto,
             BindingResult bindingResult,

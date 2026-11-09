@@ -71,11 +71,9 @@ BEGIN
     INSERT INTO roles (id, role_name, description, status) VALUES
         (1, 'ADMIN',          'System Administrator',                          1),
         (2, 'BRANCH_MAKER',   'Branch Maker',                                  1),
-        (3, 'CD_ADMIN',       'POS Admin (Card Division Admin)',               1),
+        (3, 'POS_ADMIN',      'POS Admin',                                     1),
         (4, 'BRANCH_CHECKER', 'Branch Checker (Manager / Second Officer)',     1),
-        (5, 'SUPER_MAKER',    'Super Maker (Central Maker - Any Branch)',      1),
-        (6, 'SUPER_CHECKER',  'Super Checker (Central Checker - Any Branch)',  1),
-        (7, 'AUDITOR',        'System Auditor (Read Only)',                    1);
+        (5, 'AUDITOR',        'System Auditor (Read Only)',                    1);
 END;
 
 SET IDENTITY_INSERT roles OFF;
@@ -555,11 +553,11 @@ FROM roles r CROSS JOIN permissions p
 WHERE r.role_name = 'ADMIN'
   AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
 
--- B. CD_ADMIN (POS Admin): Full POS, Applications, Inventory, Requisitions, Reports, Vendor, Notices, User Unlock
+-- B. POS_ADMIN: Full POS, Applications, Inventory, Requisitions, Reports, Vendor, Notices, User Unlock
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles r CROSS JOIN permissions p
-WHERE r.role_name = 'CD_ADMIN'
+WHERE r.role_name IN ('POS_ADMIN', 'CD_ADMIN')
   AND p.permission_code IN (
       'APP_VIEW', 'APP_CHECK', 'APP_APPROVE', 'BRANCH_SELECT', 'APP_BRANCH_SELECT', 'ALL_BRANCH_VIEW', 'APP_ALL_BRANCH_VIEW',
       'BRANCH_VIEW',
@@ -598,35 +596,7 @@ WHERE r.role_name = 'BRANCH_CHECKER'
   )
   AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
 
--- E. SUPER_MAKER: Central Application Maker (Any Branch)
-INSERT INTO role_permissions (role_id, permission_id)
-SELECT r.id, p.id
-FROM roles r CROSS JOIN permissions p
-WHERE r.role_name = 'SUPER_MAKER'
-  AND p.permission_code IN (
-      'APP_VIEW', 'APP_CREATE', 'APP_EDIT', 'APP_DELETE',
-      'BRANCH_VIEW', 'BRANCH_SELECT', 'APP_BRANCH_SELECT', 'ALL_BRANCH_VIEW',
-      'QR_VIEW', 'QR_GENERATE',
-      'REQUISITION_VIEW', 'REQUISITION_CREATE',
-      'NOTICE_VIEW'
-  )
-  AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
-
--- F. SUPER_CHECKER: Central Application Checker (Any Branch)
-INSERT INTO role_permissions (role_id, permission_id)
-SELECT r.id, p.id
-FROM roles r CROSS JOIN permissions p
-WHERE r.role_name = 'SUPER_CHECKER'
-  AND p.permission_code IN (
-      'APP_VIEW', 'APP_CHECK',
-      'BRANCH_VIEW', 'BRANCH_SELECT', 'APP_BRANCH_SELECT', 'ALL_BRANCH_VIEW',
-      'QR_VIEW', 'QR_GENERATE',
-      'REQUISITION_VIEW',
-      'NOTICE_VIEW'
-  )
-  AND NOT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = r.id AND permission_id = p.id);
-
--- G. AUDITOR: System Read Only
+-- E. AUDITOR: System Read Only
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles r CROSS JOIN permissions p

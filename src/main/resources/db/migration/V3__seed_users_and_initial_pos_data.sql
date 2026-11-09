@@ -34,19 +34,11 @@ BEGIN
 
         -- POS Admin (Card Division Admin - Head Office)
         (4, 'posadmin',     '$2a$10$LwQn/RgkQ/JNzAczNYomNOZfohgwKwXz9dUCOJB160UhXJ78dpfsG', 1, 'POS Admin Officer', 
-         (SELECT id FROM roles WHERE role_name = 'CD_ADMIN'), 1, 0, 0, GETDATE()),
+         (SELECT id FROM roles WHERE role_name = 'POS_ADMIN'), 1, 0, 0, GETDATE()),
 
-        -- CD Admin alias
-        (5, 'cdadmin',      '$2a$10$LwQn/RgkQ/JNzAczNYomNOZfohgwKwXz9dUCOJB160UhXJ78dpfsG', 1, 'Card Division Admin', 
-         (SELECT id FROM roles WHERE role_name = 'CD_ADMIN'), 1, 0, 0, GETDATE()),
-
-        -- Central Super Maker
-        (6, 'supermaker',   '$2a$10$LwQn/RgkQ/JNzAczNYomNOZfohgwKwXz9dUCOJB160UhXJ78dpfsG', 1, 'Central Super Maker', 
-         (SELECT id FROM roles WHERE role_name = 'SUPER_MAKER'), 1, 0, 0, GETDATE()),
-
-        -- Central Super Checker
-        (7, 'superchecker', '$2a$10$LwQn/RgkQ/JNzAczNYomNOZfohgwKwXz9dUCOJB160UhXJ78dpfsG', 1, 'Central Super Checker', 
-         (SELECT id FROM roles WHERE role_name = 'SUPER_CHECKER'), 1, 0, 0, GETDATE());
+        -- POS Admin alias
+        (5, 'cdadmin',      '$2a$10$LwQn/RgkQ/JNzAczNYomNOZfohgwKwXz9dUCOJB160UhXJ78dpfsG', 1, 'POS Administrator', 
+         (SELECT id FROM roles WHERE role_name = 'POS_ADMIN'), 1, 0, 0, GETDATE());
 END;
 
 SET IDENTITY_INSERT users OFF;
@@ -68,42 +60,42 @@ BEGIN
         daily_limit, monthly_limit, fees_type,
         status, created_at
     ) VALUES
-        (1, 'APP-2026-0001', '2026-01-15', 2, 2, NULL,
+        (1, 'UBPOS-260115-1', '2026-01-15', 2, 2, NULL,
          'Apex Footwear Ltd', 'Syed Nasim Manzur', 'Shoe Stores', 'Regular Merchant', '01711000001', 'apex.motijheel@apex.com',
          '129-130 Motijheel C/A, Dhaka-1000', '129-130 Motijheel C/A, Dhaka-1000', 'DHAKA', '1000',
          'BEFTN', '12711110001234', 'Apex Footwear Ltd',
          0.50, 0.50, 1.00, 1.00, 1000000.00, 20000000.00, 'PERCENTAGE',
          'QR_CODE_DOWNLOADED', GETDATE()),
 
-        (2, 'APP-2026-0002', '2026-01-20', 2, 2, NULL,
+        (2, 'UBPOS-260120-1', '2026-01-20', 2, 2, NULL,
          'Bata Shoe Company (BD) Ltd', 'Ashfaq Rahman', 'Shoe Stores', 'Regular Merchant', '01711000002', 'bata.local@bata.com.bd',
          'Dilkusha C/A, Dhaka-1000', 'Dilkusha C/A, Dhaka-1000', 'DHAKA', '1000',
          'BEFTN', '12711110005678', 'Bata Shoe Company BD Ltd',
          0.50, 0.50, 1.00, 1.00, 1500000.00, 30000000.00, 'PERCENTAGE',
          'QR_CODE_DOWNLOADED', GETDATE()),
 
-        (3, 'APP-2026-0003', '2026-02-01', 3, 1, NULL,
+        (3, 'UBPOS-260201-1', '2026-02-01', 3, 1, NULL,
          'Shwapno Superstore', 'Sabbir Hasan Nasir', 'Grocery Stores/Supermarkets', 'Regular Merchant', '01711000003', 'shwapno.gulshan@acilogistics.net',
          'Navana Tower, Gulshan Avenue, Dhaka-1212', 'Navana Tower, Gulshan Avenue, Dhaka-1212', 'DHAKA', '1212',
          'BEFTN', '13111110009999', 'ACI Logistics Ltd (Shwapno)',
          0.50, 0.50, 1.00, 1.00, 2000000.00, 40000000.00, 'PERCENTAGE',
          'QR_CODE_DOWNLOADED', GETDATE()),
 
-        (4, 'APP-2026-0004', '2026-02-10', 4, 1, NULL,
+        (4, 'UBPOS-260210-1', '2026-02-10', 4, 1, NULL,
          'Aarong Lifestyle', 'Tamara Hasan Abed', 'Men''s/Women''s Clothing Stores', 'Regular Merchant', '01711000004', 'aarong.uttara@brac.net',
          'Sector 3, Uttara Commercial Area, Dhaka-1230', 'Sector 3, Uttara Commercial Area, Dhaka-1230', 'DHAKA', '1230',
          'BEFTN', '13151110008888', 'BRAC Aarong Ltd',
          0.50, 0.50, 1.00, 1.00, 2500000.00, 50000000.00, 'PERCENTAGE',
          'QR_CODE_DOWNLOADED', GETDATE()),
 
-        (5, 'APP-2026-0005', '2026-02-15', 6, 2, NULL,
+        (5, 'UBPOS-260215-1', '2026-02-15', 6, 2, NULL,
          'Agora Supermarket', 'Rahim Afroz Ltd', 'Grocery Stores/Supermarkets', 'Regular Merchant', '01711000005', 'agora.dhanmondi@agora.com.bd',
          'Road 27, Dhanmondi R/A, Dhaka-1209', 'Road 27, Dhanmondi R/A, Dhaka-1209', 'DHAKA', '1209',
          'BEFTN', '13251110007777', 'Agora Supermarket Ltd',
          0.50, 0.50, 1.00, 1.00, 1200000.00, 25000000.00, 'PERCENTAGE',
          'AUTHORIZED_BY_BRANCH', GETDATE()),
 
-        (6, 'APP-2026-0006', '2026-03-01', 2, 2, NULL,
+        (6, 'UBPOS-260301-1', '2026-03-01', 2, 2, NULL,
          'Lazz Pharma Ltd', 'Lutfor Rahman', 'Drug Stores and Pharmacies', 'Regular Merchant', '01711000006', 'lazz.motijheel@lazzpharma.com',
          'Motijheel Bus Stand, Dhaka-1000', 'Motijheel Bus Stand, Dhaka-1000', 'DHAKA', '1000',
          'BEFTN', '12711110004444', 'Lazz Pharma Ltd',

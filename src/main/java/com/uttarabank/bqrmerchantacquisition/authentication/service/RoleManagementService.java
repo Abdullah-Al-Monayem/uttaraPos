@@ -231,6 +231,7 @@ public class RoleManagementService {
         return switch (module.toLowerCase()) {
             case "merchant applications" -> "bi-file-earmark-text";
             case "branch management" -> "bi-buildings";
+            case "zone management", "zones" -> "bi-geo-alt-fill";
             case "user management" -> "bi-people";
             case "role management" -> "bi-shield-lock";
             case "system configuration", "configurations", "configuration" -> "bi-sliders";
@@ -246,6 +247,7 @@ public class RoleManagementService {
         return switch (module.toLowerCase()) {
             case "merchant applications" -> "Manage POS merchant applications, drafting, verification, and approval workflow";
             case "branch management" -> "Configure bank branches, address information, and bulk branch uploads";
+            case "zone management", "zones" -> "Manage administrative network zones, regional jurisdictions, and mapped branch clusters";
             case "user management" -> "Control system officer accounts, employee IDs, and branch assignments";
             case "role management" -> "Define custom security roles and grant granular permission access";
             case "system configuration", "configurations", "configuration" -> "Manage system parameters, feature flags, and toggle operational capabilities";

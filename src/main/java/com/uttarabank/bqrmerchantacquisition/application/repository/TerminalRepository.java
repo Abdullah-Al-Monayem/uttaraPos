@@ -12,9 +12,9 @@ public interface TerminalRepository extends JpaRepository<Terminal, Long> {
 
     @org.springframework.data.jpa.repository.Query(
         value = "SELECT t FROM Terminal t " +
-                "JOIN t.application a " +
-                "LEFT JOIN a.branch b " +
-                "LEFT JOIN t.posMachine pm " +
+                "JOIN FETCH t.application a " +
+                "LEFT JOIN FETCH a.branch b " +
+                "LEFT JOIN FETCH t.posMachine pm " +
                 "WHERE (:branchId IS NULL OR b.id = :branchId) " +
                 "AND (:status IS NULL OR t.status = :status) " +
                 "AND (:search IS NULL OR :search = '' OR " +

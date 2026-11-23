@@ -90,7 +90,7 @@
                                         <th>Qty Approved</th>
                                         <th>Status</th>
                                         <th>Requested Date</th>
-                                        <th class="text-end">Actions</th>
+                                        <th class="text-end" style="width: 50px;">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -109,22 +109,48 @@
                                         <td class="fw-bold text-center" th:text="${r.quantityRequested}">50</td>
                                         <td class="fw-bold text-center text-success" th:text="${r.quantityApproved != null ? r.quantityApproved : '-'}">-</td>
                                         <td>
-                                            <span class="badge" th:classappend="'bg-' + ${r.status.badgeClass} + '-subtle text-' + ${r.status.badgeClass}" th:text="${r.status.displayName}">Pending</span>
+                                            <span class="badge px-2.5 py-1 rounded-pill fw-semibold border shadow-none d-inline-flex align-items-center"
+                                                  th:classappend="${
+                                                    r.status.name() == 'PENDING' ? 'badge-req-pending' : (
+                                                    r.status.name() == 'APPROVED' ? 'badge-req-approved' : (
+                                                    r.status.name() == 'DISPATCHED' ? 'badge-req-dispatched' : (
+                                                    r.status.name() == 'DELIVERED' ? 'badge-req-delivered' : 'badge-req-rejected')))}">
+                                                <i class="bi me-1.5"
+                                                   th:classappend="${
+                                                    r.status.name() == 'PENDING' ? 'bi-hourglass-split' : (
+                                                    r.status.name() == 'APPROVED' ? 'bi-check-circle-fill' : (
+                                                    r.status.name() == 'DISPATCHED' ? 'bi-truck' : (
+                                                    r.status.name() == 'DELIVERED' ? 'bi-check2-all' : 'bi-x-circle-fill')))}"></i>
+                                                <span th:text="${r.status.displayName}">Pending Review</span>
+                                            </span>
                                         </td>
                                         <td class="small text-muted" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy')}">Date</td>
-                                        <td class="text-end">
-                                            <!-- POS Admin Approve button -->
-                                            <div class="btn-group" sec:authorize="hasAuthority('REQUISITION_APPROVE') or hasRole('CD_ADMIN') or hasRole('ADMIN')">
-                                                <form th:if="${r.status.name() == 'PENDING'}" th:action="@{/requisitions/{id}/approve(id=${r.id})}" method="post" class="d-inline">
-                                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-2 me-1">
-                                                        <i class="bi bi-check-lg"></i> Approve
-                                                    </button>
-                                                </form>
-                                                <form th:if="${r.status.name() == 'APPROVED'}" th:action="@{/requisitions/{id}/dispatch(id=${r.id})}" method="post" class="d-inline">
-                                                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-2">
-                                                        <i class="bi bi-truck"></i> Dispatch
-                                                    </button>
-                                                </form>
+                                        <td class="pe-3 py-2 text-end text-nowrap" style="width: 50px;">
+                                            <div class="dropdown" style="position: relative; display: inline-block;">
+                                                <button class="btn btn-sm table-action-btn" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" title="Actions">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border table-action-menu py-1" style="right: 0 !important; left: auto !important;">
+                                                    <li th:if="${r.application != null}">
+                                                        <a class="dropdown-item py-2" th:href="@{/applications/{id}(id=${r.application.id})}">
+                                                            <i class="bi bi-eye me-2 text-primary"></i> View Application
+                                                        </a>
+                                                    </li>
+                                                    <li th:if="${r.status.name() == 'PENDING'}" sec:authorize="hasAuthority('REQUISITION_APPROVE') or hasRole('CD_ADMIN') or hasRole('ADMIN')">
+                                                        <form th:action="@{/requisitions/{id}/approve(id=${r.id})}" method="post" class="m-0 p-0">
+                                                            <button type="submit" class="dropdown-item py-2 text-success fw-semibold">
+                                                                <i class="bi bi-check-lg me-2 text-success"></i> Approve
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                    <li th:if="${r.status.name() == 'APPROVED'}" sec:authorize="hasAuthority('REQUISITION_APPROVE') or hasRole('CD_ADMIN') or hasRole('ADMIN')">
+                                                        <form th:action="@{/requisitions/{id}/dispatch(id=${r.id})}" method="post" class="m-0 p-0">
+                                                            <button type="submit" class="dropdown-item py-2 text-primary fw-semibold">
+                                                                <i class="bi bi-truck me-2 text-primary"></i> Dispatch
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                </ul>
                                             </div>
                                         </td>
                                     </tr>

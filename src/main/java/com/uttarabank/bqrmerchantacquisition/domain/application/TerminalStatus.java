@@ -5,11 +5,14 @@ package com.uttarabank.bqrmerchantacquisition.domain.application;
 // ApplicationWorkflowService.recomputeApplicationStatus).
 public enum TerminalStatus {
     PENDING_APPROVAL("Pending Authorize", "indigo"),
-    AUTHORIZED_BY_BRANCH("Authorized By Branch", "cyan"),
+    AUTHORIZED_BY_BRANCH("Authorized", "cyan"),
     APPROVED("Approved", "success"),
     SENT_TO_VENDOR("Processing", "teal"),
+    DISPATCHED("In Transit to Branch", "info"),
+    RECEIVED_BY_BRANCH("Received at Branch", "teal"),
+    ACKNOWLEDGMENT_UPLOADED("Ack Uploaded", "orange"),
     QR_CODE_UPLOADED("Configured", "orange"),
-    QR_CODE_DOWNLOADED("Delivered", "success"),
+    QR_CODE_DOWNLOADED("Delivered & Active", "success"),
     REJECTED("Rejected", "danger");
 
     private final String displayName;

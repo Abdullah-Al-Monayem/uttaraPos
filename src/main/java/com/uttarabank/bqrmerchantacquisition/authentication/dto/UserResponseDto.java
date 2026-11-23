@@ -27,6 +27,8 @@ public class UserResponseDto {
     private Long branchId;
     private String branchCode;
     private String branchName;
+    private String zoneId;
+    private String zoneName;
 
     public String getEmployeeId() {
         if (employeeId != null && !employeeId.isBlank()) return employeeId;
@@ -39,7 +41,12 @@ public class UserResponseDto {
     }
 
     public boolean isSystemAdmin() {
-        return "admin".equalsIgnoreCase(getEmployeeId()) || (roleName != null && roleName.toUpperCase().contains("ADMIN") && !roleName.toUpperCase().contains("CD_ADMIN"));
+        if ("admin".equalsIgnoreCase(getEmployeeId())) return true;
+        if (roleName == null) return false;
+        String rn = roleName.trim().toUpperCase();
+        return rn.equals("ADMIN") || rn.equals("ROLE_ADMIN")
+                || rn.equals("SUPER_ADMIN") || rn.equals("ROLE_SUPER_ADMIN")
+                || rn.equals("SYSTEM ADMINISTRATOR");
     }
 
     public boolean isPrimaryAdmin() {

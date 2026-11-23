@@ -1,0 +1,395 @@
+/**
+ * Uttara Bank PLC - POS Management System
+ * Universal Searchable Dropdowns Stylesheet
+ * Enterprise Search-and-Select dropdowns with full keyboard navigation (ArrowUp, ArrowDown, Enter)
+ */
+
+:root {
+    --pos-green: #006A4E;
+    --pos-green-dark: #004D3A;
+    --pos-green-light: #ECFDF5;
+    --pos-green-mint: #D8EFE6;
+    --pos-border: #CBD5E1;
+    --pos-border-hover: #94A3B8;
+    --pos-text: #1E293B;
+    --pos-text-muted: #64748B;
+    --pos-bg-muted: #F8FAFC;
+    --pos-shadow-dropdown: 0 12px 28px -4px rgba(15, 23, 42, 0.18), 0 4px 10px -2px rgba(15, 23, 42, 0.08);
+}
+
+/* -------------------------------------------------------------------------
+   1. OVERFLOW & CONTAINER INTEGRITY (Never clip floating dropdowns)
+   ------------------------------------------------------------------------- */
+.card:not(.modal-content),
+.card-body:not(.modal-body),
+.filter-bar,
+.filter-console,
+.filter-console-body,
+.filter-card,
+.row:not(.modal-content .row):has(.searchable-select-wrap),
+.input-group:has(.searchable-select-wrap) {
+    overflow: visible !important;
+}
+
+.card:has(.searchable-select-wrap.open),
+.input-group:has(.searchable-select-wrap.open) {
+    position: relative !important;
+    z-index: 1085 !important;
+}
+
+/* -------------------------------------------------------------------------
+   1.1 TABLE ACTION DROPDOWNS (Strict right-aligned inward opening)
+   ------------------------------------------------------------------------- */
+td .dropdown,
+.table td .dropdown {
+    position: relative !important;
+    display: inline-block !important;
+}
+
+.table-action-menu,
+.dropdown-menu.table-action-menu,
+.dropdown-menu-end.table-action-menu {
+    right: 0 !important;
+    left: auto !important;
+    top: 100% !important;
+    margin-top: 4px !important;
+    min-width: 200px !important;
+    max-width: 260px !important;
+    transform: none !important;
+    z-index: 1060 !important;
+}
+
+/* -------------------------------------------------------------------------
+   2. UNIVERSAL SEARCHABLE SELECT COMPONENT WRAPPER
+   ------------------------------------------------------------------------- */
+.searchable-select-wrap {
+    position: relative;
+    width: 100%;
+    font-family: inherit;
+    z-index: 5;
+    display: inline-block;
+}
+
+.searchable-select-wrap.open {
+    z-index: 1090 !important;
+}
+
+/* -------------------------------------------------------------------------
+   3. TRIGGER BUTTON (The closed dropdown box)
+   ------------------------------------------------------------------------- */
+.searchable-select-trigger {
+    width: 100%;
+    min-height: 38px;
+    height: auto;
+    background: #FFFFFF;
+    border: 1.5px solid var(--pos-border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--pos-text);
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    user-select: none;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.searchable-select-trigger:hover {
+    border-color: var(--pos-green, #006A4E);
+    background-color: #F8FAF9;
+}
+
+.searchable-select-wrap.open .searchable-select-trigger,
+.searchable-select-trigger:focus,
+.searchable-select-trigger:focus-visible {
+    border-color: var(--pos-green, #006A4E) !important;
+    box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.16) !important;
+    background: #FFFFFF !important;
+    outline: none;
+}
+
+/* Non-default selected option highlight */
+.searchable-select-wrap.has-value .searchable-select-trigger {
+    border-color: var(--pos-green, #006A4E) !important;
+    color: var(--pos-green-dark, #004D3A) !important;
+    font-weight: 600;
+    background-color: #F4F9F6;
+}
+
+.searchable-select-wrap.has-value .searchable-select-arrow {
+    color: var(--pos-green, #006A4E) !important;
+}
+
+/* Compact / Filter Bar Variant */
+.searchable-select-wrap.form-select-sm .searchable-select-trigger {
+    min-height: 32px;
+    font-size: 0.82rem;
+    padding: 4px 10px;
+    border-radius: 6px;
+}
+
+/* Rounded Pill Variant */
+.searchable-select-wrap.rounded-pill .searchable-select-trigger {
+    border-radius: 50rem !important;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+/* Disabled State */
+.searchable-select-wrap.disabled .searchable-select-trigger {
+    background-color: #F1F5F9 !important;
+    border-color: #E2E8F0 !important;
+    color: #94A3B8 !important;
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+}
+
+/* Trigger Label Text */
+.searchable-select-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-right: 8px;
+    line-height: 1.4;
+    flex: 1 1 auto;
+}
+
+/* Chevron Arrow */
+.searchable-select-arrow {
+    color: #64748B;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
+    flex-shrink: 0;
+}
+
+.searchable-select-wrap.open .searchable-select-arrow {
+    transform: rotate(180deg);
+    color: var(--pos-green);
+}
+
+/* -------------------------------------------------------------------------
+   4. FLOATING DROPDOWN MENU PANEL
+   ------------------------------------------------------------------------- */
+.searchable-select-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    min-width: 220px;
+    max-width: calc(100vw - 32px);
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    box-shadow: var(--pos-shadow-dropdown);
+    z-index: 1095 !important;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    animation: posSelectFadeIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes posSelectFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.searchable-select-wrap.open .searchable-select-dropdown {
+    display: flex;
+}
+
+/* Right-aligned dropdown menu when near right boundary */
+.searchable-select-wrap.open-right-aligned .searchable-select-dropdown,
+.searchable-select-wrap.align-right .searchable-select-dropdown {
+    left: auto !important;
+    right: 0 !important;
+}
+
+/* Upward-opening dropdown panel when near viewport bottom */
+.searchable-select-wrap.open-up .searchable-select-dropdown {
+    top: auto !important;
+    bottom: calc(100% + 4px) !important;
+    box-shadow: 0 -12px 28px -4px rgba(15, 23, 42, 0.18), 0 -4px 10px -2px rgba(15, 23, 42, 0.08) !important;
+    animation: posSelectFadeInUp 0.14s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+@keyframes posSelectFadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(4px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* -------------------------------------------------------------------------
+   5. SEARCH BAR (At Top of Dropdown)
+   ------------------------------------------------------------------------- */
+.searchable-select-search-bar {
+    padding: 8px 10px;
+    background: var(--pos-bg-muted);
+    border-bottom: 1px solid #E2E8F0;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.searchable-select-search-icon {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94A3B8;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.searchable-select-search-input {
+    width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 4px 28px 4px 34px !important;
+    font-size: 0.84rem !important;
+    font-weight: 500 !important;
+    color: var(--pos-text) !important;
+    border: 1.5px solid var(--pos-border) !important;
+    border-radius: 6px !important;
+    background: #FFFFFF !important;
+    outline: none !important;
+    box-shadow: none !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.searchable-select-search-input:focus {
+    border-color: var(--pos-green) !important;
+    box-shadow: 0 0 0 2px rgba(0, 106, 78, 0.15) !important;
+}
+
+.searchable-select-clear-btn {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    cursor: pointer;
+    padding: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.searchable-select-clear-btn:hover {
+    color: #334155;
+    background-color: #E2E8F0;
+}
+
+/* -------------------------------------------------------------------------
+   6. OPTIONS LIST & OPTION ITEMS
+   ------------------------------------------------------------------------- */
+.searchable-select-options-list {
+    overflow-y: auto;
+    max-height: 260px;
+    padding: 4px;
+    scroll-behavior: smooth;
+}
+
+/* Custom Sleek Scrollbar */
+.searchable-select-options-list::-webkit-scrollbar {
+    width: 6px;
+}
+.searchable-select-options-list::-webkit-scrollbar-track {
+    background: #F8FAFC;
+    border-radius: 6px;
+}
+.searchable-select-options-list::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 6px;
+}
+.searchable-select-options-list::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
+
+/* Individual Option Item */
+.searchable-select-option {
+    padding: 8px 12px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: #1E293B;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background-color 0.12s ease, color 0.12s ease;
+    user-select: none;
+    margin-bottom: 2px;
+}
+
+/* Hover & Keyboard Highlighted State (ArrowUp / ArrowDown) */
+.searchable-select-option:hover,
+.searchable-select-option.highlighted {
+    background-color: var(--pos-green-mint, #D8EFE6) !important;
+    color: var(--pos-green-dark, #004D3A) !important;
+    font-weight: 600;
+}
+
+/* Selected Option State (Uttara Deep Green with crisp White Text & Checkmark) */
+.searchable-select-option.selected {
+    background-color: var(--pos-green, #006A4E) !important;
+    color: #FFFFFF !important;
+    font-weight: 600;
+}
+
+.searchable-select-option.selected .text-truncate {
+    color: #FFFFFF !important;
+}
+
+.searchable-select-option.selected .badge {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+    color: #FFFFFF !important;
+    border-color: rgba(255, 255, 255, 0.35) !important;
+}
+
+.searchable-select-option.selected .searchable-select-check,
+.searchable-select-option.selected .searchable-select-check svg {
+    color: #FFFFFF !important;
+    stroke: #FFFFFF !important;
+}
+
+.searchable-select-option.selected:hover,
+.searchable-select-option.selected.highlighted {
+    background-color: var(--pos-green-dark, #004D3A) !important;
+    color: #FFFFFF !important;
+}
+
+/* Checkmark indicator */
+.searchable-select-check-wrap {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    flex-shrink: 0;
+}
+
+/* Empty Result Message */
+.searchable-select-empty {
+    padding: 20px 12px;
+    text-align: center;
+    color: #94A3B8;
+    font-size: 0.84rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

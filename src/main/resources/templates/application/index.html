@@ -166,30 +166,11 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
 
-                    <!-- Status Filter Cards (Redesigned with Image 6 Style for all 8 Original Statuses) -->
+                    <!-- Status Filter Cards (Item 07: 5 Cards Row matching Screenshot 07) -->
                     <div class="mb-4" th:if="${statistics != null}">
-                        <div class="row g-3 row-cols-2 row-cols-md-4">
+                        <div class="row g-3 row-cols-2 row-cols-sm-3 row-cols-md-5">
 
-                            <!-- 1. TOTAL -->
-                            <div class="col">
-                                <a th:href="@{/applications(size=${pageSize}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter == null or filter.status == null ? 'border: 2px solid #006A4E !important; box-shadow: 0 4px 16px rgba(0,106,78,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="status-icon-wrap text-white" style="background-color: #475569;">
-                                                <i class="bi bi-collection-fill" style="font-size: 13px;"></i>
-                                            </span>
-                                            <span class="status-title text-secondary text-truncate">TOTAL</span>
-                                        </div>
-                                        <div class="status-count text-dark" th:text="${statistics['total'] != null ? statistics['total'] : 0}">0</div>
-                                        <div class="status-watermark">
-                                            <i class="bi bi-collection-fill" style="color: #475569;"></i>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-
-                            <!-- 2. SUBMITTED -->
+                            <!-- 1. SUBMITTED -->
                             <div class="col">
                                 <a th:href="@{/applications(status='SUBMITTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
@@ -208,26 +189,7 @@
                                 </a>
                             </div>
 
-                            <!-- 3. AUTHORIZED -->
-                            <div class="col">
-                                <a th:href="@{/applications(status='AUTHORIZED_BY_BRANCH', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'border: 2px solid #0891B2 !important; box-shadow: 0 4px 16px rgba(8,145,178,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="status-icon-wrap text-white" style="background-color: #0891B2;">
-                                                <i class="bi bi-patch-check-fill" style="font-size: 13px;"></i>
-                                            </span>
-                                            <span class="status-title text-secondary text-truncate">AUTHORIZED</span>
-                                        </div>
-                                        <div class="status-count" style="color: #0891B2;" th:text="${statistics['authorizedByBranch'] != null ? statistics['authorizedByBranch'] : 0}">0</div>
-                                        <div class="status-watermark">
-                                            <i class="bi bi-patch-check-fill" style="color: #0891B2;"></i>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-
-                            <!-- 4. APPROVED -->
+                            <!-- 2. APPROVED -->
                             <div class="col">
                                 <a th:href="@{/applications(status='APPROVED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
@@ -246,68 +208,49 @@
                                 </a>
                             </div>
 
-                            <!-- 5. PROCESSING -->
+                            <!-- 3. PENDING (AUTHORIZED_BY_BRANCH) -->
                             <div class="col">
-                                <a th:href="@{/applications(status='SENT_TO_VENDOR', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                <a th:href="@{/applications(status='AUTHORIZED_BY_BRANCH', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'SENT_TO_VENDOR' ? 'border: 2px solid #0D9488 !important; box-shadow: 0 4px 16px rgba(13,148,136,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'border: 2px solid #0891B2 !important; box-shadow: 0 4px 16px rgba(8,145,178,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="status-icon-wrap text-white" style="background-color: #0D9488;">
-                                                <i class="bi bi-gear-wide-connected" style="font-size: 13px;"></i>
+                                            <span class="status-icon-wrap text-white" style="background-color: #0891B2;">
+                                                <i class="bi bi-hourglass-split" style="font-size: 13px;"></i>
                                             </span>
-                                            <span class="status-title text-secondary text-truncate">PROCESSING</span>
+                                            <span class="status-title text-secondary text-truncate">PENDING</span>
                                         </div>
-                                        <div class="status-count" style="color: #0D9488;" th:text="${statistics['sentToVendor'] != null ? statistics['sentToVendor'] : 0}">0</div>
+                                        <div class="status-count" style="color: #0891B2;" th:text="${statistics['authorizedByBranch'] != null ? statistics['authorizedByBranch'] : 0}">0</div>
                                         <div class="status-watermark">
-                                            <i class="bi bi-gear-wide-connected" style="color: #0D9488;"></i>
+                                            <i class="bi bi-hourglass-split" style="color: #0891B2;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 6. RETURNED (REJECTED) -->
+                            <!-- 4. FIX NEEDED (REJECTED) -->
                             <div class="col">
                                 <a th:href="@{/applications(status='REJECTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
                                          th:style="${filter != null and filter.status != null and filter.status.name() == 'REJECTED' ? 'border: 2px solid #D32F2F !important; box-shadow: 0 4px 16px rgba(211,47,47,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
                                             <span class="status-icon-wrap text-white" style="background-color: #D32F2F;">
-                                                <i class="bi bi-x-lg" style="font-size: 14px;"></i>
+                                                <i class="bi bi-exclamation-octagon-fill" style="font-size: 14px;"></i>
                                             </span>
-                                            <span class="status-title text-secondary text-truncate">RETURNED</span>
+                                            <span class="status-title text-secondary text-truncate">FIX NEEDED</span>
                                         </div>
                                         <div class="status-count" style="color: #D32F2F;" th:text="${statistics['rejected'] != null ? statistics['rejected'] : 0}">0</div>
                                         <div class="status-watermark">
-                                            <i class="bi bi-x-circle-fill" style="color: #D32F2F;"></i>
+                                            <i class="bi bi-exclamation-octagon-fill" style="color: #D32F2F;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 7. CONFIGURED (QR UPLOADED) -->
-                            <div class="col">
-                                <a th:href="@{/applications(status='QR_CODE_UPLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
-                                    <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_UPLOADED' ? 'border: 2px solid #D97706 !important; box-shadow: 0 4px 16px rgba(217,119,6,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="status-icon-wrap text-white" style="background-color: #D97706;">
-                                                <i class="bi bi-qr-code-scan" style="font-size: 13px;"></i>
-                                            </span>
-                                            <span class="status-title text-secondary text-truncate">CONFIGURED</span>
-                                        </div>
-                                        <div class="status-count" style="color: #D97706;" th:text="${statistics['qrUploaded'] != null ? statistics['qrUploaded'] : 0}">0</div>
-                                        <div class="status-watermark">
-                                            <i class="bi bi-qr-code-scan" style="color: #D97706;"></i>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-
-                            <!-- 8. POS DELIVERED (DELIVERED) -->
+                            <!-- 5. POS DELIVERED (Solid Deep Green Card with White Text & White Icon) -->
                             <div class="col">
                                 <a th:href="@{/applications(status='QR_CODE_DOWNLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all text-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_DOWNLOADED' ? 'background: #005C42; border: 2px solid #22c55e !important; box-shadow: 0 4px 16px rgba(0,92,66,0.35) !important;' : 'background: #005C42; border: 1px solid #004D36;'}">
+                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_DOWNLOADED' ? 'background: #005C42 !important; border: 2px solid #22c55e !important; box-shadow: 0 4px 16px rgba(0,92,66,0.35) !important;' : 'background: #005C42 !important; border: 1px solid #004D36 !important;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
                                             <span class="status-icon-wrap" style="background-color: #ffffff; color: #005C42;">
                                                 <i class="bi bi-display" style="font-size: 13px;"></i>
@@ -336,6 +279,12 @@
                                         <input type="text" name="search" th:value="${filter != null ? filter.search : ''}"
                                             class="form-control form-control-lg rounded-pill ps-5 fs-5" placeholder="Search by App No, Merchant, Account, Mobile...">
                                     </div>
+                                </div>
+                                <div class="col-12 col-md-auto filter-zone-col" sec:authorize="hasAnyAuthority('APP_APPROVE', 'APP_CHECK', 'ITCL_EXPORT', 'QR_UPLOAD', 'REPORT_VIEW', 'REPORT_EXPORT', 'AUDIT_VIEW', 'ALL_BRANCH_VIEW', 'APP_ALL_BRANCH_VIEW', 'APP_BRANCH_SELECT')">
+                                    <select name="zoneName" id="filterZoneSelect" class="form-select form-select-lg rounded-pill fs-5" title="Filter by Zone">
+                                        <option value="">All Zones</option>
+                                        <option th:each="z : ${zones}" th:value="${z.zoneName}" th:text="${z.zoneName}" th:selected="${filter != null and filter.zoneName == z.zoneName}"></option>
+                                    </select>
                                 </div>
                                 <div class="col-12 col-md-auto position-relative filter-branch-col" sec:authorize="hasAnyAuthority('APP_APPROVE', 'APP_CHECK', 'ITCL_EXPORT', 'QR_UPLOAD', 'REPORT_VIEW', 'REPORT_EXPORT', 'AUDIT_VIEW', 'ALL_BRANCH_VIEW', 'APP_ALL_BRANCH_VIEW', 'APP_BRANCH_SELECT')">
                                     <input type="hidden" name="branchId" id="filterBranchId" th:value="${filter != null and filter.branchId != null ? filter.branchId : ''}">
@@ -431,21 +380,21 @@
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table table-vcenter table-hover align-middle mb-0 w-100" style="min-width: 1260px;">
+                            <table class="table table-vcenter table-hover align-middle mb-0 w-100" style="min-width: 980px;">
                                 <thead style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
                                     <tr class="text-uppercase tracking-wide" style="font-size: 0.76rem; font-weight: 700; color: #475569; letter-spacing: 0.5px;">
                                         <th class="ps-3 py-2.5" style="width: 175px;">Application No</th>
                                         <th class="py-2.5" style="width: 230px;">Merchant & Owner</th>
                                         <th class="py-2.5" style="width: 190px;">Settlement Account</th>
                                         <th class="py-2.5" style="width: 145px;">Mobile No</th>
-                                        <th class="py-2.5" style="width: 170px;">Branch</th>
-                                        <th class="py-2.5 text-center" style="width: 210px;">Status</th>
-                                        <th class="pe-3 py-2.5 text-end" style="width: 140px;">Action</th>
+                                        <th class="py-2.5" style="width: 170px;" th:if="${!isBranchUser}">Branch</th>
+                                        <th class="py-2.5 text-center" style="width: 200px;">Status</th>
+                                        <th class="pe-3 py-2.5 text-end" style="width: 50px;">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr th:if="${applications == null or applications.isEmpty()}">
-                                        <td colspan="7" class="text-center py-5 text-muted">
+                                        <td th:attr="colspan=${isBranchUser ? 6 : 7}" class="text-center py-5 text-muted">
                                             <div th:replace="~{fragments/table :: emptyState('bi-inbox', 'No Applications Found', 'Try adjusting your search criteria or create a new application.')}"></div>
                                         </td>
                                     </tr>
@@ -457,7 +406,7 @@
                                                 style="font-size: 0.88rem;"
                                                 th:styleappend="${app.status != null and app.status.name() == 'DRAFT' ? 'color: #475569;' : 'color: #006A4E;'}"
                                                 th:title="${app.applicationNo}"
-                                                th:text="${app.applicationNo}">BQR_20260828_01</a>
+                                                th:text="${app.applicationNo}">POS_20260828_01</a>
                                             <div class="text-muted fw-medium mt-0.5 text-nowrap" style="font-size: 0.74rem;" th:text="${#temporals.format(app.createdAt, 'dd MMM yyyy, hh:mm a')}">28 Aug 2026, 11:18 PM</div>
                                         </td>
 
@@ -484,8 +433,8 @@
                                             </div>
                                         </td>
 
-                                        <!-- Branch -->
-                                        <td class="py-2.5 text-nowrap">
+                                        <!-- Branch (Hidden for Branch Users) -->
+                                        <td class="py-2.5 text-nowrap" th:if="${!isBranchUser}">
                                             <span class="badge bg-light text-dark fw-semibold border px-2.5 py-1 rounded-3 shadow-none text-nowrap d-inline-block" style="font-size: 0.78rem;" th:title="${app.branchName}">
                                                 <i class="bi bi-building me-1 text-muted"></i>
                                                 <span th:text="${app.branchName}">Principal Branch</span>
@@ -508,66 +457,62 @@
                                             </div>
                                         </td>
 
-                                        <!-- Actions -->
-                                        <td class="pe-3 py-2.5 text-end text-nowrap">
-                                            <div class="d-inline-flex align-items-center justify-content-end gap-1.5 flex-nowrap">
-                                                <!-- If Draft: Circular icon buttons + prominent Submit button -->
-                                                <th:block th:if="${app.status != null and app.status.name() == 'DRAFT'}">
-                                                    <!-- View Draft (Icon) -->
-                                                    <a th:href="@{/applications/{id}(id=${app.id})}"
-                                                        class="btn btn-sm btn-outline-secondary rounded-circle shadow-xs"
-                                                        style="width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
-                                                        title="View Draft Details">
-                                                        <i class="bi bi-eye"></i>
-                                                    </a>
+                                        <!-- Actions: Compact 3-Dot Action Menu -->
+                                        <td class="pe-3 py-2 text-end text-nowrap" style="width: 50px;">
+                                            <div class="dropdown" style="position: relative; display: inline-block;">
+                                                <button class="btn btn-sm table-action-btn" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" title="Actions">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border table-action-menu py-1" style="right: 0 !important; left: auto !important;">
+                                                    <!-- 1. View Application Details (Always available) -->
+                                                    <li>
+                                                        <a class="dropdown-item py-2" th:href="@{/applications/{id}(id=${app.id})}">
+                                                            <i class="bi bi-eye me-2 text-primary"></i> View Details
+                                                        </a>
+                                                    </li>
 
-                                                    <!-- Edit Draft (Icon) -->
-                                                    <a sec:authorize="hasAuthority('APP_EDIT')"
-                                                        th:href="@{/applications/{id}/edit(id=${app.id})}"
-                                                        class="btn btn-sm btn-outline-primary rounded-circle shadow-xs"
-                                                        style="width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
-                                                        title="Edit Draft Application">
-                                                        <i class="bi bi-pencil-square"></i>
-                                                    </a>
+                                                    <!-- 2. For Branch Checker: Review & Authorize -->
+                                                    <li th:if="${app.status != null and app.status.name() == 'SUBMITTED'}" sec:authorize="hasAuthority('APP_AUTHORIZE')">
+                                                        <a class="dropdown-item py-2 fw-semibold text-info" th:href="@{/applications/{id}(id=${app.id})}">
+                                                            <i class="bi bi-patch-check-fill me-2 text-info"></i> Review &amp; Authorize
+                                                        </a>
+                                                    </li>
 
-                                                    <!-- Delete Draft (Icon) -->
-                                                    <button sec:authorize="hasAnyAuthority('APP_DELETE', 'APP_EDIT', 'APP_CREATE')"
-                                                        type="button" class="btn btn-sm btn-outline-danger rounded-circle shadow-xs btn-delete-draft"
-                                                        style="width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center;"
-                                                        th:attr="data-id=${app.id}, data-appno=${app.applicationNo}, data-merchant=${app.merchantName}"
-                                                        title="Delete Draft Application">
-                                                        <i class="bi bi-trash3"></i>
-                                                    </button>
+                                                    <!-- 3. For Branch Maker / Admin: Edit & Fix Application -->
+                                                    <li th:if="${app.status != null and (app.status.name() == 'DRAFT' or app.status.name() == 'REJECTED' or app.status.name() == 'SUBMITTED')}"
+                                                        sec:authorize="hasAuthority('APP_EDIT')">
+                                                        <a class="dropdown-item py-2" th:href="@{/applications/{id}/edit(id=${app.id})}"
+                                                           th:classappend="${app.status.name() == 'REJECTED' ? 'text-danger fw-semibold' : 'text-primary'}">
+                                                            <i class="bi me-2" th:classappend="${app.status.name() == 'REJECTED' ? 'bi-arrow-repeat text-danger' : 'bi-pencil-square text-primary'}"></i>
+                                                            <span th:text="${app.status.name() == 'REJECTED' ? 'Fix & Resubmit' : 'Edit Application'}">Edit Application</span>
+                                                        </a>
+                                                    </li>
 
-                                                    <!-- Submit Draft (Pill Button) -->
-                                                    <form sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT')"
-                                                        th:action="@{/applications/{id}/submit-draft(id=${app.id})}"
-                                                        method="post" class="d-inline m-0 p-0">
-                                                        <button type="submit" class="btn btn-sm text-white rounded-pill px-2.5 py-1 fw-semibold shadow-xs d-inline-flex align-items-center"
-                                                                style="background-color: #006A4E; border-color: #006A4E; font-size: 0.78rem; height: 30px;" title="Submit Draft for Approval">
-                                                            <i class="bi bi-send-fill me-1"></i> Submit
+                                                    <!-- 4. For Branch Maker / Admin: Submit Draft -->
+                                                    <li th:if="${app.status != null and app.status.name() == 'DRAFT'}" sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT')">
+                                                        <form th:action="@{/applications/{id}/submit-draft(id=${app.id})}" method="post" class="m-0 p-0">
+                                                            <button type="submit" class="dropdown-item py-2 text-success fw-semibold">
+                                                                <i class="bi bi-send-fill me-2 text-success"></i> Submit for Approval
+                                                            </button>
+                                                        </form>
+                                                    </li>
+
+                                                    <!-- 5. Download Official ITCL PDF Form -->
+                                                    <li th:if="${app.status != null and (app.status.name() == 'APPROVED' or app.status.name() == 'SENT_TO_VENDOR' or app.status.name() == 'QR_CODE_UPLOADED' or app.status.name() == 'QR_CODE_DOWNLOADED')}">
+                                                        <a class="dropdown-item py-2" th:href="@{/export/applications/{id}/itcl-form(id=${app.id})}" target="_blank">
+                                                            <i class="bi bi-file-earmark-pdf me-2 text-danger"></i> Download ITCL Form
+                                                        </a>
+                                                    </li>
+
+                                                    <!-- 6. For Branch Maker / Admin: Delete Draft -->
+                                                    <li th:if="${app.status != null and app.status.name() == 'DRAFT'}" sec:authorize="hasAnyAuthority('APP_DELETE', 'APP_EDIT', 'APP_CREATE')">
+                                                        <hr class="dropdown-divider my-1">
+                                                        <button type="button" class="dropdown-item py-2 text-danger btn-delete-draft"
+                                                                th:attr="data-id=${app.id}, data-appno=${app.applicationNo}, data-merchant=${app.merchantName}">
+                                                            <i class="bi bi-trash3 me-2 text-danger"></i> Delete Draft
                                                         </button>
-                                                    </form>
-                                                </th:block>
-
-                                                <!-- If NOT Draft (Standard Pill Buttons) -->
-                                                <th:block th:if="${app.status == null or app.status.name() != 'DRAFT'}">
-                                                    <!-- View Button -->
-                                                    <a th:href="@{/applications/{id}(id=${app.id})}"
-                                                        class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1 fw-semibold shadow-xs d-inline-flex align-items-center"
-                                                        style="font-size: 0.80rem; height: 30px;" title="View Details">
-                                                        <i class="bi bi-eye me-1"></i> View
-                                                    </a>
-
-                                                    <!-- Maker Resubmit/Edit if Rejected/Submitted -->
-                                                    <a th:if="${app.status.name() == 'REJECTED' or app.status.name() == 'SUBMITTED'}"
-                                                        sec:authorize="hasAuthority('APP_EDIT')"
-                                                        th:href="@{/applications/{id}/edit(id=${app.id})}"
-                                                        class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 fw-semibold shadow-xs d-inline-flex align-items-center"
-                                                        style="font-size: 0.80rem; height: 30px;" title="Edit Application">
-                                                        <i class="bi bi-pencil-square me-1"></i> Edit
-                                                    </a>
-                                                </th:block>
+                                                    </li>
+                                                </ul>
                                             </div>
                                         </td>
                                     </tr>
@@ -690,6 +635,41 @@
     <!-- Bootstrap Core JS -->
     <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+    <script th:src="@{/js/pos-dropdowns.js}"></script>
+    <script>
+        // Dedicated 3-dot action button toggle for table rows
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.table-action-btn');
+            if (btn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const dropdown = btn.closest('.dropdown');
+                const menu = dropdown ? dropdown.querySelector('.dropdown-menu') : null;
+                if (!menu) return;
+
+                const isOpen = menu.classList.contains('show');
+                document.querySelectorAll('.table-action-menu.show').forEach(m => {
+                    m.classList.remove('show');
+                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                });
+
+                if (!isOpen) {
+                    menu.classList.add('show');
+                    btn.setAttribute('aria-expanded', 'true');
+                }
+                return;
+            }
+
+            if (!e.target.closest('.table-action-menu')) {
+                document.querySelectorAll('.table-action-menu.show').forEach(m => {
+                    m.classList.remove('show');
+                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+    </script>
     <style>
         .branch-filter-opt:hover, .branch-filter-opt:focus {
             background-color: #f1f5f9;

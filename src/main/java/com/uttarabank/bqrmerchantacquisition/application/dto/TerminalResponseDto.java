@@ -28,4 +28,15 @@ public class TerminalResponseDto {
     private String posBrand;
     private String simNumber;
     private String simOperator;
+
+    private java.time.LocalDateTime dispatchedAt;
+    private String dispatchedBy;
+    private java.time.LocalDateTime branchReceivedAt;
+    private String branchReceivedBy;
+    private String acknowledgmentFilePath;
+    private java.time.LocalDateTime acknowledgmentUploadedAt;
+    private String acknowledgmentUploadedBy;
+    private java.time.LocalDateTime activatedAt;
+    private String activatedBy;
+    private boolean active;
 }

@@ -130,23 +130,73 @@ public class UserManagementService {
                 "Created user account '" + user.getFullName() + "' with role '" + role.getName() + "' (Branch: " + branchInfo + ")");
     }
 
+    public User getUserEntityByEmployeeId(String employeeId) {
+        if (employeeId == null || employeeId.isBlank()) return null;
+        return userRepository.findByEmployeeId(employeeId).orElse(null);
+    }
+
+    public boolean isSuperOrSystemAdmin(User user) {
+        if (user == null) return false;
+        if ("admin".equalsIgnoreCase(user.getEmployeeId())) return true;
+        if (user.isSuperAdmin() || user.isAdmin()) return true;
+        if (user.getRole() != null && user.getRole().getName() != null) {
+            String rn = user.getRole().getName().trim().toUpperCase();
+            return rn.equals("ADMIN") || rn.equals("ROLE_ADMIN")
+                    || rn.equals("SUPER_ADMIN") || rn.equals("ROLE_SUPER_ADMIN")
+                    || rn.equals("SYSTEM ADMINISTRATOR");
+        }
+        return false;
+    }
+
+    private boolean isSuperAdminRole(Role role) {
+        if (role == null || role.getName() == null) return false;
+        String rn = role.getName().trim().toUpperCase();
+        return rn.equals("ADMIN") || rn.equals("ROLE_ADMIN")
+                || rn.equals("SUPER_ADMIN") || rn.equals("ROLE_SUPER_ADMIN")
+                || rn.equals("SYSTEM ADMINISTRATOR");
+    }
+
     @Transactional
     public void updateUser(Long id, UserFormDto dto) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id));
 
-        if ("admin".equalsIgnoreCase(user.getEmployeeId())) {
-            throw new IllegalStateException("Primary System Administrator account ('admin') cannot be modified from User Management.");
-        }
-
         String actorName = getCurrentActor();
         User actor = userRepository.findByEmployeeId(actorName).orElse(null);
-        if (user.isAdmin() && actor != null && !actor.isAdmin() && !"admin".equalsIgnoreCase(actor.getEmployeeId())) {
-            throw new IllegalStateException("CD Admin and non-admin users are not authorized to edit System Administrator accounts.");
+
+        boolean isTargetAdmin = isSuperOrSystemAdmin(user);
+        boolean isActorAdmin = isSuperOrSystemAdmin(actor);
+
+        // Security check: Only a Super Admin / System Admin can edit or modify a Super Admin account
+        if (isTargetAdmin && !isActorAdmin) {
+            throw new IllegalStateException("Only a Super Admin / System Administrator can edit or modify a Super Admin account.");
         }
 
         Role role = roleRepository.findById(dto.getRoleId())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid Role ID: " + dto.getRoleId()));
+
+        // Role demotion protection: If target is currently Super Admin, and new role is NOT Super Admin
+        if (isTargetAdmin && !isSuperAdminRole(role)) {
+            long otherActiveAdmins = userRepository.findAll().stream()
+                    .filter(u -> u.isEnabled() && !u.getId().equals(user.getId()) && isSuperOrSystemAdmin(u))
+                    .count();
+            if (otherActiveAdmins < 1) {
+                throw new IllegalStateException("Cannot change role: At least one active Super Admin / System Administrator is required in the system.");
+            }
+        }
+
+        // Deactivation protection inside edit modal: If deactivating an active Super Admin
+        if (isTargetAdmin && user.isEnabled() && !dto.isEnabled()) {
+            if (actor != null && actor.getId().equals(user.getId())) {
+                throw new IllegalStateException("You cannot deactivate your own Super Admin account. Only another Super Admin can modify your status.");
+            }
+            long otherActiveAdmins = userRepository.findAll().stream()
+                    .filter(u -> u.isEnabled() && !u.getId().equals(user.getId()) && isSuperOrSystemAdmin(u))
+                    .count();
+            if (otherActiveAdmins < 1) {
+                throw new IllegalStateException("Cannot deactivate the only active Super Admin account. At least one active Super Admin is required.");
+            }
+        }
 
         Branch branch = null;
         if (dto.getBranchId() != null) {
@@ -179,31 +229,48 @@ public class UserManagementService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id));
 
-        if ("admin".equalsIgnoreCase(user.getEmployeeId()) || (user.isAdmin() && "admin".equalsIgnoreCase(user.getEmployeeId()))) {
-            throw new IllegalStateException("Primary System Administrator account ('admin') cannot be deleted.");
-        }
-
         String actorName = getCurrentActor();
         User actor = userRepository.findByEmployeeId(actorName).orElse(null);
-        if (user.isAdmin() && actor != null && !actor.isAdmin() && !"admin".equalsIgnoreCase(actor.getEmployeeId())) {
-            throw new IllegalStateException("CD Admin and non-admin users are not authorized to delete a System Administrator account.");
+
+        boolean isTargetAdmin = isSuperOrSystemAdmin(user);
+        boolean isActorAdmin = isSuperOrSystemAdmin(actor);
+
+        if (isTargetAdmin) {
+            // Must be performed by a Super Admin
+            if (!isActorAdmin) {
+                throw new IllegalStateException("Only a Super Admin / System Administrator can delete a Super Admin account.");
+            }
+            // "Only ANOTHER super admin can do" -> Cannot delete self!
+            if (actor != null && (actor.getId().equals(user.getId()) || actor.getEmployeeId().equalsIgnoreCase(user.getEmployeeId()))) {
+                throw new IllegalStateException("You cannot delete your own Super Admin account. Only another Super Admin can delete this account.");
+            }
+            // Cannot delete if this is the last remaining active Super Admin
+            long otherActiveAdmins = userRepository.findAll().stream()
+                    .filter(u -> u.isEnabled() && !u.getId().equals(user.getId()) && isSuperOrSystemAdmin(u))
+                    .count();
+            if (otherActiveAdmins < 1) {
+                throw new IllegalStateException("Cannot delete the last remaining active Super Admin account. At least one active Super Admin is required in the system.");
+            }
         }
 
         // Safely unlink foreign key references in related tables so historical records remain intact while removing user
+        Long uid = user.getId();
         entityManager.createNativeQuery("UPDATE bqr_applications SET created_by = NULL WHERE created_by = :uid")
-                .setParameter("uid", id).executeUpdate();
+                .setParameter("uid", uid).executeUpdate();
         entityManager.createNativeQuery("UPDATE bqr_applications SET updated_by = NULL WHERE updated_by = :uid")
-                .setParameter("uid", id).executeUpdate();
+                .setParameter("uid", uid).executeUpdate();
         entityManager.createNativeQuery("UPDATE bqr_application_status_history SET changed_by = NULL WHERE changed_by = :uid")
-                .setParameter("uid", id).executeUpdate();
+                .setParameter("uid", uid).executeUpdate();
         entityManager.createNativeQuery("UPDATE notices SET created_by_user_id = NULL WHERE created_by_user_id = :uid")
-                .setParameter("uid", id).executeUpdate();
+                .setParameter("uid", uid).executeUpdate();
         entityManager.createNativeQuery("UPDATE report_dispatch_log SET generated_by = NULL WHERE generated_by = :uid")
-                .setParameter("uid", id).executeUpdate();
-        entityManager.createNativeQuery("UPDATE qr_codes SET uploaded_by = NULL WHERE uploaded_by = :uid")
-                .setParameter("uid", id).executeUpdate();
-        entityManager.createNativeQuery("UPDATE qr_codes SET downloaded_by = NULL WHERE downloaded_by = :uid")
-                .setParameter("uid", id).executeUpdate();
+                .setParameter("uid", uid).executeUpdate();
+        entityManager.createNativeQuery("UPDATE roll_paper_requisitions SET maker_user_id = NULL WHERE maker_user_id = :uid")
+                .setParameter("uid", uid).executeUpdate();
+        entityManager.createNativeQuery("UPDATE roll_paper_requisitions SET checker_user_id = NULL WHERE checker_user_id = :uid")
+                .setParameter("uid", uid).executeUpdate();
+        entityManager.createNativeQuery("UPDATE roll_paper_requisitions SET pos_admin_user_id = NULL WHERE pos_admin_user_id = :uid")
+                .setParameter("uid", uid).executeUpdate();
 
         userRepository.delete(user);
         userRepository.flush();
@@ -217,14 +284,30 @@ public class UserManagementService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + id));
 
-        if ("admin".equalsIgnoreCase(user.getEmployeeId())) {
-            throw new IllegalStateException("Primary System Administrator account ('admin') cannot be deactivated.");
-        }
-
         String actorName = getCurrentActor();
         User actor = userRepository.findByEmployeeId(actorName).orElse(null);
-        if (user.isAdmin() && actor != null && !actor.isAdmin() && !"admin".equalsIgnoreCase(actor.getEmployeeId())) {
-            throw new IllegalStateException("CD Admin and non-admin users are not authorized to modify System Administrator status.");
+
+        boolean isTargetAdmin = isSuperOrSystemAdmin(user);
+        boolean isActorAdmin = isSuperOrSystemAdmin(actor);
+
+        if (isTargetAdmin) {
+            // Must be performed by a Super Admin
+            if (!isActorAdmin) {
+                throw new IllegalStateException("Only a Super Admin / System Administrator can modify Super Admin status.");
+            }
+            // "Only ANOTHER super admin can do" -> Cannot deactivate self!
+            if (actor != null && (actor.getId().equals(user.getId()) || actor.getEmployeeId().equalsIgnoreCase(user.getEmployeeId()))) {
+                throw new IllegalStateException("You cannot deactivate your own Super Admin account. Only another Super Admin can modify your status.");
+            }
+            // If deactivating, ensure at least one active Super Admin remains
+            if (user.isEnabled()) {
+                long otherActiveAdmins = userRepository.findAll().stream()
+                        .filter(u -> u.isEnabled() && !u.getId().equals(user.getId()) && isSuperOrSystemAdmin(u))
+                        .count();
+                if (otherActiveAdmins < 1) {
+                    throw new IllegalStateException("Cannot deactivate the last remaining active Super Admin account. At least one active Super Admin is required in the system.");
+                }
+            }
         }
 
         boolean newStatus = !user.isEnabled();
@@ -242,11 +325,40 @@ public class UserManagementService {
     public int bulkUpdateStatus(List<Long> userIds, boolean status) {
         if (userIds == null || userIds.isEmpty()) return 0;
         List<User> users = userRepository.findAllById(userIds);
+
+        String actorName = getCurrentActor();
+        User actor = userRepository.findByEmployeeId(actorName).orElse(null);
+        boolean isActorAdmin = isSuperOrSystemAdmin(actor);
+
         if (!status) {
-            users = users.stream()
-                    .filter(u -> !"admin".equalsIgnoreCase(u.getEmployeeId()) && !u.isAdmin())
-                    .collect(Collectors.toList());
+            // When deactivating:
+            // 1. Actor cannot deactivate themselves
+            if (actor != null) {
+                users = users.stream().filter(u -> !u.getId().equals(actor.getId())).collect(Collectors.toList());
+            }
+            // 2. Non-super-admins cannot deactivate super admins
+            if (!isActorAdmin) {
+                users = users.stream().filter(u -> !isSuperOrSystemAdmin(u)).collect(Collectors.toList());
+            }
+            // 3. Ensure at least one active super admin remains
+            Set<Long> remainingAdmins = userRepository.findAll().stream()
+                    .filter(u -> u.isEnabled() && isSuperOrSystemAdmin(u))
+                    .map(User::getId)
+                    .collect(Collectors.toSet());
+
+            List<User> filtered = new ArrayList<>();
+            for (User u : users) {
+                if (isSuperOrSystemAdmin(u)) {
+                    if (remainingAdmins.size() <= 1 && remainingAdmins.contains(u.getId())) {
+                        continue; // Protect last active admin
+                    }
+                    remainingAdmins.remove(u.getId());
+                }
+                filtered.add(u);
+            }
+            users = filtered;
         }
+
         users.forEach(u -> u.setEnabled(status));
         userRepository.saveAll(users);
 
@@ -269,13 +381,37 @@ public class UserManagementService {
 
         String actorName = getCurrentActor();
         User actor = userRepository.findByEmployeeId(actorName).orElse(null);
-        boolean isActorAdmin = actor != null && (actor.isAdmin() || "admin".equalsIgnoreCase(actor.getEmployeeId()));
+        boolean isActorAdmin = isSuperOrSystemAdmin(actor);
+
+        // Calculate current active super admin pool
+        Set<Long> remainingActiveAdminIds = userRepository.findAll().stream()
+                .filter(u -> u.isEnabled() && isSuperOrSystemAdmin(u))
+                .map(User::getId)
+                .collect(Collectors.toSet());
 
         for (User u : users) {
-            if ("admin".equalsIgnoreCase(u.getEmployeeId()) || (u.isAdmin() && !isActorAdmin)) {
-                skippedNames.add(u.getFullName() + " [" + u.getEmployeeId() + "] (System Admin protected)");
-                continue;
+            boolean isTargetAdmin = isSuperOrSystemAdmin(u);
+
+            if (isTargetAdmin) {
+                // Must be super admin actor
+                if (!isActorAdmin) {
+                    skippedNames.add(u.getFullName() + " [" + u.getEmployeeId() + "] (Requires Super Admin privileges to delete)");
+                    continue;
+                }
+                // Cannot delete self
+                if (actor != null && (actor.getId().equals(u.getId()) || actor.getEmployeeId().equalsIgnoreCase(u.getEmployeeId()))) {
+                    skippedNames.add(u.getFullName() + " [" + u.getEmployeeId() + "] (Cannot delete your own account; only another Super Admin can delete it)");
+                    continue;
+                }
+                // Cannot delete if it would leave 0 active super admins
+                long countAfterDelete = remainingActiveAdminIds.stream().filter(id -> !id.equals(u.getId())).count();
+                if (countAfterDelete < 1) {
+                    skippedNames.add(u.getFullName() + " [" + u.getEmployeeId() + "] (Cannot delete the last remaining active Super Admin)");
+                    continue;
+                }
+                remainingActiveAdminIds.remove(u.getId());
             }
+
             toDelete.add(u);
         }
 
@@ -288,20 +424,19 @@ public class UserManagementService {
                 entityManager.createNativeQuery("UPDATE bqr_application_status_history SET changed_by = NULL WHERE changed_by = :uid").setParameter("uid", uid).executeUpdate();
                 entityManager.createNativeQuery("UPDATE notices SET created_by_user_id = NULL WHERE created_by_user_id = :uid").setParameter("uid", uid).executeUpdate();
                 entityManager.createNativeQuery("UPDATE report_dispatch_log SET generated_by = NULL WHERE generated_by = :uid").setParameter("uid", uid).executeUpdate();
-                entityManager.createNativeQuery("UPDATE qr_codes SET uploaded_by = NULL WHERE uploaded_by = :uid").setParameter("uid", uid).executeUpdate();
-                entityManager.createNativeQuery("UPDATE qr_codes SET downloaded_by = NULL WHERE downloaded_by = :uid").setParameter("uid", uid).executeUpdate();
+                entityManager.createNativeQuery("UPDATE roll_paper_requisitions SET maker_user_id = NULL WHERE maker_user_id = :uid").setParameter("uid", uid).executeUpdate();
+                entityManager.createNativeQuery("UPDATE roll_paper_requisitions SET checker_user_id = NULL WHERE checker_user_id = :uid").setParameter("uid", uid).executeUpdate();
+                entityManager.createNativeQuery("UPDATE roll_paper_requisitions SET pos_admin_user_id = NULL WHERE pos_admin_user_id = :uid").setParameter("uid", uid).executeUpdate();
 
                 userRepository.delete(u);
                 userRepository.flush();
-                deletedCount++;
-            } catch (Exception ex) {
-                skippedNames.add(u.getFullName() + " [" + u.getEmployeeId() + "] (Deletion error)");
-            }
-        }
 
-        if (deletedCount > 0) {
-            auditService.log(getCurrentActor(), "USER_BULK_DELETE", "User", "BULK",
-                    "Bulk deleted " + deletedCount + " user accounts");
+                auditService.log(getCurrentActor(), "USER_BULK_DELETE", "User", u.getEmployeeId(),
+                        "Deleted user account '" + u.getFullName() + " [" + u.getEmployeeId() + "]' via bulk operation");
+                deletedCount++;
+            } catch (Exception e) {
+                skippedNames.add(u.getFullName() + " [" + u.getEmployeeId() + "] (Database constraint: " + e.getMessage() + ")");
+            }
         }
 
         return Map.of(
@@ -817,6 +952,8 @@ public class UserManagementService {
                 .branchId(user.getBranch() != null ? user.getBranch().getId() : null)
                 .branchCode(user.getBranch() != null ? user.getBranch().getBranchCode() : "N/A")
                 .branchName(user.getBranch() != null ? user.getBranch().getBranchName() : "N/A")
+                .zoneId(user.getBranch() != null ? user.getBranch().getZoneId() : null)
+                .zoneName(user.getBranch() != null ? user.getBranch().getZoneName() : null)
                 .build();
     }
 

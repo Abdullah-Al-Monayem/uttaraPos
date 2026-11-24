@@ -76,6 +76,7 @@ public class ApplicationController {
     private final com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository;
     private final com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService;
     private final com.uttarabank.bqrmerchantacquisition.inventory.service.InventoryService inventoryService;
+    private final com.uttarabank.bqrmerchantacquisition.zone.repository.ZoneRepository zoneRepository;
 
     public ApplicationController(ApplicationService applicationService,
             BranchRepository branchRepository,
@@ -92,7 +93,8 @@ public class ApplicationController {
             com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository terminalRepository,
             com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository,
             com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService,
-            com.uttarabank.bqrmerchantacquisition.inventory.service.InventoryService inventoryService) {
+            com.uttarabank.bqrmerchantacquisition.inventory.service.InventoryService inventoryService,
+            com.uttarabank.bqrmerchantacquisition.zone.repository.ZoneRepository zoneRepository) {
         this.applicationService = applicationService;
         this.branchRepository = branchRepository;
         this.districtRepository = districtRepository;
@@ -109,6 +111,7 @@ public class ApplicationController {
         this.applicationRepository = applicationRepository;
         this.itclExportService = itclExportService;
         this.inventoryService = inventoryService;
+        this.zoneRepository = zoneRepository;
     }
 
     @ModelAttribute("userBranchCode")
@@ -321,6 +324,7 @@ public class ApplicationController {
             }
         }
         model.addAttribute("selectedBranchName", selectedBranchName);
+        model.addAttribute("zones", zoneRepository.findByStatusTrueOrderByZoneNameAsc());
         model.addAttribute("branches", branchRepository.findAll());
         model.addAttribute("statuses", availableStatuses);
         model.addAttribute("filter", filter);

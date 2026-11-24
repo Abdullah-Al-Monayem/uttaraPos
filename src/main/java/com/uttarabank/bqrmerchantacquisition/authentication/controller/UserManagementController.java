@@ -5,6 +5,8 @@ import com.uttarabank.bqrmerchantacquisition.authentication.dto.UserBulkPreviewR
 import com.uttarabank.bqrmerchantacquisition.authentication.dto.UserFormDto;
 import com.uttarabank.bqrmerchantacquisition.authentication.dto.UserResponseDto;
 import com.uttarabank.bqrmerchantacquisition.authentication.service.UserManagementService;
+import com.uttarabank.bqrmerchantacquisition.domain.user.User;
+import com.uttarabank.bqrmerchantacquisition.zone.service.ZoneService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,9 +32,11 @@ import java.util.Map;
 public class UserManagementController {
 
     private final UserManagementService userManagementService;
+    private final ZoneService zoneService;
 
-    public UserManagementController(UserManagementService userManagementService) {
+    public UserManagementController(UserManagementService userManagementService, ZoneService zoneService) {
         this.userManagementService = userManagementService;
+        this.zoneService = zoneService;
     }
 
     @GetMapping
@@ -42,8 +46,29 @@ public class UserManagementController {
         model.addAttribute("users", users);
         model.addAttribute("roles", userManagementService.getAllRoles());
         model.addAttribute("branches", userManagementService.getAllBranches());
+        model.addAttribute("zones", zoneService.getAllZones());
         model.addAttribute("userForm", new UserFormDto());
         model.addAttribute("activeMenu", "user-management");
+
+        String currentUsername = "";
+        Long currentUserId = null;
+        boolean isCurrentActorSuperAdmin = false;
+        try {
+            org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated()) {
+                currentUsername = auth.getName();
+                User actor = userManagementService.getUserEntityByEmployeeId(currentUsername);
+                if (actor != null) {
+                    currentUserId = actor.getId();
+                    isCurrentActorSuperAdmin = userManagementService.isSuperOrSystemAdmin(actor);
+                }
+            }
+        } catch (Exception ignored) {}
+
+        model.addAttribute("currentUsername", currentUsername);
+        model.addAttribute("currentUserId", currentUserId);
+        model.addAttribute("isCurrentActorSuperAdmin", isCurrentActorSuperAdmin);
+
         return "users/index";
     }
 

@@ -66,6 +66,33 @@ public class Terminal {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "dispatched_at")
+    private LocalDateTime dispatchedAt;
+
+    @Column(name = "dispatched_by", length = 100)
+    private String dispatchedBy;
+
+    @Column(name = "branch_received_at")
+    private LocalDateTime branchReceivedAt;
+
+    @Column(name = "branch_received_by", length = 100)
+    private String branchReceivedBy;
+
+    @Column(name = "acknowledgment_file_path", length = 500)
+    private String acknowledgmentFilePath;
+
+    @Column(name = "acknowledgment_uploaded_at")
+    private LocalDateTime acknowledgmentUploadedAt;
+
+    @Column(name = "acknowledgment_uploaded_by", length = 100)
+    private String acknowledgmentUploadedBy;
+
+    @Column(name = "activated_at")
+    private LocalDateTime activatedAt;
+
+    @Column(name = "activated_by", length = 100)
+    private String activatedBy;
+
     public void setTerminalName(String terminalName) {
         this.terminalName = terminalName != null ? terminalName.trim().toUpperCase() : null;
     }

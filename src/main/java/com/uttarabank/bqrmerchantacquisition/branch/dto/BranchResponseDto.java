@@ -13,7 +13,13 @@ public class BranchResponseDto {
     private Long id;
     private String branchCode;
     private String branchName;
+    private String zoneId;
+    private String zoneName;
+    private String routingNumber;
+    private String district;
     private String address;
+    private String phone;
+    private String email;
     private boolean status;
     private long assignedUsersCount;
 }

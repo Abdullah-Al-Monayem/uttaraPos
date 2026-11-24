@@ -27,10 +27,12 @@ public interface SimCardRepository extends JpaRepository<SimCard, Long> {
 
     long countByStatus(SimCardStatus status);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"allocatedPosMachine"})
     @Query("SELECT s FROM SimCard s WHERE " +
            "(:status IS NULL OR s.status = :status) AND " +
-           "(:operator IS NULL OR LOWER(s.operator) = LOWER(:operator)) AND " +
-           "(:search IS NULL OR LOWER(s.mobileNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "(:operator IS NULL OR :operator = '' OR LOWER(s.operator) = LOWER(:operator)) AND " +
+           "(:search IS NULL OR :search = '' OR " +
+           "LOWER(s.mobileNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "LOWER(s.iccid) LIKE LOWER(CONCAT('%', :search, '%')))")
     Page<SimCard> searchSimCards(@Param("status") SimCardStatus status,
                                  @Param("operator") String operator,

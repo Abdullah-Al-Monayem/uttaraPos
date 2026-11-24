@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Zone Management - Uttara Bank PLC</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
+    <!-- Tabler CSS -->
+    <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <style>
+        :root {
+            --tblr-primary: #006A4E;
+            --ub-deep-green: #004D3A;
+            --ub-gold: #C9A227;
+        }
+
+        body {
+            background-color: #F5F7FA;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #1E293B;
+        }
+
+        .font-monospace {
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+        }
+
+        .zone-card-stat {
+            background: #FFFFFF;
+            border-radius: 12px;
+            border: 1px solid #E2E8F0;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .zone-card-stat:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.06);
+        }
+
+        .zone-table-card {
+            border-radius: 12px;
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            overflow: hidden;
+        }
+
+        .zone-table thead th {
+            background-color: #F8FAFC !important;
+            color: #64748B;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #E2E8F0;
+        }
+
+        .zone-table tbody td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid #F1F5F9;
+            vertical-align: middle;
+        }
+
+        .zone-table tbody tr:hover {
+            background-color: #F8FAFC;
+        }
+
+        .sortable-col {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease-in-out;
+        }
+
+        .sortable-col:hover {
+            background-color: #f1f5f9 !important;
+        }
+
+        .zone-code-badge {
+            background: #F1F5F9;
+            color: #1E293B;
+            border: 1px solid #CBD5E1;
+            padding: 0.25rem 0.65rem;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 0.04em;
+        }
+
+        .zone-name-title {
+            font-weight: 700;
+            color: #0F172A;
+            font-size: 0.95rem;
+        }
+
+        .zone-desc-text {
+            font-size: 0.8rem;
+            color: #64748B;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-pill-active {
+            background-color: #ECFDF5;
+            color: #065F46;
+            border: 1px solid #A7F3D0;
+        }
+
+        .status-pill-inactive {
+            background-color: #FEF2F2;
+            color: #991B1B;
+            border: 1px solid #FECACA;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+        }
+
+        .status-dot-active {
+            background-color: #10B981;
+        }
+
+        .status-dot-inactive {
+            background-color: #EF4444;
+        }
+
+        .btn-zone-branches {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.3rem 0.75rem;
+            border-radius: 8px;
+            background-color: #F0FDFA;
+            color: #0D9488;
+            border: 1px solid #CCFBF1;
+            font-weight: 600;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+            text-decoration: none;
+        }
+
+        .btn-zone-branches:hover {
+            background-color: #0D9488;
+            color: #FFFFFF;
+            border-color: #0D9488;
+        }
+
+        .btn-zone-branches:hover i {
+            color: #FFFFFF !important;
+        }
+
+        .action-btn-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid transparent;
+            transition: all 0.15s ease-in-out;
+            background: #F8FAFC;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .action-btn-circle:hover {
+            transform: scale(1.05);
+        }
+
+        .action-btn-edit:hover {
+            background-color: #EFF6FF;
+            color: #1D4ED8;
+            border-color: #BFDBFE;
+        }
+
+        .action-btn-status-act:hover {
+            background-color: #FEF3C7;
+            color: #B45309;
+            border-color: #FDE68A;
+        }
+
+        .action-btn-status-deact:hover {
+            background-color: #ECFDF5;
+            color: #047857;
+            border-color: #A7F3D0;
+        }
+
+        .action-btn-delete:hover {
+            background-color: #FEF2F2;
+            color: #DC2626;
+            border-color: #FECACA;
+        }
+
+        /* High-contrast checkboxes */
+        .form-check-input {
+            width: 1.25rem !important;
+            height: 1.25rem !important;
+            border: 2px solid #64748b !important;
+            border-radius: 4px !important;
+            background-color: #ffffff !important;
+            cursor: pointer;
+        }
+
+        .form-check-input:checked {
+            background-color: #006A4E !important;
+            border-color: #006A4E !important;
+        }
+
+        .form-switch .form-check-input {
+            width: 2.35rem !important;
+            height: 1.25rem !important;
+            border-radius: 2rem !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <!-- Sidebar Layout -->
+        <div th:replace="~{layout/sidebar :: sidebar}"></div>
+
+        <div class="page-wrapper">
+            <!-- Header Layout -->
+            <div th:replace="~{layout/header :: header}"></div>
+
+            <!-- Page Body Content -->
+            <div class="page-body">
+                <div class="container-xl">
+
+                    <!-- Flash Messages -->
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-check-circle-fill fs-4 me-2"></i>
+                            <div th:text="${successMessage}">Operation completed successfully!</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-4" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-exclamation-triangle-fill fs-4 me-2"></i>
+                            <div th:text="${errorMessage}">An error occurred!</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <!-- Page Header Bar -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                        <div>
+                            <h2 class="page-title text-dark fw-bold mb-1">
+                                <i class="bi bi-geo-alt-fill text-success me-2"></i>Zone Management
+                            </h2>
+                            <p class="text-muted small mb-0">Uttara Bank PLC Administrative Regional Network &amp; Jurisdictions</p>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button sec:authorize="hasAnyAuthority('ZONE_CREATE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN')"
+                                type="button" class="btn btn-success rounded-3 shadow-sm d-inline-flex align-items-center gap-1"
+                                data-bs-toggle="modal" data-bs-target="#addZoneModal">
+                                <i class="bi bi-plus-lg"></i>
+                                <span>Add Zone</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Stat Summary Cards -->
+                    <div class="row g-3 mb-4">
+                        <!-- Total Zones -->
+                        <div class="col-12 col-md-4">
+                            <div class="zone-card-stat p-3 shadow-xs">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Total Zones</div>
+                                        <div class="fs-1 fw-bold text-dark mt-1" th:text="${#lists.size(zones)}">0</div>
+                                    </div>
+                                    <div class="stat-icon-circle" style="width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #EFF6FF; color: #2563EB;">
+                                        <i class="bi bi-geo-alt-fill fs-3"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Zones -->
+                        <div class="col-12 col-md-4">
+                            <div class="zone-card-stat p-3 shadow-xs">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Active Zones</div>
+                                        <div class="fs-1 fw-bold text-success mt-1" th:text="${#lists.size(zones.?[status])}">0</div>
+                                    </div>
+                                    <div class="stat-icon-circle" style="width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #ECFDF5; color: #059669;">
+                                        <i class="bi bi-check-circle-fill fs-3"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Total Mapped Branches -->
+                        <div class="col-12 col-md-4">
+                            <div class="zone-card-stat p-3 shadow-xs">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <div class="text-muted text-uppercase fw-bold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Total Mapped Branches</div>
+                                        <div class="fs-1 fw-bold text-teal mt-1" th:text="${#aggregates.sum(zones.![branchCount])}">0</div>
+                                    </div>
+                                    <div class="stat-icon-circle" style="width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #F0FDFA; color: #0D9488;">
+                                        <i class="bi bi-building fs-3"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search & Filter Bar -->
+                    <div class="card shadow-sm border-0 rounded-3 mb-4">
+                        <div class="card-body p-3">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-7">
+                                    <div class="input-icon">
+                                        <span class="input-icon-addon">
+                                            <i class="bi bi-search text-muted"></i>
+                                        </span>
+                                        <input type="text" id="zoneSearchInput" class="form-control rounded-3" style="padding-left: 2.75rem !important;" placeholder="Search by zone code, zone name, or description...">
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <select id="zoneStatusFilter" class="form-select rounded-3">
+                                        <option value="">-- All Statuses --</option>
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 text-end">
+                                    <button type="button" id="zoneResetFilterBtn" class="btn btn-outline-secondary w-100 rounded-3">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Zones Table Card -->
+                    <div class="zone-table-card shadow-sm mb-4 bg-white rounded-3 overflow-hidden">
+                        <!-- Top Controls Bar -->
+                        <div class="card-header bg-white border-bottom p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted fw-semibold">Show</span>
+                                <select id="zonePageSizeSelect" class="form-select form-select-sm rounded-pill shadow-xs" style="width: 85px;">
+                                    <option value="15" selected>15</option>
+                                    <option value="30">30</option>
+                                    <option value="50">50</option>
+                                    <option value="all">All</option>
+                                </select>
+                                <span class="text-muted fw-semibold">entries</span>
+                            </div>
+                            <div>
+                                <span class="text-muted small" id="zonePaginationInfoTop">Showing 1 to 15 of 0 zones</span>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-hover table-vcenter zone-table mb-0" id="zonesTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 140px;" class="cursor-pointer sortable-col" id="sortZoneCodeTh">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                <span>ZONE CODE</span>
+                                                <i class="bi bi-arrow-down-up ms-1" id="sortZoneCodeIcon"></i>
+                                            </div>
+                                        </th>
+                                        <th class="cursor-pointer sortable-col" id="sortZoneNameTh">
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                <span>ZONE NAME</span>
+                                                <i class="bi bi-arrow-down-up ms-1" id="sortZoneNameIcon"></i>
+                                            </div>
+                                        </th>
+                                        <th>DESCRIPTION / JURISDICTION</th>
+                                        <th class="text-center" style="width: 170px;">MAPPED BRANCHES</th>
+                                        <th class="text-center" style="width: 140px;">STATUS</th>
+                                        <th class="pe-4 text-end" style="width: 150px;">ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="zonesTableBody">
+                                    <tr th:each="zone : ${zones}" class="zone-table-row"
+                                        th:data-id="${zone.id}"
+                                        th:data-code="${zone.zoneCode}"
+                                        th:data-name="${zone.zoneName}"
+                                        th:data-branches="${zone.branchCount}"
+                                        th:data-status="${zone.status ? 'Active' : 'Inactive'}">
+
+                                        <!-- Zone Code -->
+                                        <td>
+                                            <span class="zone-code-badge font-monospace" th:text="${zone.zoneCode}">0000</span>
+                                        </td>
+
+                                        <!-- Zone Name -->
+                                        <td>
+                                            <div class="zone-name-title" th:text="${zone.zoneName}">Zone Name</div>
+                                        </td>
+
+                                        <!-- Description -->
+                                        <td>
+                                            <div class="zone-desc-text" th:text="${zone.description != null and !zone.description.isBlank() ? zone.description : '—'}">Description</div>
+                                        </td>
+
+                                        <!-- Mapped Branches -->
+                                        <td class="text-center">
+                                            <button type="button" 
+                                                class="btn-zone-branches btn-view-zone-branches"
+                                                th:data-zone-id="${zone.id}"
+                                                th:data-zone-name="${zone.zoneName}"
+                                                th:data-zone-code="${zone.zoneCode}"
+                                                th:data-branch-count="${zone.branchCount}"
+                                                title="View mapped branches in this zone">
+                                                <i class="bi bi-building"></i>
+                                                <span class="fw-bold" th:text="${zone.branchCount}">0</span>
+                                                <span class="text-secondary small">Branches</span>
+                                                <i class="bi bi-chevron-right ms-1 opacity-50" style="font-size: 0.7rem;"></i>
+                                            </button>
+                                        </td>
+
+                                        <!-- Status -->
+                                        <td class="text-center">
+                                            <span th:if="${zone.status}" class="status-pill status-pill-active">
+                                                <span class="status-dot status-dot-active"></span>Active
+                                            </span>
+                                            <span th:unless="${zone.status}" class="status-pill status-pill-inactive">
+                                                <span class="status-dot status-dot-inactive"></span>Deactivated
+                                            </span>
+                                        </td>
+
+                                        <!-- Actions -->
+                                        <td class="pe-4 text-end">
+                                            <div class="d-inline-flex align-items-center gap-1"
+                                                 sec:authorize="hasAnyAuthority('ZONE_EDIT', 'ZONE_DELETE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN')">
+                                                <!-- Edit Button -->
+                                                <button sec:authorize="hasAnyAuthority('ZONE_EDIT', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN')"
+                                                    type="button" class="action-btn-circle action-btn-edit btn-edit-zone"
+                                                    th:data-id="${zone.id}" title="Edit Zone">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </button>
+
+                                                <!-- Toggle Status Button -->
+                                                <button sec:authorize="hasAnyAuthority('ZONE_EDIT', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN')"
+                                                    type="button" class="action-btn-circle btn-toggle-zone-status"
+                                                    th:data-id="${zone.id}"
+                                                    th:classappend="${zone.status ? 'action-btn-status-act' : 'action-btn-status-deact'}"
+                                                    th:title="${zone.status ? 'Deactivate Zone' : 'Activate Zone'}">
+                                                    <i class="bi" th:classappend="${zone.status ? 'bi-pause-circle-fill' : 'bi-play-circle-fill'}"></i>
+                                                </button>
+
+                                                <!-- Delete Button -->
+                                                <button sec:authorize="hasAnyAuthority('ZONE_DELETE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN')"
+                                                    type="button" class="action-btn-circle action-btn-delete btn-delete-zone"
+                                                    th:data-id="${zone.id}"
+                                                    th:data-name="${zone.zoneName}"
+                                                    th:data-code="${zone.zoneCode}"
+                                                    th:data-branches="${zone.branchCount}"
+                                                    title="Delete Zone">
+                                                    <i class="bi bi-trash3-fill"></i>
+                                                </button>
+                                            </div>
+                                            <span sec:authorize="!hasAnyAuthority('ZONE_EDIT', 'ZONE_DELETE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN')"
+                                                  class="text-muted small">—</span>
+                                        </td>
+                                    </tr>
+
+                                    <tr id="noZoneResultsRow" class="d-none">
+                                        <td colspan="6" class="text-center py-5 text-muted">
+                                            <i class="bi bi-geo-alt fs-1 d-block mb-2 text-muted opacity-50"></i>
+                                            <div class="fw-semibold">No zones match your search criteria.</div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bottom Pagination Controls -->
+                        <div class="card-footer bg-white border-top p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <span class="text-muted small" id="zonePaginationInfoBottom">Showing 1 to 15 of 0 zones</span>
+                            <nav aria-label="Zone Pagination">
+                                <ul class="pagination pagination-sm m-0" id="zonePaginationList">
+                                    <!-- Rendered dynamically -->
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Footer Layout -->
+            <div th:replace="~{layout/footer :: footer}"></div>
+        </div>
+    </div>
+
+    <!-- ================= ADD ZONE MODAL ================= -->
+    <div class="modal modal-blur fade" id="addZoneModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <form th:action="@{/zones/create}" method="post">
+                    <div class="modal-header border-bottom bg-light py-3">
+                        <h5 class="modal-title fw-bold text-dark">
+                            <i class="bi bi-plus-circle text-success me-2"></i>Add Administrative Zone
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Zone Code</label>
+                            <input type="text" name="zoneCode" class="form-control rounded-2 font-monospace" placeholder="e.g. 1700" required maxlength="50">
+                            <small class="form-hint">Unique numerical or alphanumeric identifier for this regional zone.</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Zone Name</label>
+                            <input type="text" name="zoneName" class="form-control rounded-2" placeholder="e.g. Gazipur Zone" required maxlength="150">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Description / Regional Jurisdiction</label>
+                            <textarea name="description" class="form-control rounded-2" rows="2" placeholder="Optional notes regarding regional jurisdiction..." maxlength="255"></textarea>
+                        </div>
+                        <div class="mb-1">
+                            <label class="form-check form-switch cursor-pointer">
+                                <input class="form-check-input" type="checkbox" name="status" value="true" checked>
+                                <span class="form-check-label fw-semibold">Active Status</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top bg-light py-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-2" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success rounded-2">Create Zone</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= EDIT ZONE MODAL ================= -->
+    <div class="modal modal-blur fade" id="editZoneModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <form th:action="@{/zones/update}" method="post">
+                    <input type="hidden" name="id" id="editZoneId">
+                    <div class="modal-header border-bottom bg-light py-3">
+                        <h5 class="modal-title fw-bold text-dark">
+                            <i class="bi bi-pencil-square text-primary me-2"></i>Edit Zone
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Zone Code</label>
+                            <input type="text" name="zoneCode" id="editZoneCode" class="form-control rounded-2 font-monospace" required maxlength="50">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Zone Name</label>
+                            <input type="text" name="zoneName" id="editZoneName" class="form-control rounded-2" required maxlength="150">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Description / Regional Jurisdiction</label>
+                            <textarea name="description" id="editZoneDescription" class="form-control rounded-2" rows="2" maxlength="255"></textarea>
+                        </div>
+                        <div class="mb-1">
+                            <label class="form-check form-switch cursor-pointer">
+                                <input class="form-check-input" type="checkbox" name="status" id="editZoneStatus" value="true">
+                                <span class="form-check-label fw-semibold">Active Status</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top bg-light py-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-2" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary rounded-2">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= DELETE ZONE MODAL ================= -->
+    <div class="modal modal-blur fade" id="deleteZoneModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <form id="deleteZoneForm" method="post">
+                    <div class="modal-header border-bottom bg-danger text-white py-3">
+                        <h5 class="modal-title fw-bold text-white">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Zone
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="mb-2">Are you sure you want to delete this administrative zone?</p>
+                        <div class="p-3 bg-light rounded-2 border mb-3">
+                            <div class="fw-bold text-dark fs-4" id="deleteZoneName">—</div>
+                            <div class="text-muted small">Zone Code: <span class="font-monospace fw-semibold" id="deleteZoneCode">—</span></div>
+                        </div>
+                        <div id="deleteZoneWarning" class="alert alert-warning border-0 d-none mb-0">
+                            <i class="bi bi-shield-exclamation me-1"></i>
+                            <span id="deleteZoneWarningText">Warning: Branches are currently mapped to this zone.</span>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top bg-light py-2">
+                        <button type="button" class="btn btn-outline-secondary rounded-2" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" id="confirmDeleteZoneBtn" class="btn btn-danger rounded-2">Delete Zone</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MAPPED BRANCHES MODAL ================= -->
+    <div class="modal modal-blur fade" id="zoneBranchesModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <div class="modal-header border-bottom bg-light py-3">
+                    <h5 class="modal-title fw-bold text-dark">
+                        <i class="bi bi-buildings text-teal me-2"></i>Mapped Branches: <span id="zoneModalTitle" class="text-teal">Zone</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="table-responsive" style="max-height: 450px;">
+                        <table class="table table-hover table-vcenter mb-0">
+                            <thead class="sticky-top bg-light">
+                                <tr>
+                                    <th style="width: 100px;">CODE</th>
+                                    <th>BRANCH NAME</th>
+                                    <th>DISTRICT</th>
+                                    <th>ROUTING NO</th>
+                                    <th>PHONE</th>
+                                    <th class="text-center" style="width: 100px;">STATUS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="zoneBranchesTableBody">
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted">
+                                        <div class="spinner-border spinner-border-sm text-teal me-2" role="status"></div>
+                                        Loading mapped branches...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light py-2 justify-content-between">
+                    <span class="text-muted small" id="zoneBranchesCountBadge">0 branches found</span>
+                    <button type="button" class="btn btn-outline-secondary rounded-2" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabler Core JS -->
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // State
+            let rows = Array.from(document.querySelectorAll('.zone-table-row'));
+            let currentSearch = '';
+            let currentStatus = '';
+            let currentPage = 1;
+            let pageSize = 15;
+            let sortField = 'code';
+            let sortAsc = true;
+
+            const searchInput = document.getElementById('zoneSearchInput');
+            const statusFilter = document.getElementById('zoneStatusFilter');
+            const resetBtn = document.getElementById('zoneResetFilterBtn');
+            const pageSizeSelect = document.getElementById('zonePageSizeSelect');
+            const tbody = document.getElementById('zonesTableBody');
+            const noResults = document.getElementById('noZoneResultsRow');
+            const paginationTop = document.getElementById('zonePaginationInfoTop');
+            const paginationBottom = document.getElementById('zonePaginationInfoBottom');
+            const paginationList = document.getElementById('zonePaginationList');
+
+            function applyFilters() {
+                let filtered = rows.filter(function (row) {
+                    let code = (row.getAttribute('th:data-code') || row.dataset.code || '').toLowerCase();
+                    let name = (row.getAttribute('th:data-name') || row.dataset.name || '').toLowerCase();
+                    let text = row.innerText.toLowerCase();
+                    let status = row.getAttribute('th:data-status') || row.dataset.status || '';
+
+                    let matchesSearch = !currentSearch || code.includes(currentSearch) || name.includes(currentSearch) || text.includes(currentSearch);
+                    let matchesStatus = !currentStatus || status === currentStatus;
+
+                    return matchesSearch && matchesStatus;
+                });
+
+                // Sort
+                filtered.sort(function (a, b) {
+                    let valA = (sortField === 'code')
+                        ? (a.dataset.code || '')
+                        : (a.dataset.name || '');
+                    let valB = (sortField === 'code')
+                        ? (b.dataset.code || '')
+                        : (b.dataset.name || '');
+
+                    let cmp = valA.localeCompare(valB, undefined, { numeric: true });
+                    return sortAsc ? cmp : -cmp;
+                });
+
+                let total = filtered.length;
+                let actualPageSize = (pageSize === 'all') ? total : parseInt(pageSize);
+                let totalPages = Math.ceil(total / actualPageSize) || 1;
+                if (currentPage > totalPages) currentPage = totalPages;
+                if (currentPage < 1) currentPage = 1;
+
+                let startIdx = (currentPage - 1) * actualPageSize;
+                let endIdx = Math.min(startIdx + actualPageSize, total);
+
+                // Render visibility
+                rows.forEach(r => r.style.display = 'none');
+                if (total === 0) {
+                    noResults.classList.remove('d-none');
+                } else {
+                    noResults.classList.add('d-none');
+                    for (let i = startIdx; i < endIdx; i++) {
+                        filtered[i].style.display = '';
+                        tbody.appendChild(filtered[i]);
+                    }
+                }
+
+                // Update Counters
+                let infoStr = total === 0
+                    ? 'Showing 0 to 0 of 0 zones'
+                    : 'Showing ' + (startIdx + 1) + ' to ' + endIdx + ' of ' + total + ' zones';
+                paginationTop.innerText = infoStr;
+                paginationBottom.innerText = infoStr;
+
+                // Render Pagination
+                renderPagination(totalPages);
+            }
+
+            function renderPagination(totalPages) {
+                paginationList.innerHTML = '';
+                if (totalPages <= 1) return;
+
+                function createPageItem(label, pageNum, isDisabled, isActive) {
+                    let li = document.createElement('li');
+                    li.className = 'page-item' + (isDisabled ? ' disabled' : '') + (isActive ? ' active' : '');
+                    let a = document.createElement('a');
+                    a.className = 'page-link cursor-pointer';
+                    a.innerHTML = label;
+                    if (!isDisabled && !isActive) {
+                        a.addEventListener('click', function (e) {
+                            e.preventDefault();
+                            currentPage = pageNum;
+                            applyFilters();
+                        });
+                    }
+                    li.appendChild(a);
+                    return li;
+                }
+
+                // Prev
+                paginationList.appendChild(createPageItem('&laquo;', currentPage - 1, currentPage === 1, false));
+
+                for (let p = 1; p <= totalPages; p++) {
+                    if (p === 1 || p === totalPages || (p >= currentPage - 2 && p <= currentPage + 2)) {
+                        paginationList.appendChild(createPageItem(p, p, false, p === currentPage));
+                    } else if (p === currentPage - 3 || p === currentPage + 3) {
+                        let li = document.createElement('li');
+                        li.className = 'page-item disabled';
+                        li.innerHTML = '<span class="page-link">...</span>';
+                        paginationList.appendChild(li);
+                    }
+                }
+
+                // Next
+                paginationList.appendChild(createPageItem('&raquo;', currentPage + 1, currentPage === totalPages, false));
+            }
+
+            // Search & Filter listeners
+            searchInput.addEventListener('input', function () {
+                currentSearch = this.value.trim().toLowerCase();
+                currentPage = 1;
+                applyFilters();
+            });
+
+            statusFilter.addEventListener('change', function () {
+                currentStatus = this.value;
+                currentPage = 1;
+                applyFilters();
+            });
+
+            resetBtn.addEventListener('click', function () {
+                searchInput.value = '';
+                statusFilter.value = '';
+                currentSearch = '';
+                currentStatus = '';
+                currentPage = 1;
+                applyFilters();
+            });
+
+            pageSizeSelect.addEventListener('change', function () {
+                pageSize = this.value;
+                currentPage = 1;
+                applyFilters();
+            });
+
+            // Sorting click listeners
+            document.getElementById('sortZoneCodeTh').addEventListener('click', function () {
+                if (sortField === 'code') {
+                    sortAsc = !sortAsc;
+                } else {
+                    sortField = 'code';
+                    sortAsc = true;
+                }
+                applyFilters();
+            });
+
+            document.getElementById('sortZoneNameTh').addEventListener('click', function () {
+                if (sortField === 'name') {
+                    sortAsc = !sortAsc;
+                } else {
+                    sortField = 'name';
+                    sortAsc = true;
+                }
+                applyFilters();
+            });
+
+            // Edit Zone Modal Handling
+            const editModalEl = document.getElementById('editZoneModal');
+            const editModal = new bootstrap.Modal(editModalEl);
+
+            document.querySelectorAll('.btn-edit-zone').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    let zoneId = this.dataset.id;
+                    fetch('/zones/' + zoneId)
+                        .then(r => r.json())
+                        .then(zone => {
+                            document.getElementById('editZoneId').value = zone.id;
+                            document.getElementById('editZoneCode').value = zone.zoneCode;
+                            document.getElementById('editZoneName').value = zone.zoneName;
+                            document.getElementById('editZoneDescription').value = zone.description || '';
+                            document.getElementById('editZoneStatus').checked = zone.status === true;
+                            editModal.show();
+                        })
+                        .catch(err => alert('Failed to fetch zone details: ' + err));
+                });
+            });
+
+            // Delete Zone Modal Handling
+            const deleteModalEl = document.getElementById('deleteZoneModal');
+            const deleteModal = new bootstrap.Modal(deleteModalEl);
+
+            document.querySelectorAll('.btn-delete-zone').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    let zoneId = this.dataset.id;
+                    let zoneName = this.dataset.name;
+                    let zoneCode = this.dataset.code;
+                    let branchCount = parseInt(this.dataset.branches || '0');
+
+                    document.getElementById('deleteZoneName').innerText = zoneName;
+                    document.getElementById('deleteZoneCode').innerText = zoneCode;
+                    document.getElementById('deleteZoneForm').action = '/zones/' + zoneId + '/delete';
+
+                    let warningEl = document.getElementById('deleteZoneWarning');
+                    let confirmBtn = document.getElementById('confirmDeleteZoneBtn');
+
+                    if (branchCount > 0) {
+                        warningEl.classList.remove('d-none');
+                        document.getElementById('deleteZoneWarningText').innerText = 
+                            'Warning: ' + branchCount + ' branch(es) are currently mapped to this zone. Deletion is blocked until branches are reassigned.';
+                        confirmBtn.disabled = true;
+                    } else {
+                        warningEl.classList.add('d-none');
+                        confirmBtn.disabled = false;
+                    }
+
+                    deleteModal.show();
+                });
+            });
+
+            // AJAX Toggle Status Handling
+            document.querySelectorAll('.btn-toggle-zone-status').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    let zoneId = this.dataset.id;
+                    let button = this;
+
+                    // Read CSRF token from header meta or form
+                    let csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
+                    let csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content') || 'X-CSRF-TOKEN';
+
+                    fetch('/zones/' + zoneId + '/toggle-status', {
+                        method: 'POST',
+                        headers: {
+                            [csrfHeader]: csrfToken,
+                            'Accept': 'application/json'
+                        }
+                    })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            window.location.reload();
+                        } else {
+                            alert(data.message || 'Failed to toggle zone status');
+                        }
+                    })
+                    .catch(err => {
+                        // Fallback submit form
+                        let form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/zones/' + zoneId + '/toggle-status';
+                        if (csrfToken) {
+                            let input = document.createElement('input');
+                            input.type = 'hidden';
+                            input.name = '_csrf';
+                            input.value = csrfToken;
+                            form.appendChild(input);
+                        }
+                        document.body.appendChild(form);
+                        form.submit();
+                    });
+                });
+            });
+
+            // Mapped Branches Modal Handling
+            const branchesModalEl = document.getElementById('zoneBranchesModal');
+            const branchesModal = new bootstrap.Modal(branchesModalEl);
+
+            document.querySelectorAll('.btn-view-zone-branches').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    let zoneId = this.dataset.zoneId;
+                    let zoneName = this.dataset.zoneName;
+                    let zoneCode = this.dataset.zoneCode;
+
+                    document.getElementById('zoneModalTitle').innerText = zoneName + ' [' + zoneCode + ']';
+                    let tbody = document.getElementById('zoneBranchesTableBody');
+                    let badge = document.getElementById('zoneBranchesCountBadge');
+
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-teal me-2" role="status"></div>Loading mapped branches...</td></tr>';
+                    branchesModal.show();
+
+                    fetch('/zones/' + zoneId + '/branches')
+                        .then(r => r.json())
+                        .then(branches => {
+                            badge.innerText = branches.length + ' branch(es) mapped';
+                            if (!branches || branches.length === 0) {
+                                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted"><i class="bi bi-buildings fs-2 d-block mb-1 opacity-50"></i>No branches are currently assigned to this zone.</td></tr>';
+                                return;
+                            }
+
+                            let html = '';
+                            branches.forEach(b => {
+                                let statusPill = b.status
+                                    ? '<span class="status-pill status-pill-active"><span class="status-dot status-dot-active"></span>Active</span>'
+                                    : '<span class="status-pill status-pill-inactive"><span class="status-dot status-dot-inactive"></span>Inactive</span>';
+
+                                html += '<tr>' +
+                                    '<td><span class="font-monospace fw-bold text-dark">' + (b.branchCode || '—') + '</span></td>' +
+                                    '<td class="fw-semibold text-dark">' + (b.branchName || '—') + '</td>' +
+                                    '<td>' + (b.district || '—') + '</td>' +
+                                    '<td class="font-monospace small">' + (b.routingNumber || '—') + '</td>' +
+                                    '<td class="small">' + (b.phone || '—') + '</td>' +
+                                    '<td class="text-center">' + statusPill + '</td>' +
+                                    '</tr>';
+                            });
+                            tbody.innerHTML = html;
+                        })
+                        .catch(err => {
+                            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-danger">Failed to load mapped branches: ' + err + '</td></tr>';
+                        });
+                });
+            });
+
+            // Initial Filter Run
+            applyFilters();
+        });
+    </script>
+</body>
+</html>

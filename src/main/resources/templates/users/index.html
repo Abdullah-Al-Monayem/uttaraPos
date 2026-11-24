@@ -301,15 +301,21 @@
                     <div class="card shadow-sm border-0 rounded-3 mb-4">
                         <div class="card-body p-3">
                             <div class="row g-2 align-items-center">
-                                <div class="col-md-5">
+                                <div class="col-md-4">
                                     <div class="input-icon">
                                         <span class="input-icon-addon">
                                             <i class="bi bi-search text-muted"></i>
                                         </span>
-                                        <input type="text" id="userSearchInput" class="form-control rounded-3" placeholder="Search by Employee ID, name, branch, or role...">
+                                        <input type="text" id="userSearchInput" class="form-control rounded-3" placeholder="Search by Employee ID, name, branch, zone, or role...">
                                     </div>
                                 </div>
                                 <div class="col-md-3">
+                                    <select id="userZoneFilter" class="form-select rounded-3">
+                                        <option value="">-- All Zones --</option>
+                                        <option th:each="zone : ${zones}" th:value="${zone.zoneName}" th:text="${zone.zoneName}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
                                     <select id="userRoleFilter" class="form-select rounded-3">
                                         <option value="">-- All Roles --</option>
                                         <option th:each="role : ${roles}" th:value="${role.name}" th:text="${role.name}"></option>
@@ -322,9 +328,9 @@
                                         <option value="Inactive">Inactive</option>
                                     </select>
                                 </div>
-                                <div class="col-md-2 text-end">
-                                    <button type="button" id="userResetFilterBtn" class="btn btn-outline-secondary w-100 rounded-3">
-                                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                                <div class="col-md-1 text-end">
+                                    <button type="button" id="userResetFilterBtn" class="btn btn-outline-secondary w-100 rounded-3" title="Reset Filters">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
                                     </button>
                                 </div>
                             </div>
@@ -404,21 +410,32 @@
                                         th:data-role="${user.roleName}"
                                         th:data-branch="${user.branchName}"
                                         th:data-branchcode="${user.branchCode}"
+                                        th:data-zone="${user.zoneName != null ? user.zoneName : ''}"
                                         th:data-status="${user.enabled ? 'Active' : 'Inactive'}">
                                         
                                         <!-- Selection Checkbox -->
                                         <td class="ps-4 pe-0">
-                                            <input th:if="${!user.systemAdmin and !'admin'.equalsIgnoreCase(user.employeeId)}"
-                                                class="form-check-input user-row-checkbox cursor-pointer" type="checkbox"
-                                                th:value="${user.id}"
-                                                th:data-id="${user.id}"
-                                                th:data-empid="${user.employeeId}"
-                                                th:data-name="${user.fullName}"
-                                                th:data-role="${user.roleName}">
-                                            <span th:if="${user.systemAdmin or 'admin'.equalsIgnoreCase(user.employeeId)}"
-                                                data-bs-toggle="tooltip" data-bs-placement="top" title="System Admin is protected from bulk actions">
+                                            <!-- Current user cannot select self for bulk actions -->
+                                            <span th:if="${currentUserId != null and user.id == currentUserId}"
+                                                  data-bs-toggle="tooltip" data-bs-placement="top" title="You cannot select your own account for bulk actions">
                                                 <input class="form-check-input" type="checkbox" disabled style="opacity: 0.35; cursor: not-allowed;">
                                             </span>
+                                            <!-- For other users -->
+                                            <th:block th:if="${currentUserId == null or user.id != currentUserId}">
+                                                <!-- If user is regular user, OR current actor is Super Admin: can select -->
+                                                <input th:if="${!user.systemAdmin or isCurrentActorSuperAdmin}"
+                                                    class="form-check-input user-row-checkbox cursor-pointer" type="checkbox"
+                                                    th:value="${user.id}"
+                                                    th:data-id="${user.id}"
+                                                    th:data-empid="${user.employeeId}"
+                                                    th:data-name="${user.fullName}"
+                                                    th:data-role="${user.roleName}">
+                                                <!-- If target is Super Admin but current actor is NOT Super Admin: protected -->
+                                                <span th:if="${user.systemAdmin and !isCurrentActorSuperAdmin}"
+                                                    data-bs-toggle="tooltip" data-bs-placement="top" title="Only another Super Admin can select a Super Admin account">
+                                                    <input class="form-check-input" type="checkbox" disabled style="opacity: 0.35; cursor: not-allowed;">
+                                                </span>
+                                            </th:block>
                                         </td>
 
                                         <!-- Employee ID -->
@@ -455,8 +472,11 @@
                                         <td>
                                             <div th:if="${user.branchId != null}">
                                                 <div class="fw-semibold text-dark fs-6" th:text="${user.branchName}">Branch Name</div>
-                                                <div class="text-muted fs-7">
-                                                    <span class="badge bg-light text-dark border font-monospace" th:text="${user.branchCode}">Code</span>
+                                                <div class="d-flex align-items-center gap-1 mt-1">
+                                                    <span class="badge bg-light text-dark border font-monospace fs-8" th:text="${user.branchCode}">Code</span>
+                                                    <span th:if="${user.zoneName != null and !user.zoneName.isBlank()}" class="badge bg-primary-subtle text-primary border border-primary-subtle fs-8">
+                                                        <i class="bi bi-geo-alt-fill me-0.5"></i><span th:text="${user.zoneName}">Zone</span>
+                                                    </span>
                                                 </div>
                                             </div>
                                             <div th:unless="${user.branchId != null}">
@@ -493,22 +513,48 @@
                                                     </button>
                                                 </form>
 
-                                                <!-- Edit / View Details Button -->
-                                                <button th:if="${!user.systemAdmin and !'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                <!-- Edit User Button -->
+                                                <button th:if="${!user.systemAdmin or isCurrentActorSuperAdmin}"
                                                         type="button" class="btn btn-sm btn-icon btn-outline-primary rounded-2 btn-edit-user"
                                                         th:data-id="${user.id}"
-                                                        data-bs-toggle="modal" data-bs-target="#editUserModal" title="Edit User">
+                                                        data-bs-toggle="modal" data-bs-target="#editUserModal"
+                                                        th:title="${user.systemAdmin ? 'Edit Super Admin' : 'Edit User'}">
                                                     <i class="bi bi-pencil-square fs-6"></i>
                                                 </button>
-                                                <button th:if="${user.systemAdmin or 'admin'.equalsIgnoreCase(user.employeeId)}"
-                                                        type="button" class="btn btn-sm btn-icon btn-outline-info rounded-2 btn-view-user"
+                                                <button th:if="${user.systemAdmin and !isCurrentActorSuperAdmin}"
+                                                        type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2 btn-view-user"
                                                         th:data-id="${user.id}"
-                                                        data-bs-toggle="modal" data-bs-target="#viewUserModal" title="View Details (Read-Only)">
-                                                    <i class="bi bi-eye-fill fs-6 text-info"></i>
+                                                        data-bs-toggle="modal" data-bs-target="#viewUserModal" title="View Details (Only Super Admin can edit)">
+                                                    <i class="bi bi-eye-fill fs-6 text-muted"></i>
                                                 </button>
 
                                                 <!-- Activate/Deactivate Toggle Button -->
-                                                <form th:if="${!user.systemAdmin and !'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                <!-- Case 1: Target is Super Admin -->
+                                                <th:block th:if="${user.systemAdmin}">
+                                                    <!-- Self Super Admin: Cannot deactivate own account -->
+                                                    <button th:if="${currentUserId != null and user.id == currentUserId}"
+                                                            type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2" disabled
+                                                            style="opacity: 0.35; cursor: not-allowed;" title="You cannot deactivate your own Super Admin account (only another Super Admin can modify your status)">
+                                                        <i class="bi bi-shield-lock-fill fs-6 text-muted"></i>
+                                                    </button>
+                                                    <!-- Another Super Admin modifying this Super Admin -->
+                                                    <form th:if="${(currentUserId == null or user.id != currentUserId) and isCurrentActorSuperAdmin}"
+                                                          th:action="@{/users/{id}/toggle-status(id=${user.id})}" method="post" class="d-inline-flex m-0 p-0">
+                                                        <button type="submit" class="btn btn-sm btn-icon rounded-2"
+                                                                th:classappend="${user.enabled ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                                                th:title="${user.enabled ? 'Deactivate Super Admin' : 'Activate Super Admin'}">
+                                                            <i class="bi fs-6" th:classappend="${user.enabled ? 'bi-pause-circle-fill' : 'bi-play-circle-fill'}"></i>
+                                                        </button>
+                                                    </form>
+                                                    <!-- Non-Super-Admin actor viewing Super Admin -->
+                                                    <button th:if="${(currentUserId == null or user.id != currentUserId) and !isCurrentActorSuperAdmin}"
+                                                            type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2" disabled
+                                                            style="opacity: 0.35; cursor: not-allowed;" title="Only another Super Admin can modify Super Admin status">
+                                                        <i class="bi bi-shield-lock-fill fs-6 text-muted"></i>
+                                                    </button>
+                                                </th:block>
+                                                <!-- Case 2: Target is NOT Super Admin -->
+                                                <form th:if="${!user.systemAdmin}"
                                                       th:action="@{/users/{id}/toggle-status(id=${user.id})}" method="post" class="d-inline-flex m-0 p-0">
                                                     <button type="submit" class="btn btn-sm btn-icon rounded-2"
                                                             th:classappend="${user.enabled ? 'btn-outline-warning' : 'btn-outline-success'}"
@@ -516,25 +562,40 @@
                                                         <i class="bi fs-6" th:classappend="${user.enabled ? 'bi-pause-circle-fill' : 'bi-play-circle-fill'}"></i>
                                                     </button>
                                                 </form>
-                                                <button th:if="${user.systemAdmin or 'admin'.equalsIgnoreCase(user.employeeId)}"
-                                                        type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2" disabled
-                                                        style="opacity: 0.35; cursor: not-allowed;" title="System Admin account cannot be deactivated">
-                                                    <i class="bi bi-shield-lock-fill fs-6 text-muted"></i>
-                                                </button>
 
                                                 <!-- Delete Button -->
-                                                <button th:if="${!user.systemAdmin and !'admin'.equalsIgnoreCase(user.employeeId)}"
+                                                <!-- Case 1: Target is Super Admin -->
+                                                <th:block th:if="${user.systemAdmin}">
+                                                    <!-- Self Super Admin: Cannot delete own account -->
+                                                    <button th:if="${currentUserId != null and user.id == currentUserId}"
+                                                            type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2" disabled
+                                                            style="opacity: 0.35; cursor: not-allowed;" title="You cannot delete your own Super Admin account (only another Super Admin can delete this account)">
+                                                        <i class="bi bi-trash3-fill fs-6 text-muted"></i>
+                                                    </button>
+                                                    <!-- Another Super Admin deleting this Super Admin -->
+                                                    <button th:if="${(currentUserId == null or user.id != currentUserId) and isCurrentActorSuperAdmin}"
+                                                            type="button" class="btn btn-sm btn-icon btn-outline-danger rounded-2 btn-delete-user"
+                                                            th:data-id="${user.id}"
+                                                            th:data-name="${user.fullName}"
+                                                            th:data-empid="${user.employeeId}"
+                                                            data-bs-toggle="modal" data-bs-target="#deleteUserModal" title="Delete Super Admin">
+                                                        <i class="bi bi-trash3-fill fs-6"></i>
+                                                    </button>
+                                                    <!-- Non-Super-Admin actor viewing Super Admin -->
+                                                    <button th:if="${(currentUserId == null or user.id != currentUserId) and !isCurrentActorSuperAdmin}"
+                                                            type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2" disabled
+                                                            style="opacity: 0.35; cursor: not-allowed;" title="Only another Super Admin can delete this account">
+                                                        <i class="bi bi-trash3-fill fs-6 text-muted"></i>
+                                                    </button>
+                                                </th:block>
+                                                <!-- Case 2: Target is NOT Super Admin -->
+                                                <button th:if="${!user.systemAdmin}"
                                                         type="button" class="btn btn-sm btn-icon btn-outline-danger rounded-2 btn-delete-user"
                                                         th:data-id="${user.id}"
                                                         th:data-name="${user.fullName}"
                                                         th:data-empid="${user.employeeId}"
                                                         data-bs-toggle="modal" data-bs-target="#deleteUserModal" title="Delete User">
                                                     <i class="bi bi-trash3-fill fs-6"></i>
-                                                </button>
-                                                <button th:if="${user.systemAdmin or 'admin'.equalsIgnoreCase(user.employeeId)}"
-                                                        type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-2" disabled
-                                                        style="opacity: 0.35; cursor: not-allowed;" title="System Admin account cannot be deleted">
-                                                    <i class="bi bi-trash3-fill fs-6 text-muted"></i>
                                                 </button>
                                             </div>
                                         </td>
@@ -609,6 +670,11 @@
                             <label class="form-label text-muted fs-8 text-uppercase fw-bold mb-1">Branch / Department</label>
                             <div class="p-2.5 rounded-2 bg-light border">
                                 <span id="viewBranchName" class="fw-semibold text-dark fs-7">Head Office / System</span>
+                                <div id="viewZoneContainer" class="mt-1 d-none">
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-8">
+                                        <i class="bi bi-geo-alt-fill me-0.5"></i><span id="viewZoneName">Zone</span>
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -713,7 +779,7 @@
                             <label class="form-label fw-bold text-dark">Branch / Department <span class="text-danger" id="addBranchRequiredStar">*</span></label>
                             <select id="addBranchId" th:field="*{branchId}" class="form-select">
                                 <option value="">-- Select Branch (Not applicable for Admin) --</option>
-                                <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${'[' + branch.branchCode + '] ' + branch.branchName}"></option>
+                                <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${'[' + branch.branchCode + '] ' + branch.branchName + (branch.zoneName != null and !branch.zoneName.isBlank() ? ' (' + branch.zoneName + ')' : '')}"></option>
                             </select>
                         </div>
 
@@ -820,7 +886,7 @@
                             <label class="form-label fw-bold text-dark">Branch / Department <span class="text-danger" id="editBranchRequiredStar">*</span></label>
                             <select id="editBranchId" name="branchId" class="form-select">
                                 <option value="">-- Select Branch (Not applicable for Admin) --</option>
-                                <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${'[' + branch.branchCode + '] ' + branch.branchName}"></option>
+                                <option th:each="branch : ${branches}" th:value="${branch.id}" th:text="${'[' + branch.branchCode + '] ' + branch.branchName + (branch.zoneName != null and !branch.zoneName.isBlank() ? ' (' + branch.zoneName + ')' : '')}"></option>
                             </select>
                         </div>
 
@@ -1317,6 +1383,14 @@
                             document.getElementById('viewRoleName').textContent = user.roleName || '-';
                             document.getElementById('viewRoleDesc').textContent = user.roleDescription || '';
                             document.getElementById('viewBranchName').textContent = (user.branchName && user.branchName !== 'N/A') ? `[${user.branchCode}] ${user.branchName}` : 'Head Office / System';
+                            const viewZoneContainer = document.getElementById('viewZoneContainer');
+                            const viewZoneName = document.getElementById('viewZoneName');
+                            if (user.zoneName) {
+                                if (viewZoneName) viewZoneName.textContent = user.zoneName;
+                                if (viewZoneContainer) viewZoneContainer.classList.remove('d-none');
+                            } else {
+                                if (viewZoneContainer) viewZoneContainer.classList.add('d-none');
+                            }
                             const statusBadge = document.getElementById('viewStatusBadge');
                             if (user.enabled) {
                                 statusBadge.innerHTML = '<span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 rounded-pill fs-7 fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Active</span>';
@@ -1379,6 +1453,7 @@
             const allUserTableRows = Array.from(document.querySelectorAll('#usersTableBody tr.user-table-row'));
             const noUserResultsRow = document.getElementById('noUserResultsRow');
             const userSearchInput = document.getElementById('userSearchInput');
+            const userZoneFilter = document.getElementById('userZoneFilter');
             const userRoleFilter = document.getElementById('userRoleFilter');
             const userStatusFilter = document.getElementById('userStatusFilter');
             const userResetFilterBtn = document.getElementById('userResetFilterBtn');
@@ -1400,24 +1475,32 @@
             const selectedUserIds = new Set();
 
             function filterUsers() {
-                const searchTerm = userSearchInput.value.toLowerCase().trim();
-                const selectedRole = userRoleFilter.value.toLowerCase();
-                const selectedStatus = userStatusFilter.value.toLowerCase();
+                const searchTerm = (userSearchInput ? userSearchInput.value : '').toLowerCase().trim();
+                const selectedZone = (userZoneFilter ? userZoneFilter.value : '').toLowerCase().trim();
+                const selectedRole = (userRoleFilter ? userRoleFilter.value : '').toLowerCase();
+                const selectedStatus = (userStatusFilter ? userStatusFilter.value : '').toLowerCase();
 
                 filteredUserRows = allUserTableRows.filter(row => {
                     const textContent = row.textContent.toLowerCase();
                     const roleAttr = (row.getAttribute('data-role') || '').toLowerCase();
                     const statusAttr = (row.getAttribute('data-status') || '').toLowerCase();
+                    const zoneAttr = (row.getAttribute('data-zone') || '').toLowerCase().trim();
 
                     const matchesSearch = !searchTerm || textContent.includes(searchTerm);
+                    const matchesZone = !selectedZone || zoneAttr === selectedZone;
                     const matchesRole = !selectedRole || roleAttr === selectedRole;
                     const matchesStatus = !selectedStatus || statusAttr === selectedStatus;
-                    return matchesSearch && matchesRole && matchesStatus;
+                    return matchesSearch && matchesZone && matchesRole && matchesStatus;
                 });
 
                 currentUserPage = 1;
                 renderUsersPage();
             }
+
+            if (userSearchInput) userSearchInput.addEventListener('input', filterUsers);
+            if (userZoneFilter) userZoneFilter.addEventListener('change', filterUsers);
+            if (userRoleFilter) userRoleFilter.addEventListener('change', filterUsers);
+            if (userStatusFilter) userStatusFilter.addEventListener('change', filterUsers);
 
             function renderUsersPage() {
                 const totalFiltered = filteredUserRows.length;
@@ -1633,10 +1716,11 @@
 
             if (userResetFilterBtn) {
                 userResetFilterBtn.addEventListener('click', function () {
-                    userSearchInput.value = '';
-                    userRoleFilter.value = '';
-                    userStatusFilter.value = '';
-                    userPageSizeSelect.value = '15';
+                    if (userSearchInput) userSearchInput.value = '';
+                    if (userZoneFilter) userZoneFilter.value = '';
+                    if (userRoleFilter) userRoleFilter.value = '';
+                    if (userStatusFilter) userStatusFilter.value = '';
+                    if (userPageSizeSelect) userPageSizeSelect.value = '15';
                     filterUsers();
                 });
             }

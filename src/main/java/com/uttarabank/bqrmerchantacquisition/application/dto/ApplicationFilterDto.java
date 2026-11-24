@@ -14,6 +14,7 @@ public class ApplicationFilterDto {
 
     private String search;
     private Long branchId;
+    private String zoneName;
     private ApplicationStatus status;
     private String fromDate;
     private String toDate;

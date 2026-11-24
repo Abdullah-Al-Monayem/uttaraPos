@@ -23,11 +23,13 @@ public interface PosMachineRepository extends JpaRepository<PosMachine, Long> {
 
     long countByStatus(PosMachineStatus status);
 
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"allocatedSimCard", "allocatedTerminal", "allocatedTerminal.application"})
     @Query("SELECT p FROM PosMachine p WHERE " +
            "(:status IS NULL OR p.status = :status) AND " +
-           "(:search IS NULL OR LOWER(p.serialNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "(:search IS NULL OR :search = '' OR " +
+           "LOWER(p.serialNumber) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
            "LOWER(p.modelName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
-           "LOWER(p.brand) LIKE LOWER(CONCAT('%', :search, '%')))")
+           "(p.brand IS NOT NULL AND LOWER(p.brand) LIKE LOWER(CONCAT('%', :search, '%'))))")
     Page<PosMachine> searchMachines(@Param("status") PosMachineStatus status,
                                     @Param("search") String search,
                                     Pageable pageable);

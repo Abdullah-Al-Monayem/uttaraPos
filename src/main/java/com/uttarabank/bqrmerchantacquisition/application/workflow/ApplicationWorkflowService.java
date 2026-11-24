@@ -260,6 +260,9 @@ public class ApplicationWorkflowService {
             case AUTHORIZED_BY_BRANCH -> ApplicationStatus.AUTHORIZED_BY_BRANCH;
             case APPROVED -> ApplicationStatus.APPROVED;
             case SENT_TO_VENDOR -> ApplicationStatus.SENT_TO_VENDOR;
+            case DISPATCHED -> ApplicationStatus.DISPATCHED;
+            case RECEIVED_BY_BRANCH -> ApplicationStatus.RECEIVED_BY_BRANCH;
+            case ACKNOWLEDGMENT_UPLOADED -> ApplicationStatus.ACKNOWLEDGMENT_UPLOADED;
             case QR_CODE_UPLOADED -> ApplicationStatus.QR_CODE_UPLOADED;
             case QR_CODE_DOWNLOADED -> ApplicationStatus.QR_CODE_DOWNLOADED;
             case REJECTED -> ApplicationStatus.REJECTED;

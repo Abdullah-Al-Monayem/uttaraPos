@@ -29,6 +29,10 @@ public class PosTerminalService {
 
     private final TerminalRepository terminalRepository;
     private final ApplicationRepository applicationRepository;
+    @org.springframework.context.annotation.Lazy
+    private final com.uttarabank.bqrmerchantacquisition.application.workflow.ApplicationWorkflowService workflowService;
+    @org.springframework.context.annotation.Lazy
+    private final com.uttarabank.bqrmerchantacquisition.audit.service.AuditService auditService;
 
     public Page<PosTerminalViewDto> searchPosTerminals(Long branchId, TerminalStatus status, String search, Pageable pageable) {
         String cleanSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
@@ -93,6 +97,116 @@ public class PosTerminalService {
         return stats;
     }
 
+    @Transactional
+    public void confirmReceipt(Long terminalId, String username) {
+        Terminal terminal = terminalRepository.findById(terminalId)
+                .orElseThrow(() -> new IllegalArgumentException("Terminal not found: " + terminalId));
+
+        if (terminal.getStatus() != TerminalStatus.DISPATCHED) {
+            throw new IllegalStateException("Terminal cannot be received: current status is " + terminal.getStatus());
+        }
+
+        terminal.setStatus(TerminalStatus.RECEIVED_BY_BRANCH);
+        terminal.setBranchReceivedAt(java.time.LocalDateTime.now());
+        terminal.setBranchReceivedBy(username);
+        terminalRepository.save(terminal);
+
+        Application application = terminal.getApplication();
+        if (application != null) {
+            workflowService.recomputeApplicationStatus(application);
+            applicationRepository.save(application);
+        }
+
+        auditService.log(username, "RECEIVE_POS", "Terminal", terminal.getTerminalName(),
+                "Branch confirmed physical receipt of POS machine for terminal " + terminal.getTerminalName());
+        log.info("Branch confirmed receipt of terminal {} by {}", terminalId, username);
+    }
+
+    @Transactional
+    public void uploadAcknowledgment(Long terminalId, org.springframework.web.multipart.MultipartFile file, String username) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Acknowledgment slip file is required.");
+        }
+        String originalFilename = file.getOriginalFilename();
+        String ext = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            ext = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        }
+        if (!java.util.List.of(".pdf", ".jpg", ".jpeg", ".png").contains(ext)) {
+            throw new IllegalArgumentException("Acknowledgment slip must be in PDF, JPG, or PNG format.");
+        }
+        if (file.getSize() > 10 * 1024 * 1024) {
+            throw new IllegalArgumentException("File size exceeds maximum allowed limit of 10MB.");
+        }
+
+        Terminal terminal = terminalRepository.findById(terminalId)
+                .orElseThrow(() -> new IllegalArgumentException("Terminal not found: " + terminalId));
+
+        try {
+            java.nio.file.Path uploadDir = java.nio.file.Paths.get("uploads/acknowledgments").toAbsolutePath().normalize();
+            java.nio.file.Files.createDirectories(uploadDir);
+
+            String storedFileName = "ack_term_" + terminal.getId() + "_" + System.currentTimeMillis() + ext;
+            java.nio.file.Path targetPath = uploadDir.resolve(storedFileName);
+            java.nio.file.Files.write(targetPath, file.getBytes(),
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.TRUNCATE_EXISTING, java.nio.file.StandardOpenOption.WRITE);
+
+            terminal.setAcknowledgmentFilePath(targetPath.toString());
+            terminal.setAcknowledgmentUploadedAt(java.time.LocalDateTime.now());
+            terminal.setAcknowledgmentUploadedBy(username);
+            terminal.setStatus(TerminalStatus.ACKNOWLEDGMENT_UPLOADED);
+            terminalRepository.save(terminal);
+
+            Application application = terminal.getApplication();
+            if (application != null) {
+                workflowService.recomputeApplicationStatus(application);
+                applicationRepository.save(application);
+            }
+
+            auditService.log(username, "UPLOAD_ACKNOWLEDGMENT", "Terminal", terminal.getTerminalName(),
+                    "Uploaded signed merchant acknowledgment slip: " + storedFileName);
+            log.info("Uploaded acknowledgment slip for terminal {} by {}", terminalId, username);
+        } catch (java.io.IOException e) {
+            log.error("Failed to store acknowledgment file", e);
+            throw new RuntimeException("Failed to save acknowledgment document: " + e.getMessage());
+        }
+    }
+
+    @Transactional
+    public void activateTerminal(Long terminalId, String username) {
+        Terminal terminal = terminalRepository.findById(terminalId)
+                .orElseThrow(() -> new IllegalArgumentException("Terminal not found: " + terminalId));
+
+        terminal.setStatus(TerminalStatus.QR_CODE_DOWNLOADED);
+        terminal.setActivatedAt(java.time.LocalDateTime.now());
+        terminal.setActivatedBy(username);
+        terminalRepository.save(terminal);
+
+        Application application = terminal.getApplication();
+        if (application != null) {
+            workflowService.recomputeApplicationStatus(application);
+            applicationRepository.save(application);
+        }
+
+        auditService.log(username, "ACTIVATE_POS", "Terminal", terminal.getTerminalName(),
+                "POS terminal verified and activated by Head Office: " + username);
+        log.info("Activated terminal {} by {}", terminalId, username);
+    }
+
+    public java.io.File getAcknowledgmentFile(Long terminalId) {
+        Terminal terminal = terminalRepository.findById(terminalId)
+                .orElseThrow(() -> new IllegalArgumentException("Terminal not found: " + terminalId));
+
+        if (terminal.getAcknowledgmentFilePath() == null) {
+            throw new IllegalStateException("No acknowledgment file found for terminal: " + terminalId);
+        }
+        java.io.File file = new java.io.File(terminal.getAcknowledgmentFilePath());
+        if (!file.exists()) {
+            throw new IllegalStateException("Acknowledgment file not found on disk");
+        }
+        return file;
+    }
+
     private PosTerminalViewDto mapToViewDto(Terminal terminal) {
         Application app = terminal.getApplication();
         PosMachine pm = terminal.getPosMachine();
@@ -123,6 +237,15 @@ public class PosTerminalService {
                 .posType(pm != null ? pm.getPosType() : null)
                 .simNumber(sim != null ? sim.getMobileNumber() : null)
                 .simOperator(sim != null ? sim.getOperator() : null)
+                .dispatchedAt(terminal.getDispatchedAt())
+                .dispatchedBy(terminal.getDispatchedBy())
+                .branchReceivedAt(terminal.getBranchReceivedAt())
+                .branchReceivedBy(terminal.getBranchReceivedBy())
+                .acknowledgmentFilePath(terminal.getAcknowledgmentFilePath())
+                .acknowledgmentUploadedAt(terminal.getAcknowledgmentUploadedAt())
+                .acknowledgmentUploadedBy(terminal.getAcknowledgmentUploadedBy())
+                .activatedAt(terminal.getActivatedAt())
+                .activatedBy(terminal.getActivatedBy())
                 .createdAt(terminal.getCreatedAt())
                 .build();
     }

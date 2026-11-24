@@ -88,5 +88,86 @@ public class PosTerminalController {
 
         return "posterminal/index";
     }
+
+    @org.springframework.web.bind.annotation.PostMapping("/{id}/confirm-receipt")
+    @PreAuthorize("hasAuthority('APP_CREATE') or hasRole('BRANCH_MAKER') or hasRole('ADMIN')")
+    public String confirmReceipt(
+            @org.springframework.web.bind.annotation.PathVariable Long id,
+            Principal principal,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes,
+            @RequestParam(required = false) String returnUrl) {
+        try {
+            posTerminalService.confirmReceipt(id, principal != null ? principal.getName() : "SYSTEM");
+            redirectAttributes.addFlashAttribute("successMessage", "Physical POS machine receipt successfully confirmed at branch.");
+        } catch (Exception e) {
+            log.error("Error confirming POS receipt", e);
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        if (returnUrl != null && !returnUrl.isBlank()) {
+            return "redirect:" + returnUrl.trim();
+        }
+        return "redirect:/pos-terminals";
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/{id}/upload-acknowledgment")
+    @PreAuthorize("hasAuthority('APP_CREATE') or hasRole('BRANCH_MAKER') or hasRole('ADMIN')")
+    public String uploadAcknowledgment(
+            @org.springframework.web.bind.annotation.PathVariable Long id,
+            @RequestParam("acknowledgmentFile") org.springframework.web.multipart.MultipartFile file,
+            Principal principal,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes,
+            @RequestParam(required = false) String returnUrl) {
+        try {
+            posTerminalService.uploadAcknowledgment(id, file, principal != null ? principal.getName() : "SYSTEM");
+            redirectAttributes.addFlashAttribute("successMessage", "Signed merchant acknowledgment slip uploaded successfully. Forwarded to Head Office for verification & activation.");
+        } catch (Exception e) {
+            log.error("Error uploading acknowledgment", e);
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        if (returnUrl != null && !returnUrl.isBlank()) {
+            return "redirect:" + returnUrl.trim();
+        }
+        return "redirect:/pos-terminals";
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/{id}/activate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')")
+    public String activateTerminal(
+            @org.springframework.web.bind.annotation.PathVariable Long id,
+            Principal principal,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes,
+            @RequestParam(required = false) String returnUrl) {
+        try {
+            posTerminalService.activateTerminal(id, principal != null ? principal.getName() : "SYSTEM");
+            redirectAttributes.addFlashAttribute("successMessage", "POS Terminal successfully verified and activated. Status is now Delivered & Active.");
+        } catch (Exception e) {
+            log.error("Error activating terminal", e);
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        if (returnUrl != null && !returnUrl.isBlank()) {
+            return "redirect:" + returnUrl.trim();
+        }
+        return "redirect:/pos-terminals";
+    }
+
+    @GetMapping("/{id}/acknowledgment-document")
+    @PreAuthorize("isAuthenticated()")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> downloadAcknowledgment(
+            @org.springframework.web.bind.annotation.PathVariable Long id) {
+        try {
+            java.io.File file = posTerminalService.getAcknowledgmentFile(id);
+            org.springframework.core.io.Resource resource = new org.springframework.core.io.FileSystemResource(file);
+            String contentType = java.nio.file.Files.probeContentType(file.toPath());
+            if (contentType == null) {
+                contentType = "application/octet-stream";
+            }
+            return org.springframework.http.ResponseEntity.ok()
+                    .contentType(org.springframework.http.MediaType.parseMediaType(contentType))
+                    .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.getName() + "\"")
+                    .body(resource);
+        } catch (Exception e) {
+            return org.springframework.http.ResponseEntity.notFound().build();
+        }
+    }
 }
 

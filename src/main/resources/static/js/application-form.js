@@ -924,42 +924,16 @@ function renderTerminals() {
         const card = document.createElement('div');
         card.className = 'terminal-item-card';
         card.innerHTML = `
-            <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom">
-                <span class="badge bg-success text-white px-2 py-1" style="font-size:0.775rem;">
-                    <i class="bi bi-terminal me-1"></i> Terminal #${index + 1}
-                </span>
-                ${terminals.length > 1 ? `
-                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:0.75rem;" onclick="removeTerminal(${index})">
-                        <i class="bi bi-trash me-1"></i> Remove
-                    </button>
-                ` : ''}
-            </div>
             <div class="row g-2">
-                <div class="col-md-6">
-                    <label class="f-label mb-1">Terminal Name<span class="req">*</span></label>
-                    <input type="text" class="f-input" style="text-transform: uppercase;" value="${term.terminalName || ''}"
-                        placeholder="e.g. Counter-01" oninput="terminals[${index}].terminalName = this.value" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="f-label mb-1">Terminal Mobile No.<span class="req">*</span></label>
-                    <input type="text" class="f-input terminal-mobile-input" id="terminalMobile_${index}"
-                        value="${term.terminalMobileNo || ''}" placeholder="e.g. 01711234567"
-                        pattern="^01[3-9]\\d{8}$"
-                        title="Please enter a valid 11-digit Bangladeshi mobile number starting with 01 (e.g. 017XXXXXXXX)"
-                        minlength="11" maxlength="11"
-                        oninput="handleTerminalMobileChange(${index}, this)"
-                        onpaste="handleTerminalMobilePaste(${index}, this, event)"
-                        onblur="validateAllTerminalMobiles()"
-                        required>
-                    <div class="text-danger small mt-1 terminal-mobile-err" id="terminalMobileErr_${index}" style="display: none; font-size: 0.8rem; font-weight: 500;"></div>
-                </div>
-                <div class="col-md-6">
-                    <label class="f-label mb-1">Location<span class="req">*</span></label>
-                    <input type="text" class="f-input" style="text-transform: uppercase;" value="${term.location || ''}" placeholder="e.g. Motijheel Branch Outlet"
-                        oninput="terminals[${index}].location = this.value" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="f-label mb-1">MCC<span class="req">*</span></label>
+                <div class="col-12">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="f-label mb-0">MCC<span class="req">*</span></label>
+                        ${terminals.length > 1 ? `
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:0.75rem;" onclick="removeTerminal(${index})">
+                                <i class="bi bi-trash me-1"></i> Remove
+                            </button>
+                        ` : ''}
+                    </div>
                     <div class="mcc-search-wrap">
                         <input type="text" class="f-input" id="mccInput_${index}"
                             value="${term.mcc ? term.mcc + ' - ' + (MCC_MAP[term.mcc] || '') : ''}"

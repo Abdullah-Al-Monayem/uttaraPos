@@ -431,8 +431,10 @@ public class ApplicationServiceImpl implements ApplicationService {
             }
         }
 
-        terminal.setTerminalName(formDto.getTerminalName() != null ? formDto.getTerminalName().trim().toUpperCase() : terminal.getTerminalName());
-        terminal.setLocation(formDto.getLocation() != null ? formDto.getLocation().trim().toUpperCase() : terminal.getLocation());
+        terminal.setTerminalName(formDto.getTerminalName() != null && !formDto.getTerminalName().isBlank()
+                ? formDto.getTerminalName().trim().toUpperCase() : terminal.getTerminalName());
+        terminal.setLocation(formDto.getLocation() != null && !formDto.getLocation().isBlank()
+                ? formDto.getLocation().trim().toUpperCase() : terminal.getLocation());
         terminal.setTerminalMobileNo(newMobile);
         if (formDto.getMcc() != null && !formDto.getMcc().isBlank()) {
             terminal.setMcc(formDto.getMcc().trim());
@@ -683,13 +685,47 @@ public class ApplicationServiceImpl implements ApplicationService {
     private Terminal buildTerminal(TerminalFormDto dto, Application application) {
         return Terminal.builder()
                 .application(application)
-                .terminalName(dto.getTerminalName() != null ? dto.getTerminalName().trim().toUpperCase() : "")
-                .location(dto.getLocation() != null ? dto.getLocation().trim().toUpperCase() : "")
+                .terminalName(resolveTerminalName(dto.getTerminalName(), application))
+                .location(resolveTerminalLocation(dto.getLocation(), application))
                 .terminalMobileNo(dto.getTerminalMobileNo() != null && !dto.getTerminalMobileNo().isBlank()
                         ? dto.getTerminalMobileNo().trim()
                         : null)
-                .mcc(dto.getMcc().trim())
+                .mcc(dto.getMcc() != null ? dto.getMcc().trim() : "")
                 .build();
+    }
+
+    private String resolveTerminalName(String rawName, Application application) {
+        String candidate = null;
+        if (rawName != null && !rawName.isBlank()) {
+            candidate = rawName.trim().toUpperCase();
+        } else if (application != null) {
+            if (application.getOutletName() != null && !application.getOutletName().isBlank()) {
+                candidate = application.getOutletName().trim().toUpperCase();
+            } else if (application.getMerchantName() != null && !application.getMerchantName().isBlank()) {
+                candidate = application.getMerchantName().trim().toUpperCase();
+            }
+        }
+        if (candidate == null || candidate.isBlank()) {
+            candidate = "MAIN TERMINAL";
+        }
+        return candidate.length() > 150 ? candidate.substring(0, 150) : candidate;
+    }
+
+    private String resolveTerminalLocation(String rawLocation, Application application) {
+        String candidate = null;
+        if (rawLocation != null && !rawLocation.isBlank()) {
+            candidate = rawLocation.trim().toUpperCase();
+        } else if (application != null) {
+            if (application.getOutletAddress() != null && !application.getOutletAddress().isBlank()) {
+                candidate = application.getOutletAddress().trim().toUpperCase();
+            } else if (application.getContactAddress() != null && !application.getContactAddress().isBlank()) {
+                candidate = application.getContactAddress().trim().toUpperCase();
+            }
+        }
+        if (candidate == null || candidate.isBlank()) {
+            candidate = "MAIN OUTLET";
+        }
+        return candidate.length() > 200 ? candidate.substring(0, 200) : candidate;
     }
 
     private void validateUniqueTerminalMobileNumbers(List<TerminalFormDto> terminalDtos) {
@@ -796,13 +832,22 @@ public class ApplicationServiceImpl implements ApplicationService {
                 if (terminal == null) {
                     terminal = buildTerminal(dto, application);
                 } else {
-                    terminal.setTerminalName(
-                            dto.getTerminalName() != null ? dto.getTerminalName().trim().toUpperCase() : "");
-                    terminal.setLocation(dto.getLocation() != null ? dto.getLocation().trim().toUpperCase() : "");
+                    String resolvedName = (dto.getTerminalName() != null && !dto.getTerminalName().isBlank())
+                            ? dto.getTerminalName().trim().toUpperCase()
+                            : (terminal.getTerminalName() != null && !terminal.getTerminalName().isBlank()
+                                    ? terminal.getTerminalName().trim().toUpperCase()
+                                    : resolveTerminalName(null, application));
+                    String resolvedLocation = (dto.getLocation() != null && !dto.getLocation().isBlank())
+                            ? dto.getLocation().trim().toUpperCase()
+                            : (terminal.getLocation() != null && !terminal.getLocation().isBlank()
+                                    ? terminal.getLocation().trim().toUpperCase()
+                                    : resolveTerminalLocation(null, application));
+                    terminal.setTerminalName(resolvedName.length() > 150 ? resolvedName.substring(0, 150) : resolvedName);
+                    terminal.setLocation(resolvedLocation.length() > 200 ? resolvedLocation.substring(0, 200) : resolvedLocation);
                     terminal.setTerminalMobileNo(dto.getTerminalMobileNo() != null && !dto.getTerminalMobileNo().isBlank()
                             ? dto.getTerminalMobileNo().trim()
                             : null);
-                    terminal.setMcc(dto.getMcc().trim());
+                    terminal.setMcc(dto.getMcc() != null ? dto.getMcc().trim() : terminal.getMcc());
                 }
                 kept.add(terminal);
             }

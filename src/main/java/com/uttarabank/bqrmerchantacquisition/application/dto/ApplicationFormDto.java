@@ -216,27 +216,22 @@ public class ApplicationFormDto {
     @DecimalMax(value = "100.0", inclusive = true, message = "On-us MDR (Account) cannot exceed 100%")
     private BigDecimal onUsMdrAccount;
 
-    @NotNull(message = "On-us MDR (Credit) is required")
     @DecimalMin(value = "0.0", inclusive = true, message = "On-us MDR (Credit) cannot be negative")
     @DecimalMax(value = "100.0", inclusive = true, message = "On-us MDR (Credit) cannot exceed 100%")
     private BigDecimal onUsMdrCredit;
 
-    @NotNull(message = "Other MDR (Account) is required")
     @DecimalMin(value = "0.0", inclusive = true, message = "Other MDR (Account) cannot be negative")
     @DecimalMax(value = "100.0", inclusive = true, message = "Other MDR (Account) cannot exceed 100%")
     private BigDecimal otherMdrAccount;
 
-    @NotNull(message = "Other MDR (Credit) is required")
     @DecimalMin(value = "0.0", inclusive = true, message = "Other MDR (Credit) cannot be negative")
     @DecimalMax(value = "100.0", inclusive = true, message = "Other MDR (Credit) cannot exceed 100%")
     private BigDecimal otherMdrCredit;
 
     // Transaction Limit
-    @NotNull(message = "Daily Limit is required")
     @DecimalMin(value = "0.01", message = "Daily Limit must be greater than 0")
     private BigDecimal dailyLimit;
 
-    @NotNull(message = "Monthly Limit is required")
     @DecimalMin(value = "0.01", message = "Monthly Limit must be greater than 0")
     private BigDecimal monthlyLimit;
 

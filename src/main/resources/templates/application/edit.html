@@ -1087,13 +1087,6 @@
                                     <!-- Terminal Information (Supports Multiple Dynamic Terminals) -->
                                     <div class="col-lg-6">
                                         <div class="section-box h-100 mb-0">
-                                            <div class="section-title justify-content-between">
-                                                <div class="d-flex align-items-center">
-                                                    <i class="bi bi-terminal-fill me-2"></i> Terminal Information
-                                                </div>
-                                                <span class="badge bg-white text-dark" id="termCountBadge" style="font-size:0.75rem;">1 Terminal</span>
-                                            </div>
-
                                             <!-- Hidden inputs (terminals[i].*) generated dynamically before submit -->
                                             <div id="terminalsHiddenInputsContainer"></div>
 
@@ -1122,13 +1115,13 @@
                                     <div class="row g-3">
 
                                         <!-- MDR Configuration -->
-                                        <div class="col-lg-7">
+                                        <div class="col-12">
                                             <div class="section-title">
                                                 <i class="bi bi-percent me-2"></i> MDR Configuration (%)
                                             </div>
 
                                             <div class="row g-3">
-                                                <div class="col-6 col-md-3">
+                                                <div class="col-md-4 col-lg-3">
                                                     <label class="f-label">On-us (Acc.)<span class="req">*</span></label>
                                                     <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
                                                         th:field="*{onUsMdrAccount}"
@@ -1139,82 +1132,9 @@
                                                     <div class="text-danger small mt-1" th:errors="*{onUsMdrAccount}"></div>
                                                 </div>
 
-                                                <div class="col-6 col-md-3">
-                                                    <label class="f-label">On-us (Credit)<span class="req">*</span></label>
-                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{onUsMdrCredit}"
-                                                        onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('onUsMdrCredit') ? 'is-invalid' : ''}"
-                                                        placeholder="0.50" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{onUsMdrCredit}"></div>
-                                                </div>
-
-                                                <div class="col-6 col-md-3">
-                                                    <label class="f-label">Other (Acc.)<span class="req">*</span></label>
-                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{otherMdrAccount}"
-                                                        onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('otherMdrAccount') ? 'is-invalid' : ''}"
-                                                        placeholder="1.00" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{otherMdrAccount}"></div>
-                                                </div>
-
-                                                <div class="col-6 col-md-3">
-                                                    <label class="f-label">Other (Credit)<span class="req">*</span></label>
-                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{otherMdrCredit}"
-                                                        onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('otherMdrCredit') ? 'is-invalid' : ''}"
-                                                        placeholder="1.00" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{otherMdrCredit}"></div>
-                                                </div>
-
                                                 <!-- Hidden Fees Type -->
                                                 <input type="hidden" name="feesType"
                                                     th:value="*{feesType != null ? feesType : 'PERCENTAGE'}">
-                                            </div>
-                                        </div>
-
-                                        <!-- Transaction Limit -->
-                                        <div class="col-lg-5">
-                                            <div class="section-title">
-                                                <i class="bi bi-cash-stack me-2"></i> Transaction Limit
-                                            </div>
-
-                                            <div class="row g-3">
-                                                <div class="col-6">
-                                                    <label class="f-label" for="dailyLimit">Daily Limit<span
-                                                            class="req">*</span> (BDT)</label>
-                                                    <input type="text" inputmode="numeric" maxlength="12"
-                                                        th:field="*{dailyLimit}" id="dailyLimit"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('dailyLimit') ? 'is-invalid' : ''}"
-                                                        placeholder="500000" pattern="^[1-9]\d*$"
-                                                        title="Must be a whole number greater than 0" required>
-                                                    <div id="dailyLimitWords" class="fw-semibold mt-1"
-                                                        style="font-size: 0.72rem; color: #006A4E; min-height: 1.1rem; line-height: 1.2;">
-                                                    </div>
-                                                    <div class="text-danger small mt-1" th:errors="*{dailyLimit}"></div>
-                                                </div>
-
-                                                <div class="col-6">
-                                                    <label class="f-label" for="monthlyLimit">Monthly Limit<span
-                                                            class="req">*</span> (BDT)</label>
-                                                    <input type="text" inputmode="numeric" maxlength="12"
-                                                        th:field="*{monthlyLimit}" id="monthlyLimit"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('monthlyLimit') ? 'is-invalid' : ''}"
-                                                        placeholder="10000000" pattern="^[1-9]\d*$"
-                                                        title="Must be a whole number greater than 0" required>
-                                                    <div id="monthlyLimitWords" class="fw-semibold mt-1"
-                                                        style="font-size: 0.72rem; color: #006A4E; min-height: 1.1rem; line-height: 1.2;">
-                                                    </div>
-                                                    <div class="text-danger small mt-1" th:errors="*{monthlyLimit}">
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
 

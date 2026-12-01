@@ -869,6 +869,8 @@ public class ApplicationController {
             BindingResult bindingResult,
             Model model,
             RedirectAttributes redirectAttributes) {
+        enforceConfiguredMdrIfLocked(formDto);
+
         ApplicationFormDocument doc = applicationFormRepository.findByApplicationId(id).orElse(null);
         boolean hasDoc = (doc != null && doc.getFilePath() != null);
         String docFileName = hasDoc ? Paths.get(doc.getFilePath()).getFileName().toString() : null;

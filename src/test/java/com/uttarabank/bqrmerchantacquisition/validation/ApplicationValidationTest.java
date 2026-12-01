@@ -304,4 +304,45 @@ class ApplicationValidationTest {
         assertFalse(violations.isEmpty());
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("remarks")));
     }
+
+    @Test
+    @DisplayName("TerminalFormDto with only MCC set should pass validation when optional terminal fields are omitted")
+    void testMccOnlyTerminalPassesValidation() {
+        ApplicationFormDto form = createValidDto();
+        form.setTerminals(new ArrayList<>(List.of(
+                TerminalFormDto.builder().mcc("5411").build(),
+                TerminalFormDto.builder().terminalName("").location("").terminalMobileNo("").mcc("5812").build()
+        )));
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertTrue(violations.isEmpty(), "Expected no violations for MCC-only terminals");
+
+        form.getTerminals().get(0).setTerminalMobileNo("0123");
+        violations = validator.validate(form);
+        assertFalse(violations.isEmpty());
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("terminals[0].terminalMobileNo")));
+    }
+
+    @Test
+    @DisplayName("ApplicationFormDto should pass validation when On-us (Credit), Other (Acc.), and Other (Credit) MDRs are omitted")
+    void testOptionalSecondaryMdrFieldsPassWhenOmitted() {
+        ApplicationFormDto form = createValidDto();
+        form.setOnUsMdrCredit(null);
+        form.setOtherMdrAccount(null);
+        form.setOtherMdrCredit(null);
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertTrue(violations.isEmpty(), "Expected no violations when secondary MDR fields are null");
+    }
+
+    @Test
+    @DisplayName("ApplicationFormDto should pass validation when dailyLimit and monthlyLimit are omitted")
+    void testOmittedTransactionLimitsPassValidation() {
+        ApplicationFormDto form = createValidDto();
+        form.setDailyLimit(null);
+        form.setMonthlyLimit(null);
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
+        assertTrue(violations.isEmpty(), "Expected no violations when transaction limits are null");
+    }
 }

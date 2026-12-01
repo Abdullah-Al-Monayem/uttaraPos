@@ -602,6 +602,8 @@
                                             <input type="text" th:field="*{merchantName}" id="merchantNameInput"
                                                 class="f-input"
                                                 th:classappend="${#fields.hasErrors('merchantName') ? 'is-invalid' : ''}"
+                                                pattern="^(?=.*[a-zA-Z\u0980-\u09FF])[a-zA-Z0-9\u0980-\u09FF\s.&'/,()-]+$"
+                                                title="Legal Name must contain letters and cannot be numbers only"
                                                 placeholder="e.g. Uttara Foods & Consumer Products Ltd" required>
                                             <div class="text-danger small mt-1" th:errors="*{merchantName}"></div>
                                         </div>
@@ -612,6 +614,8 @@
                                             <input type="text" th:field="*{outletName}" id="outletNameInput"
                                                 class="f-input"
                                                 th:classappend="${#fields.hasErrors('outletName') ? 'is-invalid' : ''}"
+                                                pattern="^(?=.*[a-zA-Z\u0980-\u09FF])[a-zA-Z0-9\u0980-\u09FF\s.&'/,()-]+$"
+                                                title="Commercial/Outlet Name must contain letters and cannot be numbers only"
                                                 placeholder="e.g. Uttara Bakeries - Motijheel Outlet" required>
                                             <div class="text-danger small mt-1" th:errors="*{outletName}"></div>
                                         </div>
@@ -689,7 +693,8 @@
                                             <input type="text" th:field="*{tin}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('tin') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 12-digit e-TIN number" maxlength="20"
-                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')" required>
+                                                pattern="^\d+$" title="TIN/e-TIN must contain only numbers" inputmode="numeric"
+                                                oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{tin}"></div>
                                         </div>
 
@@ -699,7 +704,8 @@
                                             <input type="text" th:field="*{bin}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('bin') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 9 or 13-digit BIN" maxlength="20"
-                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')" required>
+                                                pattern="^\d+$" title="BIN must contain only numbers" inputmode="numeric"
+                                                oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{bin}"></div>
                                         </div>
 
@@ -711,7 +717,7 @@
                                                 th:classappend="${#fields.hasErrors('contactNo') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 01711234567" pattern="^01[3-9]\d{8}$"
                                                 title="Must be an 11-digit Bangladeshi mobile number starting with 01"
-                                                minlength="11" maxlength="11" required
+                                                inputmode="numeric" minlength="11" maxlength="11" required
                                                 oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                                             <div class="text-danger small mt-1" th:errors="*{contactNo}"></div>
                                         </div>
@@ -723,7 +729,7 @@
                                                 th:classappend="${#fields.hasErrors('smsNotificationMobile') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 01711234567" pattern="^01[3-9]\d{8}$"
                                                 title="Must be an 11-digit Bangladeshi mobile number starting with 013-019"
-                                                maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+                                                inputmode="numeric" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{smsNotificationMobile}"></div>
                                         </div>
 
@@ -755,7 +761,10 @@
                                                 <label class="f-label">Phone</label>
                                                 <input type="text" th:field="*{headOfficePhone}" class="f-input"
                                                     th:classappend="${#fields.hasErrors('headOfficePhone') ? 'is-invalid' : ''}"
-                                                    placeholder="e.g. 02-9876543 or 017XXXXXXXX">
+                                                    placeholder="e.g. 029876543 or 017XXXXXXXX"
+                                                    pattern="^\d{6,20}$" maxlength="20" inputmode="numeric"
+                                                    title="Phone must contain 6 to 20 numeric digits"
+                                                    oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                                                 <div class="text-danger small mt-1" th:errors="*{headOfficePhone}"></div>
                                             </div>
                                             <div class="col-md-6 col-lg-3">
@@ -801,7 +810,8 @@
                                                 <input type="text" th:field="*{contactPersonPhone}" class="f-input"
                                                     th:classappend="${#fields.hasErrors('contactPersonPhone') ? 'is-invalid' : ''}"
                                                     placeholder="e.g. 01711234567" pattern="^$|^01[3-9]\d{8}$"
-                                                    maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                    title="Must be an 11-digit Bangladeshi mobile number starting with 013-019"
+                                                    inputmode="numeric" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                                                 <div class="text-danger small mt-1" th:errors="*{contactPersonPhone}"></div>
                                             </div>
                                             <div class="col-md-6 col-lg-3">
@@ -1034,8 +1044,10 @@
                                                         <span class="input-group-text bg-light fw-bold text-secondary" id="branchCodeAddon" style="border-right: none;">----</span>
                                                         <input type="text" id="settlementAccountSuffix" class="form-control f-input"
                                                             th:classappend="${#fields.hasErrors('settlementAccount') ? 'is-invalid' : ''}"
-                                                            placeholder="11-digit account number" pattern="^\d{11}$" maxlength="11" minlength="11"
-                                                            title="Must be exactly 11 digits" oninput="this.value = this.value.replace(/\D/g, '')" required>
+                                                            placeholder="11-digit account (121/122/141...)" pattern="^(121|122|141)\d{8}$" maxlength="11" minlength="11"
+                                                            inputmode="numeric"
+                                                            title="Settlement Account must be 11 digits starting with product code 121, 122, or 141"
+                                                            oninput="if (typeof sanitizeSettlementAccountSuffix === 'function') { sanitizeSettlementAccountSuffix(this); } else { this.value = this.value.replace(/\D/g, ''); }" required>
                                                     </div>
                                                     <input type="hidden" th:field="*{settlementAccount}" id="settlementAccountInput">
                                                     <div id="settlementAccountFeedback" class="small mt-1" style="display: none;"></div>

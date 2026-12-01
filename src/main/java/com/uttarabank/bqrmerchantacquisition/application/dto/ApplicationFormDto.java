@@ -54,10 +54,14 @@ public class ApplicationFormDto {
     // ==========================================
     @NotBlank(message = "Legal Name is required")
     @Size(max = 150, message = "Legal Name cannot exceed 150 characters")
+    @Pattern(regexp = "^$|^(?=.*[a-zA-Z\\u0980-\\u09FF])[a-zA-Z0-9\\u0980-\\u09FF\\s.&'/,()-]+$",
+            message = "Legal Name must contain letters and cannot be numbers only")
     private String merchantName; // Legal Name
 
     @NotBlank(groups = SubmitGroup.class, message = "Commercial/Outlet Name is required")
     @Size(max = 150, message = "Commercial/Outlet Name cannot exceed 150 characters")
+    @Pattern(regexp = "^$|^(?=.*[a-zA-Z\\u0980-\\u09FF])[a-zA-Z0-9\\u0980-\\u09FF\\s.&'/,()-]+$",
+            message = "Commercial/Outlet Name must contain letters and cannot be numbers only")
     private String outletName; // Commercial/Outlet Name
 
     @NotBlank(groups = SubmitGroup.class, message = "Outlet Address is required")
@@ -85,10 +89,12 @@ public class ApplicationFormDto {
 
     @NotBlank(groups = SubmitGroup.class, message = "TIN/e-TIN is required")
     @Size(max = 50, message = "TIN/e-TIN cannot exceed 50 characters")
+    @Pattern(regexp = "^$|^\\d+$", message = "TIN/e-TIN must contain only numbers")
     private String tin;
 
     @NotBlank(groups = SubmitGroup.class, message = "BIN is required")
     @Size(max = 50, message = "BIN cannot exceed 50 characters")
+    @Pattern(regexp = "^$|^\\d+$", message = "BIN must contain only numbers")
     private String bin;
 
     @NotBlank(message = "Phone/Mobile is required")
@@ -109,7 +115,7 @@ public class ApplicationFormDto {
 
     private String companyAddress; // Preserved for compatibility
 
-    @Pattern(regexp = "^$|^[0-9+\\-()\\s]{6,20}$", message = "Head Office Phone must be valid (6-20 numeric characters)")
+    @Pattern(regexp = "^$|^\\d{6,20}$", message = "Head Office Phone must contain 6 to 20 numeric digits")
     private String headOfficePhone;
 
     @Email(message = "Head Office Email must be a valid email address")

@@ -4,14 +4,19 @@ import com.uttarabank.bqrmerchantacquisition.validation.annotation.SettlementAcc
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
+import java.util.regex.Pattern;
+
 /**
  * Dedicated Validator for Settlement Account Number.
- * 
- * Configurable rule: Ensures non-blank account number with basic length checks (8 to 30 characters).
- * TODO: Integrate specific CBS (Core Banking Solution) check-digit algorithm or branch-specific 
- * account structure once bank format specifications are finalized.
+ *
+ * Enforces numeric 8 to 17 digit account numbers with valid product codes (121, 122, or 141):
+ * - Remote branch / IBFT: 8 to 17 digits starting with 121, 122, or 141
+ * - Local branch: 4-digit branch code + 11-digit account starting with 121, 122, or 141 (15 digits total)
  */
 public class SettlementAccountNumberValidator implements ConstraintValidator<SettlementAccountNumber, String> {
+
+    private static final Pattern VALID_SETTLEMENT_ACCOUNT_PATTERN =
+            Pattern.compile("^(?:(?:121|122|141)\\d{5,14}|\\d{4}(?:121|122|141)\\d{8})$");
 
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
@@ -20,13 +25,6 @@ public class SettlementAccountNumberValidator implements ConstraintValidator<Set
         }
 
         String trimmed = value.trim();
-
-        // Must be between 8 and 17 numeric digits
-        if (trimmed.length() < 8 || trimmed.length() > 17) {
-            return false;
-        }
-
-        // Must contain only numeric digits
-        return trimmed.chars().allMatch(Character::isDigit);
+        return VALID_SETTLEMENT_ACCOUNT_PATTERN.matcher(trimmed).matches();
     }
 }

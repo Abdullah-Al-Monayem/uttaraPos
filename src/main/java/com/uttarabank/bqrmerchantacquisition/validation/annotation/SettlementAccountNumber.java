@@ -20,7 +20,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface SettlementAccountNumber {
 
-    String message() default "Settlement account number must be numeric and between 8 to 17 digits";
+    String message() default "Settlement account number must be 8 to 17 numeric digits and start with product code 121, 122, or 141";
 
     Class<?>[] groups() default {};
 

@@ -82,6 +82,7 @@ public class ItclExportServiceImpl implements ItclExportService {
     private volatile String cachedItclLogoUri;
     private volatile String cachedQcashLogoUri;
     private volatile String cachedWatermarkUri;
+    private volatile String cachedCheckmarkUri;
 
     public ItclExportServiceImpl(ApplicationRepository applicationRepository,
                                   BusinessTypeRepository businessTypeRepository,
@@ -475,9 +476,9 @@ public class ItclExportServiceImpl implements ItclExportService {
                 ? app.getTerminals().size()
                 : 1;
 
-        String pMethod = app.getPaymentMethod() != null ? app.getPaymentMethod().toUpperCase() : "";
+        String pMethod = app.getPaymentMethod() != null ? app.getPaymentMethod().trim().toUpperCase() : "";
         boolean isPayorder = pMethod.contains("PAYORDER");
-        boolean isEftn = pMethod.contains("EFTN") || pMethod.contains("BEFTN");
+        boolean isEftn = pMethod.contains("EFTN") || pMethod.contains("BEFTN") || pMethod.contains("IBFT");
         boolean isOwnAccount = !isPayorder && !isEftn;
 
         String mdr = "";
@@ -489,12 +490,34 @@ public class ItclExportServiceImpl implements ItclExportService {
 
         String serialNo = "";
         String brand = "WIZAR";
-        if (primaryTerminal != null && primaryTerminal.getPosMachine() != null) {
-            serialNo = primaryTerminal.getPosMachine().getSerialNumber();
-            if (primaryTerminal.getPosMachine().getBrand() != null && !primaryTerminal.getPosMachine().getBrand().isBlank()) {
-                brand = primaryTerminal.getPosMachine().getBrand();
+        String simOperator = "";
+        if (app.getTerminals() != null && !app.getTerminals().isEmpty()) {
+            List<String> serials = new ArrayList<>();
+            for (Terminal t : app.getTerminals()) {
+                if (t.getPosMachine() != null) {
+                    if (t.getPosMachine().getSerialNumber() != null && !t.getPosMachine().getSerialNumber().isBlank()) {
+                        String sn = t.getPosMachine().getSerialNumber().trim();
+                        if (!serials.contains(sn)) {
+                            serials.add(sn);
+                        }
+                    }
+                    if ("WIZAR".equals(brand) && t.getPosMachine().getBrand() != null && !t.getPosMachine().getBrand().isBlank()) {
+                        brand = t.getPosMachine().getBrand().trim();
+                    }
+                    if (simOperator.isEmpty() && t.getPosMachine().getAllocatedSimCard() != null
+                            && t.getPosMachine().getAllocatedSimCard().getOperator() != null) {
+                        simOperator = t.getPosMachine().getAllocatedSimCard().getOperator().trim().toUpperCase();
+                    }
+                }
             }
+            serialNo = String.join(", ", serials);
         }
+
+        boolean simGp = simOperator.contains("GP") || simOperator.contains("GRAMEEN");
+        boolean simBlink = simOperator.contains("BLINK") || simOperator.contains("BANGLALINK");
+        boolean simRobi = simOperator.contains("ROBI");
+        boolean simAirtel = simOperator.contains("AIRTEL");
+        boolean simTeletalk = simOperator.contains("TELETALK");
 
         BqrApplicationStatusHistory authHistory = statusHistoryRepository
                 .findFirstByApplicationIdAndActionOrderByChangedAtDesc(applicationId, "AUTHORIZE_BRANCH");
@@ -512,7 +535,12 @@ public class ItclExportServiceImpl implements ItclExportService {
             checkerDesig = authHistory.getChangedBy().getRole() != null
                     ? authHistory.getChangedBy().getRole().getName().replace("ROLE_", "").replace("_", " ")
                     : "Branch Checker";
-            checkerDept = (app.getBranch() != null ? app.getBranch().getBranchName() : "Branch") + " Branch";
+            String rawBranchName = app.getBranch() != null && app.getBranch().getBranchName() != null
+                    ? app.getBranch().getBranchName().trim()
+                    : "Branch";
+            checkerDept = rawBranchName.toLowerCase(Locale.ROOT).endsWith("branch")
+                    ? rawBranchName
+                    : rawBranchName + " Branch";
             checkerDate = authHistory.getChangedAt() != null ? authHistory.getChangedAt().format(dateFmt) : null;
         }
 
@@ -535,6 +563,10 @@ public class ItclExportServiceImpl implements ItclExportService {
         String paymentName = app.getOutletName() != null && !app.getOutletName().isBlank()
                 ? app.getOutletName()
                 : (app.getAccountName() != null ? app.getAccountName() : app.getMerchantName());
+
+        String settlementBankName = (isEftn && app.getBankName() != null && !app.getBankName().isBlank())
+                ? app.getBankName().trim()
+                : "Uttara Bank PLC";
 
         String routing = app.getRoutingNo() != null && !app.getRoutingNo().isBlank()
                 ? app.getRoutingNo()
@@ -573,16 +605,16 @@ public class ItclExportServiceImpl implements ItclExportService {
                 .paymentModeOwnAccount(isOwnAccount)
                 .paymentModePayorder(isPayorder)
                 .paymentModeEftn(isEftn)
-                .settlementBankName("Uttara Bank PLC")
+                .settlementBankName(settlementBankName)
                 .settlementPaymentName(app.getAccountName() != null ? app.getAccountName() : app.getMerchantName())
                 .settlementAccountNumber(app.getSettlementAccount() != null ? app.getSettlementAccount() : "")
                 .settlementRoutingNumber(routing)
                 .settlementBranchName(branchName)
-                .simGp(true)
-                .simBlink(false)
-                .simRobi(false)
-                .simAirtel(false)
-                .simTeletalk(false)
+                .simGp(simGp)
+                .simBlink(simBlink)
+                .simRobi(simRobi)
+                .simAirtel(simAirtel)
+                .simTeletalk(simTeletalk)
                 .terminalBrand(brand)
                 .terminalSerialNo(serialNo)
                 .networkOnus(true)
@@ -621,12 +653,16 @@ public class ItclExportServiceImpl implements ItclExportService {
         if (cachedWatermarkUri == null) {
             cachedWatermarkUri = loadDataUri("static/images/itcl/itcl-watermark.png");
         }
+        if (cachedCheckmarkUri == null) {
+            cachedCheckmarkUri = buildCheckmarkDataUri();
+        }
 
         Context context = new Context(Locale.ENGLISH);
         context.setVariable("form", dto);
         context.setVariable("itclLogoUri", cachedItclLogoUri);
         context.setVariable("qcashLogoUri", cachedQcashLogoUri);
         context.setVariable("watermarkUri", cachedWatermarkUri);
+        context.setVariable("checkmarkUri", cachedCheckmarkUri);
 
         String html = templateEngine.process("export/itcl-pos-configuration-form-pdf", context);
 
@@ -648,6 +684,27 @@ public class ItclExportServiceImpl implements ItclExportService {
             return "data:image/png;base64," + Base64.getEncoder().encodeToString(bytes);
         } catch (IOException e) {
             throw new BusinessException("Failed to load ITCL form asset '" + resourcePath + "': " + e.getMessage());
+        }
+    }
+
+    private String buildCheckmarkDataUri() {
+        int size = 24;
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g2d = image.createGraphics();
+        try {
+            g2d.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+            g2d.setColor(java.awt.Color.BLACK);
+            g2d.setStroke(new java.awt.BasicStroke(3.2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            g2d.drawLine(4, 13, 10, 19);
+            g2d.drawLine(10, 19, 20, 5);
+        } finally {
+            g2d.dispose();
+        }
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            javax.imageio.ImageIO.write(image, "png", out);
+            return "data:image/png;base64," + Base64.getEncoder().encodeToString(out.toByteArray());
+        } catch (IOException e) {
+            throw new BusinessException("Failed to build checkmark image: " + e.getMessage());
         }
     }
 }

@@ -52,7 +52,7 @@ class ApplicationValidationTest {
                 .district("Dhaka")
                 .postalCode("1000")
                 .paymentMethod("Own Account")
-                .settlementAccount("012711000123456")
+                .settlementAccount("012712100012345")
                 .accountName("MD. RAHIM GROCERY STORE")
                 .terminals(new ArrayList<>(List.of(
                         TerminalFormDto.builder()
@@ -163,6 +163,48 @@ class ApplicationValidationTest {
         form.setRoutingNo("200260145");
         submitViolations = validator.validate(form, Default.class, SubmitGroup.class);
         assertTrue(submitViolations.isEmpty(), "Complete IBFT form should pass SubmitGroup validation");
+    }
+
+    @Test
+    @DisplayName("Legal Name and Commercial/Outlet Name reject numbers-only input and accept names with letters")
+    void testMerchantAndOutletNameRequireLetters() {
+        ApplicationFormDto form = createCompleteSubmitDto();
+        form.setMerchantName("123456");
+        form.setOutletName("987654");
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form, Default.class, SubmitGroup.class);
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("merchantName")),
+                "Expected numbers-only merchantName to fail");
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("outletName")),
+                "Expected numbers-only outletName to fail");
+
+        form.setMerchantName("Uttara Foods & Consumer Products Ltd");
+        form.setOutletName("A1 Bakeries - Motijheel (Branch 2)");
+        violations = validator.validate(form, Default.class, SubmitGroup.class);
+        assertTrue(violations.isEmpty(), "Expected valid business/outlet names containing letters to pass");
+    }
+
+    @Test
+    @DisplayName("TIN, BIN, and Head Office Phone reject non-numeric characters and accept digits only")
+    void testNumericOnlyTinBinAndHeadOfficePhone() {
+        ApplicationFormDto form = createCompleteSubmitDto();
+        form.setTin("123456ABC");
+        form.setBin("987-654");
+        form.setHeadOfficePhone("02-9876543");
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form, Default.class, SubmitGroup.class);
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("tin")),
+                "Expected non-numeric TIN to fail");
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("bin")),
+                "Expected non-numeric BIN to fail");
+        assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("headOfficePhone")),
+                "Expected non-numeric Head Office Phone to fail");
+
+        form.setTin("123456789012");
+        form.setBin("123456789");
+        form.setHeadOfficePhone("029876543");
+        violations = validator.validate(form, Default.class, SubmitGroup.class);
+        assertTrue(violations.isEmpty(), "Expected numeric-only TIN, BIN, and Head Office Phone to pass");
     }
 
     @Test
@@ -290,15 +332,16 @@ class ApplicationValidationTest {
     }
 
     @Test
-    @DisplayName("Valid Settlement Accounts (between 8 to 17 numeric digits) should pass")
+    @DisplayName("Valid Settlement Accounts (8-17 digits with product code 121, 122, or 141) should pass")
     void testValidSettlementAccounts() {
         String[] validAccounts = {
-                "12345678",              // 8 digits (minimum)
-                "0121100012345",         // 13 digits (standard CBS)
-                "012711000123456",       // 15 digits (4-digit branch code + 11-digit suffix)
-                "1234567890123456",      // 16 digits
-                "01271234567890123",     // 17 digits (6-digit sub-branch + 11-digit suffix / 17-digit remote)
-                "98765432109876543"      // 17 digits (maximum)
+                "12100012",              // 8 digits remote/IBFT starting with 121
+                "1220001234567",         // 13 digits remote/IBFT starting with 122
+                "1411234567890123",      // 16 digits remote/IBFT starting with 141
+                "12112345678901234",     // 17 digits remote/IBFT starting with 121
+                "012712100012345",       // 15 digits local branch (0127 + 121...)
+                "127112200012345",       // 15 digits local branch (1271 + 122...)
+                "118014100012345"        // 15 digits local branch (1180 + 141...)
         };
 
         for (String acc : validAccounts) {
@@ -307,17 +350,28 @@ class ApplicationValidationTest {
             Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
             assertTrue(violations.isEmpty(), "Expected no violations for valid settlement account: " + acc);
         }
+
+        // IBFT also enforces 121/122/141 product code
+        ApplicationFormDto ibftForm = createValidDto();
+        ibftForm.setPaymentMethod("IBFT");
+        ibftForm.setSettlementAccount("122123456789");
+        assertTrue(validator.validate(ibftForm).isEmpty(), "Expected IBFT account with 122 precode to pass");
     }
 
     @Test
-    @DisplayName("Invalid Settlement Accounts (< 8, > 17 digits, non-numeric) should fail")
+    @DisplayName("Invalid Settlement Accounts (< 8, > 17 digits, non-numeric, or invalid product code) should fail")
     void testInvalidSettlementAccounts() {
         String[] invalidAccounts = {
-                "1234567",               // 7 digits (too short, min is 8)
-                "012712345678901234",    // 18 digits (too long, max is 17)
-                "01271100012345A",       // Contains letter
-                "0127-1100-123456",      // Contains hyphens
-                "0127 1100 123456"       // Contains spaces
+                "1214567",               // 7 digits (too short, min is 8)
+                "121123456789012345",    // 18 digits (too long, max is 17)
+                "012711000123456",       // 15 digits local branch with invalid product code 110
+                "127112300012345",       // 15 digits local branch with invalid product code 123
+                "127114200012345",       // 15 digits local branch with invalid product code 142
+                "11012345678",           // 11 digits remote/IBFT with invalid product code 110
+                "12345678",              // 8 digits remote/IBFT with invalid product code 123
+                "01271210001234A",       // Contains letter
+                "0127-1210-12345",       // Contains hyphens
+                "0127 1210 12345"        // Contains spaces
         };
 
         for (String acc : invalidAccounts) {
@@ -328,6 +382,14 @@ class ApplicationValidationTest {
             assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("settlementAccount")),
                     "Expected violation on settlementAccount for: " + acc);
         }
+
+        // IBFT rejects accounts without 121/122/141 product code
+        ApplicationFormDto ibftInvalid = createValidDto();
+        ibftInvalid.setPaymentMethod("IBFT");
+        ibftInvalid.setSettlementAccount("99912345678");
+        Set<ConstraintViolation<ApplicationFormDto>> ibftViolations = validator.validate(ibftInvalid);
+        assertTrue(ibftViolations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("settlementAccount")),
+                "Expected IBFT account without 121/122/141 precode to fail");
     }
 
     @Test

@@ -132,7 +132,7 @@ class ApplicationDraftSubmissionValidationTest {
                 .businessType("Sole Proprietorship")
                 .ownerName("Md. Abdur Rahim")
                 .paymentMethod("Own Account")
-                .settlementAccount("012711000123456")
+                .settlementAccount("012712100012345")
                 .accountName("MD. RAHIM GROCERY STORE")
                 .onUsMdrAccount(new BigDecimal("0.50"))
                 .feesType(FeesType.PERCENTAGE)

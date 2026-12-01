@@ -1317,6 +1317,87 @@ function clearRetainedFile() {
 // ----------------------------------------------------
 // Settlement Account Branch Code & Suffix Handlers
 // ----------------------------------------------------
+const VALID_SETTLEMENT_PRECODES = ['121', '122', '141'];
+
+function sanitizeSettlementPrecodeValue(rawDigits) {
+    if (!rawDigits) {
+        return { value: '', rejectedPrecode: false };
+    }
+
+    let accepted = '';
+    if (rawDigits.length >= 1) {
+        if (rawDigits[0] === '1') {
+            accepted += '1';
+        } else {
+            return { value: '', rejectedPrecode: true };
+        }
+    }
+    if (rawDigits.length >= 2) {
+        if (rawDigits[1] === '2' || rawDigits[1] === '4') {
+            accepted += rawDigits[1];
+        } else {
+            return { value: accepted, rejectedPrecode: true };
+        }
+    }
+    if (rawDigits.length >= 3) {
+        const third = rawDigits[2];
+        const validThird = (accepted === '12' && (third === '1' || third === '2'))
+            || (accepted === '14' && third === '1');
+        if (validThird) {
+            accepted += third;
+        } else {
+            return { value: accepted, rejectedPrecode: true };
+        }
+    }
+    if (rawDigits.length > 3) {
+        accepted += rawDigits.substring(3);
+    }
+
+    return { value: accepted, rejectedPrecode: false };
+}
+
+function sanitizeSettlementAccountSuffix(inputElement) {
+    if (!inputElement) return;
+
+    const remoteCheckbox = document.getElementById('enableRemoteBranchCheckbox');
+    const addon = document.getElementById('branchCodeAddon');
+    const isRemote = remoteCheckbox && remoteCheckbox.checked;
+
+    let val = (inputElement.value || '').replace(/\D/g, '');
+    if (!isRemote) {
+        const prefix = addon ? addon.innerText.replace(/[^0-9]/g, '').trim() : '';
+        if (prefix && prefix !== '----') {
+            if (val.length === 19 && val.startsWith(prefix + prefix)) {
+                val = val.substring(prefix.length * 2);
+            } else if (val.startsWith(prefix) && val.length > prefix.length) {
+                val = val.substring(prefix.length);
+            }
+        }
+    }
+
+    const precodeResult = sanitizeSettlementPrecodeValue(val);
+    const maxLen = isRemote ? 17 : 11;
+    const cleaned = precodeResult.value.substring(0, maxLen);
+
+    inputElement.value = cleaned;
+
+    if (precodeResult.rejectedPrecode) {
+        inputElement.dataset.precodeRejected = 'true';
+        inputElement.dataset.touched = 'true';
+        inputElement.classList.add('is-invalid');
+        inputElement.classList.remove('is-valid');
+        inputElement.setCustomValidity('Settlement Account must start with product code 121, 122, or 141');
+        setFieldFeedback(inputElement, 'Settlement Account must start with product code 121, 122, or 141');
+        const dupFeedback = document.getElementById('settlementAccountFeedback');
+        if (dupFeedback) {
+            dupFeedback.style.display = 'none';
+            dupFeedback.innerHTML = '';
+        }
+    } else {
+        delete inputElement.dataset.precodeRejected;
+    }
+}
+
 function setupBranchCodeAddon(fallbackUserBranchCode) {
     const addon = document.getElementById('branchCodeAddon');
     const remoteCheckbox = document.getElementById('enableRemoteBranchCheckbox');
@@ -1369,27 +1450,26 @@ function setupBranchCodeAddon(fallbackUserBranchCode) {
         if (!suffixInput) return;
 
         if (isRemote) {
-            // Remote branch enabled: Hide fixed branch code addon, single text box for 8 to 17 digits (max 17 digits)
+            // Remote branch enabled: Hide fixed branch code addon, single text box for 8 to 17 digits starting with 121/122/141
             if (addon) addon.style.display = 'none';
-            suffixInput.placeholder = '8 to 17-digit account number';
+            suffixInput.placeholder = '8 to 17-digit account (121/122/141...)';
             suffixInput.setAttribute('maxlength', '17');
             suffixInput.setAttribute('minlength', '8');
-            suffixInput.setAttribute('pattern', '^\\d{8,17}$');
-            suffixInput.setAttribute('title', 'Settlement Account must be between 8 and 17 numeric digits');
+            suffixInput.setAttribute('pattern', '^(121|122|141)\\d{5,14}$');
+            suffixInput.setAttribute('title', 'Settlement Account must be 8 to 17 digits starting with product code 121, 122, or 141');
         } else {
-            // Local branch with fixed branch code: Require exactly 11 digits (max 11 digits)
+            // Local branch with fixed branch code: Require exactly 11 digits starting with 121/122/141
             if (addon) addon.style.display = '';
-            suffixInput.placeholder = '11-digit account number';
+            suffixInput.placeholder = '11-digit account (121/122/141...)';
             suffixInput.setAttribute('maxlength', '11');
             suffixInput.setAttribute('minlength', '11');
-            suffixInput.setAttribute('pattern', '^\\d{11}$');
-            suffixInput.setAttribute('title', 'Settlement Account must be exactly 11 digits');
+            suffixInput.setAttribute('pattern', '^(121|122|141)\\d{8}$');
+            suffixInput.setAttribute('title', 'Settlement Account must be 11 digits starting with product code 121, 122, or 141');
         }
 
         // Live clean and re-validate if input has content
         if (suffixInput.value) {
-            const maxLen = isRemote ? 17 : 11;
-            suffixInput.value = suffixInput.value.replace(/\D/g, '').substring(0, maxLen);
+            sanitizeSettlementAccountSuffix(suffixInput);
             if (suffixInput.dataset.touched === 'true' || suffixInput.classList.contains('is-invalid') || suffixInput.classList.contains('is-valid')) {
                 validateField(suffixInput);
             }
@@ -1403,27 +1483,13 @@ function setupBranchCodeAddon(fallbackUserBranchCode) {
     }
 
     if (suffixInput) {
-        function handleSuffixClean() {
-            const isRemote = remoteCheckbox && remoteCheckbox.checked;
-            let val = suffixInput.value.replace(/\D/g, '');
-            if (!isRemote) {
-                const prefix = addon ? addon.innerText.replace(/[^0-9]/g, '').trim() : '';
-                if (prefix && prefix !== '----') {
-                    if (val.length === 19 && prefix && val.startsWith(prefix + prefix)) {
-                        val = val.substring(prefix.length * 2);
-                    } else if (prefix && val.startsWith(prefix) && val.length > prefix.length) {
-                        val = val.substring(prefix.length);
-                    }
-                }
-                suffixInput.value = val.substring(0, 11);
-            } else {
-                suffixInput.value = val.substring(0, 17);
-            }
-        }
-
-        suffixInput.addEventListener('input', handleSuffixClean);
         suffixInput.addEventListener('paste', function () {
-            setTimeout(handleSuffixClean, 10);
+            setTimeout(function () {
+                sanitizeSettlementAccountSuffix(suffixInput);
+                if (suffixInput.dataset.touched === 'true' || suffixInput.classList.contains('is-invalid') || suffixInput.classList.contains('is-valid')) {
+                    validateField(suffixInput);
+                }
+            }, 10);
         });
         suffixInput.addEventListener('change', function () {
             validateAllTerminalMobiles();
@@ -1535,41 +1601,41 @@ function prefillSettlementAccountSuffix() {
                 if (remoteCheckbox) remoteCheckbox.checked = true;
                 if (addon) addon.style.display = 'none';
                 suffix.value = fullAccount;
-                suffix.placeholder = '8 to 17-digit account number';
+                suffix.placeholder = '8 to 17-digit account (121/122/141...)';
                 suffix.setAttribute('maxlength', '17');
                 suffix.setAttribute('minlength', '8');
-                suffix.setAttribute('pattern', '^\\d{8,17}$');
-                suffix.setAttribute('title', 'Settlement Account must be between 8 and 17 numeric digits');
+                suffix.setAttribute('pattern', '^(121|122|141)\\d{5,14}$');
+                suffix.setAttribute('title', 'Settlement Account must be 8 to 17 digits starting with product code 121, 122, or 141');
             } else {
                 // Local branch with branch prefix
                 if (branchCode && branchCode !== '----' && fullAccount.startsWith(branchCode) && fullAccount.length > branchCode.length) {
                     if (remoteCheckbox) remoteCheckbox.checked = false;
                     if (addon) addon.style.display = '';
                     suffix.value = fullAccount.substring(branchCode.length);
-                    suffix.placeholder = '11-digit account number';
+                    suffix.placeholder = '11-digit account (121/122/141...)';
                     suffix.setAttribute('maxlength', '11');
                     suffix.setAttribute('minlength', '11');
-                    suffix.setAttribute('pattern', '^\\d{11}$');
-                    suffix.setAttribute('title', 'Settlement Account must be exactly 11 digits');
+                    suffix.setAttribute('pattern', '^(121|122|141)\\d{8}$');
+                    suffix.setAttribute('title', 'Settlement Account must be 11 digits starting with product code 121, 122, or 141');
                 } else if (fullAccount.length === 11) {
                     if (remoteCheckbox) remoteCheckbox.checked = false;
                     if (addon) addon.style.display = '';
                     suffix.value = fullAccount;
-                    suffix.placeholder = '11-digit account number';
+                    suffix.placeholder = '11-digit account (121/122/141...)';
                     suffix.setAttribute('maxlength', '11');
                     suffix.setAttribute('minlength', '11');
-                    suffix.setAttribute('pattern', '^\\d{11}$');
-                    suffix.setAttribute('title', 'Settlement Account must be exactly 11 digits');
+                    suffix.setAttribute('pattern', '^(121|122|141)\\d{8}$');
+                    suffix.setAttribute('title', 'Settlement Account must be 11 digits starting with product code 121, 122, or 141');
                 } else {
                     // Remote / direct account
                     if (remoteCheckbox) remoteCheckbox.checked = true;
                     if (addon) addon.style.display = 'none';
                     suffix.value = fullAccount;
-                    suffix.placeholder = '8 to 17-digit account number';
+                    suffix.placeholder = '8 to 17-digit account (121/122/141...)';
                     suffix.setAttribute('maxlength', '17');
                     suffix.setAttribute('minlength', '8');
-                    suffix.setAttribute('pattern', '^\\d{8,17}$');
-                    suffix.setAttribute('title', 'Settlement Account must be between 8 and 17 numeric digits');
+                    suffix.setAttribute('pattern', '^(121|122|141)\\d{5,14}$');
+                    suffix.setAttribute('title', 'Settlement Account must be 8 to 17 digits starting with product code 121, 122, or 141');
                 }
             }
         } else {
@@ -1633,8 +1699,14 @@ function validateField(field) {
     let isValid = true;
     let errorMsg = '';
 
+    // 0. Disallowed Settlement Account Precode Check (when invalid leading digit was stripped on input)
+    if (field.id === 'settlementAccountSuffix' && field.dataset.precodeRejected === 'true') {
+        delete field.dataset.precodeRejected;
+        isValid = false;
+        errorMsg = 'Settlement Account must start with product code 121, 122, or 141';
+    }
     // 1. Required Check
-    if (field.hasAttribute('required') && val === '') {
+    else if (field.hasAttribute('required') && val === '') {
         isValid = false;
         const labelText = getFieldLabel(field);
         errorMsg = labelText ? `${labelText} is required` : 'This field is required';
@@ -2097,17 +2169,22 @@ function validateSettlementAccountDuplicacy() {
     if (!suffixInput) return;
 
     const fullAccount = getCurrentSettlementAccount();
+    const rawSuffix = suffixInput.value ? suffixInput.value.trim() : '';
+    const patternStr = suffixInput.getAttribute('pattern');
+    const matchesFormat = rawSuffix !== '' && (!patternStr || new RegExp(patternStr).test(rawSuffix));
     const appHidden = document.querySelector('input[name="id"], input#applicationId');
     const applicationId = appHidden ? appHidden.value : null;
 
-    // Must have at least 8 digits
-    if (!fullAccount || fullAccount.length < 8) {
+    // Only check duplicacy when full length and valid product code (121/122/141) format are satisfied
+    if (!fullAccount || fullAccount.length < 8 || !matchesFormat) {
         if (feedback) {
             feedback.style.display = 'none';
             feedback.innerHTML = '';
         }
-        suffixInput.setCustomValidity('');
-        suffixInput.classList.remove('is-invalid', 'is-valid');
+        if (suffixInput.validationMessage && suffixInput.validationMessage.includes('already exists')) {
+            suffixInput.setCustomValidity('');
+            validateField(suffixInput);
+        }
         return;
     }
 

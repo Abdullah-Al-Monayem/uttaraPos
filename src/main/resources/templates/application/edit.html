@@ -1062,11 +1062,17 @@
                                                         <div class="row g-2">
                                                             <div class="col-12 col-sm-6">
                                                                 <label class="f-label mb-1">Bank Name<span class="req">*</span></label>
-                                                                <input type="text" th:field="*{bankName}" id="bankNameInput" class="f-input" placeholder="e.g. Sonali Bank PLC">
+                                                                <input type="text" th:field="*{bankName}" id="bankNameInput" class="f-input"
+                                                                    th:classappend="${#fields.hasErrors('bankName') ? 'is-invalid' : ''}"
+                                                                    placeholder="e.g. Sonali Bank PLC">
+                                                                <div class="text-danger small mt-1" th:errors="*{bankName}"></div>
                                                             </div>
                                                             <div class="col-12 col-sm-6">
                                                                 <label class="f-label mb-1">Branch Name<span class="req">*</span></label>
-                                                                <input type="text" th:field="*{bankBranch}" id="bankBranchInput" class="f-input" placeholder="e.g. Motijheel Corporate Branch">
+                                                                <input type="text" th:field="*{bankBranch}" id="bankBranchInput" class="f-input"
+                                                                    th:classappend="${#fields.hasErrors('bankBranch') ? 'is-invalid' : ''}"
+                                                                    placeholder="e.g. Motijheel Corporate Branch">
+                                                                <div class="text-danger small mt-1" th:errors="*{bankBranch}"></div>
                                                             </div>
                                                             <div class="col-12">
                                                                 <label class="f-label mb-1">Routing No<span class="req">*</span></label>

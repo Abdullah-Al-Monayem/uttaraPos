@@ -7,10 +7,12 @@ import com.uttarabank.bqrmerchantacquisition.validation.enums.FeesTypeId;
 import com.uttarabank.bqrmerchantacquisition.validation.enums.PaymentMode;
 import com.uttarabank.bqrmerchantacquisition.validation.enums.SettlementProcess;
 import com.uttarabank.bqrmerchantacquisition.validation.enums.TerminalType;
+import com.uttarabank.bqrmerchantacquisition.validation.groups.SubmitGroup;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
+import jakarta.validation.groups.Default;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -71,12 +73,96 @@ class ApplicationValidationTest {
                 .build();
     }
 
+    private ApplicationFormDto createCompleteSubmitDto() {
+        ApplicationFormDto dto = createValidDto();
+        dto.setOutletName("Rahim Grocery Outlet");
+        dto.setOutletAddress("Shop #12, Motijheel C/A, Dhaka");
+        dto.setOutletLocation("Urban");
+        dto.setTradeLicenseNo("TRAD/DNCC/012345/2026");
+        dto.setTin("123456789012");
+        dto.setBin("123456789");
+        dto.setSmsNotificationMobile("01711234567");
+        return dto;
+    }
+
     @Test
     @DisplayName("Valid Application Form should pass all validations")
     void testValidApplicationForm() {
         ApplicationFormDto form = createValidDto();
         Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form);
         assertTrue(violations.isEmpty(), "Expected no violations for valid form");
+    }
+
+    @Test
+    @DisplayName("Complete Submit Application Form should pass Default and SubmitGroup validations")
+    void testCompleteSubmitApplicationFormPasses() {
+        ApplicationFormDto form = createCompleteSubmitDto();
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form, Default.class, SubmitGroup.class);
+        assertTrue(violations.isEmpty(), "Expected no violations for complete submit form");
+    }
+
+    @Test
+    @DisplayName("Draft validation (Default group) allows omitting SubmitGroup-only UI required fields")
+    void testDraftAllowsOmittingSubmitOnlyFields() {
+        ApplicationFormDto draft = createValidDto();
+        draft.setOutletName("");
+        draft.setOutletAddress("");
+        draft.setPostalCode("");
+        draft.setOutletLocation("");
+        draft.setTradeLicenseNo("");
+        draft.setTin("");
+        draft.setBin("");
+        draft.setSmsNotificationMobile("");
+
+        Set<ConstraintViolation<ApplicationFormDto>> draftViolations = validator.validate(draft, Default.class);
+        assertTrue(draftViolations.isEmpty(), "Draft validation should allow blank SubmitGroup-only fields");
+    }
+
+    @Test
+    @DisplayName("SubmitGroup enforces all UI-required Business Information fields")
+    void testSubmitGroupRejectsMissingUiRequiredFields() {
+        ApplicationFormDto form = createValidDto(); // omits outletName, outletAddress, outletLocation, tradeLicenseNo, tin, bin, smsNotificationMobile
+        form.setPostalCode("");
+
+        Set<ConstraintViolation<ApplicationFormDto>> violations = validator.validate(form, Default.class, SubmitGroup.class);
+        assertFalse(violations.isEmpty());
+
+        List<String> expectedFields = List.of(
+                "outletName", "outletAddress", "postalCode", "outletLocation",
+                "tradeLicenseNo", "tin", "bin", "smsNotificationMobile"
+        );
+        for (String field : expectedFields) {
+            assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals(field)),
+                    "Expected SubmitGroup violation for field: " + field);
+        }
+    }
+
+    @Test
+    @DisplayName("IBFT payment method requires bankName, bankBranch, and routingNo under SubmitGroup")
+    void testIbftConditionalValidationUnderSubmitGroup() {
+        ApplicationFormDto form = createCompleteSubmitDto();
+        form.setPaymentMethod("IBFT");
+        form.setBankName("");
+        form.setBankBranch(null);
+        form.setRoutingNo("");
+
+        // Draft validation remains lenient on empty IBFT fields
+        Set<ConstraintViolation<ApplicationFormDto>> draftViolations = validator.validate(form, Default.class);
+        assertTrue(draftViolations.isEmpty(), "Draft validation should allow incomplete IBFT fields");
+
+        // Final submission requires all IBFT fields
+        Set<ConstraintViolation<ApplicationFormDto>> submitViolations = validator.validate(form, Default.class, SubmitGroup.class);
+        assertFalse(submitViolations.isEmpty());
+        assertTrue(submitViolations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("bankName")));
+        assertTrue(submitViolations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("bankBranch")));
+        assertTrue(submitViolations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("routingNo")));
+
+        // Valid IBFT fields pass SubmitGroup
+        form.setBankName("Sonali Bank PLC");
+        form.setBankBranch("Motijheel Corporate Branch");
+        form.setRoutingNo("200260145");
+        submitViolations = validator.validate(form, Default.class, SubmitGroup.class);
+        assertTrue(submitViolations.isEmpty(), "Complete IBFT form should pass SubmitGroup validation");
     }
 
     @Test

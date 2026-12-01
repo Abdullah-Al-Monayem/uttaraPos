@@ -4,7 +4,9 @@ import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatu
 import com.uttarabank.bqrmerchantacquisition.domain.application.FeesType;
 import com.uttarabank.bqrmerchantacquisition.validation.annotation.BdMobileNumber;
 import com.uttarabank.bqrmerchantacquisition.validation.annotation.SettlementAccountNumber;
+import com.uttarabank.bqrmerchantacquisition.validation.annotation.ValidIbftSettlement;
 import com.uttarabank.bqrmerchantacquisition.validation.annotation.ValidTransactionLimit;
+import com.uttarabank.bqrmerchantacquisition.validation.groups.SubmitGroup;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 @AllArgsConstructor
 @Builder
 @ValidTransactionLimit
+@ValidIbftSettlement(groups = SubmitGroup.class)
 public class ApplicationFormDto {
 
     private Long id;
@@ -53,9 +56,11 @@ public class ApplicationFormDto {
     @Size(max = 150, message = "Legal Name cannot exceed 150 characters")
     private String merchantName; // Legal Name
 
+    @NotBlank(groups = SubmitGroup.class, message = "Commercial/Outlet Name is required")
     @Size(max = 150, message = "Commercial/Outlet Name cannot exceed 150 characters")
     private String outletName; // Commercial/Outlet Name
 
+    @NotBlank(groups = SubmitGroup.class, message = "Outlet Address is required")
     @Size(max = 300, message = "Outlet Address cannot exceed 300 characters")
     private String outletAddress; // Outlet Address
 
@@ -66,18 +71,23 @@ public class ApplicationFormDto {
 
     private String district;
 
+    @NotBlank(groups = SubmitGroup.class, message = "Postal Code is required")
     @Pattern(regexp = "^$|^\\d{4}$", message = "Postal code must be exactly 4 digits")
     private String postalCode;
 
+    @NotBlank(groups = SubmitGroup.class, message = "Outlet Location is required")
     @Pattern(regexp = "^$|^(?i)(Urban|Rural)$", message = "Outlet location must be either Urban or Rural")
     private String outletLocation; // Urban / Rural
 
+    @NotBlank(groups = SubmitGroup.class, message = "Trade License No. is required")
     @Size(max = 50, message = "Trade License No. cannot exceed 50 characters")
     private String tradeLicenseNo;
 
+    @NotBlank(groups = SubmitGroup.class, message = "TIN/e-TIN is required")
     @Size(max = 50, message = "TIN/e-TIN cannot exceed 50 characters")
     private String tin;
 
+    @NotBlank(groups = SubmitGroup.class, message = "BIN is required")
     @Size(max = 50, message = "BIN cannot exceed 50 characters")
     private String bin;
 
@@ -85,6 +95,7 @@ public class ApplicationFormDto {
     @BdMobileNumber
     private String contactNo;
 
+    @NotBlank(groups = SubmitGroup.class, message = "SMS Notification Mobile is required")
     @Pattern(regexp = "^$|^01[3-9]\\d{8}$", message = "SMS Notification Mobile must be a valid 11-digit Bangladeshi mobile number (01XXXXXXXXX)")
     private String smsNotificationMobile;
 

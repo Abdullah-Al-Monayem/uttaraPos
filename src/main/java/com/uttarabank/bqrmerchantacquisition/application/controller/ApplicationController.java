@@ -15,8 +15,10 @@ import com.uttarabank.bqrmerchantacquisition.domain.reference.MccCodeRepository;
 import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.user.User;
 import com.uttarabank.bqrmerchantacquisition.exception.ErrorMessageUtil;
+import com.uttarabank.bqrmerchantacquisition.validation.groups.SubmitGroup;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -460,7 +463,8 @@ public class ApplicationController {
     }
 
     @PostMapping("/create")
-    public String createApplication(@Valid @ModelAttribute("applicationForm") ApplicationFormDto formDto,
+    public String createApplication(
+            @Validated({Default.class, SubmitGroup.class}) @ModelAttribute("applicationForm") ApplicationFormDto formDto,
             BindingResult bindingResult,
             @RequestParam(value = "formToken", required = false) String formToken,
             @RequestParam(value = "clearRetainedFile", required = false) Boolean clearRetainedFile,
@@ -751,7 +755,7 @@ public class ApplicationController {
     @PostMapping("/{id}/edit")
     @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String updateApplication(@PathVariable("id") Long id,
-            @Valid @ModelAttribute("applicationForm") ApplicationFormDto formDto,
+            @Validated({Default.class, SubmitGroup.class}) @ModelAttribute("applicationForm") ApplicationFormDto formDto,
             BindingResult bindingResult,
             Model model,
             RedirectAttributes redirectAttributes) {
@@ -771,6 +775,7 @@ public class ApplicationController {
             model.addAttribute("terminalTypes", terminalTypeRepository.findAll());
             model.addAttribute("paymentModes", getAvailablePaymentModes());
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
+            applicationRepository.findById(id).ifPresent(a -> model.addAttribute("appStatus", a.getStatus()));
             model.addAttribute("activeMenu", "applications");
             return "application/edit";
         }
@@ -793,6 +798,7 @@ public class ApplicationController {
             model.addAttribute("terminalTypes", terminalTypeRepository.findAll());
             model.addAttribute("paymentModes", getAvailablePaymentModes());
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
+            applicationRepository.findById(id).ifPresent(a -> model.addAttribute("appStatus", a.getStatus()));
             model.addAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
             model.addAttribute("activeMenu", "applications");
             return "application/edit";
@@ -822,6 +828,7 @@ public class ApplicationController {
             model.addAttribute("terminalTypes", terminalTypeRepository.findAll());
             model.addAttribute("paymentModes", getAvailablePaymentModes());
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
+            applicationRepository.findById(id).ifPresent(a -> model.addAttribute("appStatus", a.getStatus()));
             model.addAttribute("activeMenu", "applications");
             return "application/edit";
         }
@@ -842,6 +849,7 @@ public class ApplicationController {
             model.addAttribute("terminalTypes", terminalTypeRepository.findAll());
             model.addAttribute("paymentModes", getAvailablePaymentModes());
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
+            applicationRepository.findById(id).ifPresent(a -> model.addAttribute("appStatus", a.getStatus()));
             model.addAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
             model.addAttribute("activeMenu", "applications");
             return "application/edit";
@@ -865,7 +873,7 @@ public class ApplicationController {
     @PostMapping("/{id}/resubmit")
     @PreAuthorize("hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'ADMIN', 'ROLE_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String resubmitApplication(@PathVariable("id") Long id,
-            @Valid @ModelAttribute("applicationForm") ApplicationFormDto formDto,
+            @Validated({Default.class, SubmitGroup.class}) @ModelAttribute("applicationForm") ApplicationFormDto formDto,
             BindingResult bindingResult,
             Model model,
             RedirectAttributes redirectAttributes) {

@@ -30,6 +30,12 @@ import com.uttarabank.bqrmerchantacquisition.domain.user.User;
 import com.uttarabank.bqrmerchantacquisition.exception.BusinessException;
 import com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException;
 import com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository;
+import com.uttarabank.bqrmerchantacquisition.validation.groups.SubmitGroup;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.groups.Default;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -60,6 +66,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -79,6 +86,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final TerminalTypeRepository terminalTypeRepository;
     private final PaymentModeRepository paymentModeRepository;
     private final com.uttarabank.bqrmerchantacquisition.application.repository.BqrApplicationStatusHistoryRepository statusHistoryRepository;
+    private Validator validator;
 
     public ApplicationServiceImpl(ApplicationRepository applicationRepository,
             BranchRepository branchRepository,
@@ -108,6 +116,18 @@ public class ApplicationServiceImpl implements ApplicationService {
         this.terminalTypeRepository = terminalTypeRepository;
         this.paymentModeRepository = paymentModeRepository;
         this.statusHistoryRepository = statusHistoryRepository;
+    }
+
+    @Autowired(required = false)
+    public void setValidator(Validator validator) {
+        this.validator = validator;
+    }
+
+    private Validator getValidator() {
+        if (this.validator == null) {
+            this.validator = Validation.buildDefaultValidatorFactory().getValidator();
+        }
+        return this.validator;
     }
 
     @Override
@@ -307,6 +327,10 @@ public class ApplicationServiceImpl implements ApplicationService {
         applyFormFields(application, formDto, currentUser);
 
         if (wasDraft) {
+            boolean hasUploadedNow = formDto.getApplicationFormFile() != null && !formDto.getApplicationFormFile().isEmpty();
+            if (!hasUploadedNow && applicationFormRepository.findByApplicationId(application.getId()).isEmpty()) {
+                throw new BusinessException("Application form document is required.");
+            }
             workflowService.submitDraft(application, currentUser);
             if (application.getApplicationNo() != null && (application.getApplicationNo().startsWith("DRAFT_") || application.getApplicationNo().startsWith("DRAFT-"))) {
                 String newAppNo = generateApplicationNumber(ApplicationStatus.SUBMITTED);
@@ -355,6 +379,11 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         Application application = getApplicationEntity(id, currentUser);
+        if (application.getStatus() != ApplicationStatus.DRAFT) {
+            throw new BusinessException("Only DRAFT applications can be submitted.");
+        }
+
+        validateApplicationForSubmission(application);
 
         workflowService.submitDraft(application, currentUser);
         if (application.getApplicationNo() != null && (application.getApplicationNo().startsWith("DRAFT_") || application.getApplicationNo().startsWith("DRAFT-"))) {
@@ -365,6 +394,25 @@ public class ApplicationServiceImpl implements ApplicationService {
         applicationRepository.save(application);
         auditService.log(currentUser.getUsername(), "SUBMIT_DRAFT", "Application", application.getApplicationNo(),
                 "Draft submitted for approval");
+    }
+
+    private void validateApplicationForSubmission(Application application) {
+        ApplicationFormDto mappedDto = applicationMapper.toFormDto(application);
+        if (mappedDto != null) {
+            Set<ConstraintViolation<ApplicationFormDto>> violations = getValidator()
+                    .validate(mappedDto, Default.class, SubmitGroup.class);
+            if (!violations.isEmpty()) {
+                String details = violations.stream()
+                        .map(ConstraintViolation::getMessage)
+                        .distinct()
+                        .collect(Collectors.joining("; "));
+                throw new BusinessException(
+                        "Cannot submit draft application until required fields are completed: " + details);
+            }
+        }
+        if (applicationFormRepository.findByApplicationId(application.getId()).isEmpty()) {
+            throw new BusinessException("Application form PDF document is required before submitting.");
+        }
     }
 
     @Override

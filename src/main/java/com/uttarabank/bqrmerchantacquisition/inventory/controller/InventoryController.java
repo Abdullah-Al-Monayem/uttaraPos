@@ -192,7 +192,8 @@ public class InventoryController {
             } else {
                 inventoryService.assignPosToTerminal(terminalId, posMachineId, principal != null ? principal.getName() : "SYSTEM");
             }
-            redirectAttributes.addFlashAttribute("successMessage", "POS hardware deployed to merchant terminal successfully.");
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "POS hardware assigned and dispatched to branch successfully.");
         } catch (Exception e) {
             log.error("Failed to assign POS hardware to terminal", e);
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());

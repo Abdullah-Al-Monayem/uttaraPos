@@ -309,23 +309,23 @@
                     <div class="card shadow-sm border-0 rounded-4 mb-4">
                         <div class="card-body p-4">
                             <form th:action="@{/audit}" method="get" id="auditFilterForm">
-                                <div class="row g-3">
+                                <div class="row g-3 align-items-end">
                                     <!-- Start Date -->
                                     <div class="col-md-6 col-lg-2">
-                                        <label class="form-label fw-bold text-dark fs-6">From Date</label>
-                                        <input type="date" name="startDate" th:value="${filter.startDate}" class="form-control form-control-lg fs-6">
+                                        <label class="form-label fw-bold text-dark fs-4 mb-1">From Date</label>
+                                        <input type="date" name="startDate" th:value="${filter.startDate}" class="form-control fs-4">
                                     </div>
 
                                     <!-- End Date -->
                                     <div class="col-md-6 col-lg-2">
-                                        <label class="form-label fw-bold text-dark fs-6">To Date</label>
-                                        <input type="date" name="endDate" th:value="${filter.endDate}" class="form-control form-control-lg fs-6">
+                                        <label class="form-label fw-bold text-dark fs-4 mb-1">To Date</label>
+                                        <input type="date" name="endDate" th:value="${filter.endDate}" class="form-control fs-4">
                                     </div>
 
                                     <!-- Action Type -->
                                     <div class="col-md-6 col-lg-2">
-                                        <label class="form-label fw-bold text-dark fs-6">Action</label>
-                                        <select name="action" class="form-select form-select-lg fs-6"
+                                        <label class="form-label fw-bold text-dark fs-4 mb-1">Action</label>
+                                        <select name="action" class="form-select fs-4"
                                             onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit();}">
                                             <option value="">All Actions</option>
                                             <option value="LOGIN" th:selected="${filter.action == 'LOGIN'}">LOGIN</option>
@@ -349,8 +349,8 @@
 
                                     <!-- Module / Entity -->
                                     <div class="col-md-6 col-lg-2">
-                                        <label class="form-label fw-bold text-dark fs-6">Module</label>
-                                        <select name="entityName" class="form-select form-select-lg fs-6"
+                                        <label class="form-label fw-bold text-dark fs-4 mb-1">Module</label>
+                                        <select name="entityName" class="form-select fs-4"
                                             onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.submit();}">
                                             <option value="">All Modules</option>
                                             <option value="Authentication" th:selected="${filter.entityName == 'Authentication'}">Authentication</option>
@@ -364,15 +364,15 @@
 
                                     <!-- Search Keyword -->
                                     <div class="col-md-12 col-lg-4">
-                                        <label class="form-label fw-bold text-dark fs-6">Search Query</label>
+                                        <label class="form-label fw-bold text-dark fs-4 mb-1">Search Query</label>
                                         <div class="input-group">
-                                            <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                                            <span class="input-group-text bg-light fs-4"><i class="bi bi-search"></i></span>
                                             <input type="text" name="searchTerm" th:value="${filter.searchTerm}"
-                                                class="form-control form-control-lg fs-6" placeholder="Username, details, entity ID, IP...">
-                                            <button type="submit" class="btn btn-primary px-3 fs-6 fw-bold" style="background-color: #006A4E; border-color: #006A4E;">
+                                                class="form-control fs-4" placeholder="Username, details, ID, IP...">
+                                            <button type="submit" class="btn btn-primary px-3 fs-4 fw-bold" style="background-color: #006A4E; border-color: #006A4E;">
                                                 Filter
                                             </button>
-                                            <a th:href="@{/audit}" class="btn btn-outline-secondary px-3 fs-6">
+                                            <a th:href="@{/audit}" class="btn btn-outline-secondary px-3 fs-4 fw-semibold">
                                                 Reset
                                             </a>
                                         </div>

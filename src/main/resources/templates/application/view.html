@@ -516,11 +516,17 @@
                                     </div>
 
                                     <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
-                                        <a th:href="@{/applications/{id}/document(id=${app.id})}" target="_blank"
+                                        <a th:if="${app.documentAvailable}" th:href="@{/applications/{id}/document(id=${app.id})}" target="_blank"
                                             class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1.5 shadow-sm px-3 py-1.5 fw-semibold"
                                             title="View attached application PDF document">
                                             <i class="bi bi-file-earmark-pdf"></i> <span>Attached PDF</span>
                                         </a>
+                                        <span th:unless="${app.documentAvailable}"
+                                            class="btn btn-sm btn-outline-secondary disabled opacity-75 d-inline-flex align-items-center gap-1.5 px-3 py-1.5 fw-semibold"
+                                            title="No application PDF document has been uploaded for this application"
+                                            aria-disabled="true">
+                                            <i class="bi bi-file-earmark-pdf"></i> <span>No Attached PDF</span>
+                                        </span>
 
                                         <th:block sec:authorize="hasAnyAuthority('POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                                             <a th:href="@{/applications/{id}/itcl-form(id=${app.id})}" target="_blank"
@@ -1354,6 +1360,11 @@
                                                     </td>
                                                     <td>
                                                         <div th:replace="~{fragments/status :: badge(${term.status})}"></div>
+                                                        <div th:if="${term.acknowledgmentFilePath != null}"
+                                                             class="text-success small mt-1 fw-semibold" style="font-size: 0.74rem;"
+                                                             th:title="${term.acknowledgmentUploadedBy != null ? 'Uploaded by ' + term.acknowledgmentUploadedBy : 'Signed slip uploaded'}">
+                                                            <i class="bi bi-file-earmark-check-fill me-1"></i> Signed Slip Uploaded
+                                                        </div>
                                                         <div th:if="${term.status.name() == 'REJECTED' and term.rejectionReason != null and !term.rejectionReason.isBlank()}"
                                                              class="text-danger small mt-1 d-inline-flex align-items-center gap-1 text-wrap"
                                                              style="font-size: 0.76rem; max-width: 190px; line-height: 1.2;">
@@ -1374,7 +1385,7 @@
                                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 py-1 table-action-menu" style="right: 0 !important; left: auto !important;">
                                                                 <!-- 1. Assign POS (HO Admin / Inventory Mgr) -->
                                                                 <th:block sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'TERMINAL_MANAGE', 'POS_ACTIVATE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
-                                                                    <li th:if="${(term.status.name() == 'APPROVED' or term.status.name() == 'QR_CODE_UPLOADED' or term.status.name() == 'QR_CODE_DOWNLOADED') and term.posSerialNumber == null}">
+                                                                    <li th:if="${(term.status.name() == 'APPROVED' or term.status.name() == 'SENT_TO_VENDOR' or term.status.name() == 'QR_CODE_UPLOADED' or term.status.name() == 'QR_CODE_DOWNLOADED') and term.posSerialNumber == null}">
                                                                         <button type="button" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2"
                                                                                 th:onclick="openAssignPosModal([[${term.id}]], [[${term.terminalName}]])">
                                                                             <i class="bi bi-cpu-fill text-success fs-6"></i>
@@ -1382,6 +1393,15 @@
                                                                         </button>
                                                                     </li>
                                                                 </th:block>
+
+                                                                <!-- Print Pre-filled Acknowledgement Slip PDF (once POS machine assigned) -->
+                                                                <li th:if="${term.posSerialNumber != null}">
+                                                                    <a class="dropdown-item text-secondary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                       th:href="@{/applications/{appId}/terminals/{termId}/acknowledgement-slip/pdf(appId=${app.id}, termId=${term.id})}" target="_blank">
+                                                                        <i class="bi bi-printer text-secondary fs-6"></i>
+                                                                        <span>Print Ack Slip PDF</span>
+                                                                    </a>
+                                                                </li>
 
                                                                 <!-- 2. Confirm Receipt (when DISPATCHED) -->
                                                                 <th:block sec:authorize="hasAnyAuthority('POS_RECEIVE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
@@ -1927,7 +1947,7 @@
                                 </option>
                             </select>
                             <div class="form-text small text-muted">
-                                Only machines with status <code>IN_STOCK</code> are listed. If the machine already has a bound SIM card, the SIM will also be automatically allocated.
+                                Only machines with status <code>IN_STOCK</code> are listed. Assigning a machine dispatches the terminal to the branch (<code>DISPATCHED</code> / In Transit).
                             </div>
                         </div>
                     </div>

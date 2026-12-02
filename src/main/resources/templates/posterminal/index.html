@@ -14,14 +14,31 @@
     <link rel="stylesheet" th:href="@{/css/pos-theme.css(v='20261202.2')}">
     <style>
         .pos-stat-card {
-            border: none;
+            border: 1px solid #e2e8f0;
             border-radius: 12px;
             transition: all 0.2s ease;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            cursor: pointer;
         }
         .pos-stat-card:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.10);
+        }
+        .pos-stat-card.active-card-success {
+            box-shadow: 0 0 0 2px #2fb344, 0 6px 16px rgba(47, 179, 68, 0.18);
+            background-color: #f6fef9 !important;
+        }
+        .pos-stat-card.active-card-primary {
+            box-shadow: 0 0 0 2px #206bc4, 0 6px 16px rgba(32, 107, 196, 0.18);
+            background-color: #f5f9ff !important;
+        }
+        .pos-stat-card.active-card-warning {
+            box-shadow: 0 0 0 2px #f59f00, 0 6px 16px rgba(245, 159, 0, 0.18);
+            background-color: #fffcf2 !important;
+        }
+        .pos-stat-card.active-card-teal {
+            box-shadow: 0 0 0 2px #006A4E, 0 6px 16px rgba(0, 106, 78, 0.18);
+            background-color: #f3fbf8 !important;
         }
         .nav-tabs .nav-link {
             font-weight: 600;
@@ -170,56 +187,77 @@
                     <!-- Metric Cards -->
                     <div class="row g-3 mb-4">
                         <div class="col-sm-6 col-lg-3">
-                            <div class="card pos-stat-card bg-white p-3 border-start border-4 border-success">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted small text-uppercase fw-bold">Active POS Deployed</div>
-                                        <div class="h1 fw-bold text-success mb-0 mt-1" th:text="${stats.activeTerminals}">0</div>
-                                    </div>
-                                    <div class="avatar bg-success-subtle text-success rounded-3">
-                                        <i class="bi bi-check2-circle fs-2"></i>
+                            <a th:href="@{/pos-terminals(status='QR_CODE_DOWNLOADED', tab='terminals', branchId=${!isBranchUser ? selectedBranchId : null}, search=${search != null and !search.isBlank() ? search : null})}"
+                               class="text-decoration-none d-block h-100"
+                               title="Show Active Deployed POS Terminals">
+                                <div class="card pos-stat-card bg-white p-3 border-start border-4 border-success h-100"
+                                     th:classappend="${activeTab != 'merchants' and selectedStatus != null and selectedStatus.name() == 'QR_CODE_DOWNLOADED' ? 'active-card-success' : ''}">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div>
+                                            <div class="text-muted small text-uppercase fw-bold">Active POS Deployed</div>
+                                            <div class="h1 fw-bold text-success mb-0 mt-1" th:text="${stats.activeTerminals}">0</div>
+                                        </div>
+                                        <div class="avatar bg-success-subtle text-success rounded-3">
+                                            <i class="bi bi-check2-circle fs-2"></i>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            </a>
                         </div>
                         <div class="col-sm-6 col-lg-3">
-                            <div class="card pos-stat-card bg-white p-3 border-start border-4 border-primary">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted small text-uppercase fw-bold">Merchants with POS</div>
-                                        <div class="h1 fw-bold text-primary mb-0 mt-1" th:text="${stats.totalMerchantsWithPos}">0</div>
-                                    </div>
-                                    <div class="avatar bg-primary-subtle text-primary rounded-3">
-                                        <i class="bi bi-shop fs-2"></i>
+                            <a th:href="@{/pos-terminals(tab='merchants', branchId=${!isBranchUser ? selectedBranchId : null}, search=${search != null and !search.isBlank() ? search : null})}"
+                               class="text-decoration-none d-block h-100"
+                               title="Show Merchants with POS">
+                                <div class="card pos-stat-card bg-white p-3 border-start border-4 border-primary h-100"
+                                     th:classappend="${activeTab == 'merchants' ? 'active-card-primary' : ''}">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div>
+                                            <div class="text-muted small text-uppercase fw-bold">Merchants with POS</div>
+                                            <div class="h1 fw-bold text-primary mb-0 mt-1" th:text="${stats.totalMerchantsWithPos}">0</div>
+                                        </div>
+                                        <div class="avatar bg-primary-subtle text-primary rounded-3">
+                                            <i class="bi bi-shop fs-2"></i>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            </a>
                         </div>
                         <div class="col-sm-6 col-lg-3">
-                            <div class="card pos-stat-card bg-white p-3 border-start border-4 border-warning">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted small text-uppercase fw-bold">Configured / In-Transit</div>
-                                        <div class="h1 fw-bold text-warning mb-0 mt-1" th:text="${stats.configuredTerminals}">0</div>
-                                    </div>
-                                    <div class="avatar bg-warning-subtle text-warning rounded-3">
-                                        <i class="bi bi-truck fs-2"></i>
+                            <a th:href="@{/pos-terminals(status='QR_CODE_UPLOADED', tab='terminals', branchId=${!isBranchUser ? selectedBranchId : null}, search=${search != null and !search.isBlank() ? search : null})}"
+                               class="text-decoration-none d-block h-100"
+                               title="Show Configured / In-Transit POS Terminals">
+                                <div class="card pos-stat-card bg-white p-3 border-start border-4 border-warning h-100"
+                                     th:classappend="${activeTab != 'merchants' and selectedStatus != null and selectedStatus.name() == 'QR_CODE_UPLOADED' ? 'active-card-warning' : ''}">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div>
+                                            <div class="text-muted small text-uppercase fw-bold">Configured / In-Transit</div>
+                                            <div class="h1 fw-bold text-warning mb-0 mt-1" th:text="${stats.configuredTerminals}">0</div>
+                                        </div>
+                                        <div class="avatar bg-warning-subtle text-warning rounded-3">
+                                            <i class="bi bi-truck fs-2"></i>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            </a>
                         </div>
                         <div class="col-sm-6 col-lg-3">
-                            <div class="card pos-stat-card bg-white p-3 border-start border-4 border-teal" style="border-left-color: #006A4E !important;">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <div>
-                                        <div class="text-muted small text-uppercase fw-bold">Total Terminals</div>
-                                        <div class="h1 fw-bold text-dark mb-0 mt-1" th:text="${stats.totalTerminals}">0</div>
-                                    </div>
-                                    <div class="avatar rounded-3" style="background-color: #d1fae5; color: #006A4E;">
-                                        <i class="bi bi-terminal fs-2"></i>
+                            <a th:href="@{/pos-terminals(tab='terminals', branchId=${!isBranchUser ? selectedBranchId : null}, search=${search != null and !search.isBlank() ? search : null})}"
+                               class="text-decoration-none d-block h-100"
+                               title="Show All POS Terminals">
+                                <div class="card pos-stat-card bg-white p-3 border-start border-4 border-teal h-100"
+                                     style="border-left-color: #006A4E !important;"
+                                     th:classappend="${activeTab != 'merchants' and selectedStatus == null ? 'active-card-teal' : ''}">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div>
+                                            <div class="text-muted small text-uppercase fw-bold">Total Terminals</div>
+                                            <div class="h1 fw-bold text-dark mb-0 mt-1" th:text="${stats.totalTerminals}">0</div>
+                                        </div>
+                                        <div class="avatar rounded-3" style="background-color: #d1fae5; color: #006A4E;">
+                                            <i class="bi bi-terminal fs-2"></i>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
+                            </a>
                         </div>
                     </div>
 
@@ -400,6 +438,15 @@
                                                                     </button>
                                                                 </li>
                                                             </th:block>
+
+                                                            <!-- Print Pre-filled Acknowledgement Slip PDF (once POS machine assigned) -->
+                                                            <li th:if="${t.posSerialNumber != null and t.applicationId != null}">
+                                                                <a class="dropdown-item text-secondary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                   th:href="@{/applications/{appId}/terminals/{termId}/acknowledgement-slip/pdf(appId=${t.applicationId}, termId=${t.terminalId})}" target="_blank">
+                                                                    <i class="bi bi-printer text-secondary fs-6"></i>
+                                                                    <span>Print Ack Slip PDF</span>
+                                                                </a>
+                                                            </li>
 
                                                             <!-- 2. Confirm Receipt (when DISPATCHED) -->
                                                             <th:block sec:authorize="hasAnyAuthority('POS_RECEIVE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
@@ -650,7 +697,7 @@
                                 </option>
                             </select>
                             <div class="form-text small text-muted">
-                                Only machines with status <code>IN_STOCK</code> are listed. If the machine has a bound SIM card, the SIM is also automatically allocated.
+                                Only machines with status <code>IN_STOCK</code> are listed. Assigning a machine dispatches the terminal to the branch (<code>DISPATCHED</code> / In Transit).
                             </div>
                         </div>
                     </div>

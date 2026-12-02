@@ -80,6 +80,7 @@ public class ApplicationController {
     private final com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService;
     private final com.uttarabank.bqrmerchantacquisition.inventory.service.InventoryService inventoryService;
     private final com.uttarabank.bqrmerchantacquisition.zone.repository.ZoneRepository zoneRepository;
+    private final com.uttarabank.bqrmerchantacquisition.application.service.PosAcknowledgementSlipPdfService posAcknowledgementSlipPdfService;
 
     public ApplicationController(ApplicationService applicationService,
             BranchRepository branchRepository,
@@ -97,7 +98,8 @@ public class ApplicationController {
             com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository applicationRepository,
             com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService itclExportService,
             com.uttarabank.bqrmerchantacquisition.inventory.service.InventoryService inventoryService,
-            com.uttarabank.bqrmerchantacquisition.zone.repository.ZoneRepository zoneRepository) {
+            com.uttarabank.bqrmerchantacquisition.zone.repository.ZoneRepository zoneRepository,
+            com.uttarabank.bqrmerchantacquisition.application.service.PosAcknowledgementSlipPdfService posAcknowledgementSlipPdfService) {
         this.applicationService = applicationService;
         this.branchRepository = branchRepository;
         this.districtRepository = districtRepository;
@@ -115,6 +117,7 @@ public class ApplicationController {
         this.itclExportService = itclExportService;
         this.inventoryService = inventoryService;
         this.zoneRepository = zoneRepository;
+        this.posAcknowledgementSlipPdfService = posAcknowledgementSlipPdfService;
     }
 
     @ModelAttribute("userBranchCode")
@@ -1113,5 +1116,25 @@ public class ApplicationController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(new org.springframework.core.io.InputStreamResource(stream));
+    }
+
+    @GetMapping("/{id}/terminals/{terminalId}/acknowledgement-slip/pdf")
+    public Object downloadAcknowledgementSlipTemplatePdf(
+            @PathVariable("id") Long id,
+            @PathVariable("terminalId") Long terminalId,
+            RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = dashboardService.getCurrentUser();
+            java.io.ByteArrayInputStream stream = posAcknowledgementSlipPdfService
+                    .generateAcknowledgementSlipPdf(id, terminalId, currentUser);
+            String filename = "POS_Acknowledgement_Slip_App" + id + "_T" + terminalId + ".pdf";
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .body(new org.springframework.core.io.InputStreamResource(stream));
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
+            return "redirect:/applications/" + id;
+        }
     }
 }

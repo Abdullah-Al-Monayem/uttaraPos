@@ -978,6 +978,15 @@ public class ApplicationServiceImpl implements ApplicationService {
             dto.setApprovedByFullName(approval.getChangedBy().getFullName());
         }
 
+        applicationFormRepository.findByApplicationId(application.getId()).ifPresent(doc -> {
+            if (doc.getFilePath() != null && !doc.getFilePath().isBlank()) {
+                Path file = Paths.get(doc.getFilePath()).toAbsolutePath().normalize();
+                if (Files.exists(file) && Files.isReadable(file)) {
+                    dto.setApplicationFormFileName(file.getFileName().toString());
+                }
+            }
+        });
+
         return dto;
     }
 

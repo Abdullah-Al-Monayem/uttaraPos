@@ -596,11 +596,27 @@
         return wrap;
     }
 
+    function disableBootstrapDropdownConflict(root) {
+        const scope = root || document;
+        if (!scope.querySelectorAll) return;
+        scope.querySelectorAll('.table-action-btn[data-bs-toggle="dropdown"]').forEach(btn => {
+            btn.removeAttribute('data-bs-toggle');
+            btn.removeAttribute('data-bs-display');
+            if (window.bootstrap && window.bootstrap.Dropdown) {
+                const inst = window.bootstrap.Dropdown.getInstance(btn);
+                if (inst && typeof inst.dispose === 'function') {
+                    inst.dispose();
+                }
+            }
+        });
+    }
+
     /**
      * Scans and upgrades all eligible <select> elements in the container
      */
     function initAll(container) {
         const root = container || document;
+        disableBootstrapDropdownConflict(root);
         const selects = root.querySelectorAll('select:not([data-pos-upgraded])');
         selects.forEach(sel => {
             upgradeSelect(sel);
@@ -643,6 +659,7 @@
     // Watch for dynamically inserted modals and content
     const bodyObserver = new MutationObserver(function (mutations) {
         let hasNewSelects = false;
+        let hasNewActionBtns = false;
         mutations.forEach(mut => {
             mut.addedNodes.forEach(node => {
                 if (node.nodeType === 1) {
@@ -651,11 +668,17 @@
                     } else if (node.querySelectorAll && node.querySelectorAll('select:not([data-pos-upgraded])').length > 0) {
                         hasNewSelects = true;
                     }
+                    if ((node.matches && node.matches('.table-action-btn[data-bs-toggle="dropdown"]')) ||
+                        (node.querySelectorAll && node.querySelectorAll('.table-action-btn[data-bs-toggle="dropdown"]').length > 0)) {
+                        hasNewActionBtns = true;
+                    }
                 }
             });
         });
         if (hasNewSelects) {
             initAll();
+        } else if (hasNewActionBtns) {
+            disableBootstrapDropdownConflict(document);
         }
     });
 
@@ -668,25 +691,77 @@
     }
 
     // Universal Table Action Menu (3-dot button) Handler
+    function closeAllActionMenus() {
+        document.querySelectorAll('.table-action-menu.show').forEach(m => {
+            m.classList.remove('show');
+            m.style.position = '';
+            m.style.top = '';
+            m.style.left = '';
+            m.style.right = '';
+            m.style.bottom = '';
+            m.style.marginTop = '';
+            m.style.visibility = '';
+            const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
+            if (b) b.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    function positionActionMenu(btn, menu) {
+        // Measure CSS pixel scale accurately (handles body { zoom: 0.9 } in all Chromium versions)
+        menu.style.setProperty('position', 'fixed', 'important');
+        menu.style.setProperty('right', 'auto', 'important');
+        menu.style.setProperty('bottom', 'auto', 'important');
+        menu.style.setProperty('margin-top', '0px', 'important');
+        menu.style.setProperty('transform', 'none', 'important');
+        menu.style.setProperty('visibility', 'hidden', 'important');
+        menu.style.setProperty('top', '0px', 'important');
+        menu.style.setProperty('left', '0px', 'important');
+        menu.classList.add('show');
+
+        const rect0 = menu.getBoundingClientRect();
+        menu.style.setProperty('top', '100px', 'important');
+        const rect100 = menu.getBoundingClientRect();
+        const scale = (rect100.top - rect0.top) / 100 || 1;
+
+        const btnRect = btn.getBoundingClientRect();
+        const menuW = rect0.width || 210;
+        const menuH = rect0.height || 160;
+        const vw = window.innerWidth || document.documentElement.clientWidth;
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const pad = 8;
+
+        let targetTop = btnRect.bottom + 4;
+        if (vh - btnRect.bottom < menuH + pad && btnRect.top > vh - btnRect.bottom) {
+            targetTop = Math.max(pad, btnRect.top - menuH - 4);
+        }
+
+        let targetLeft = btnRect.right - menuW;
+        if (targetLeft < pad) targetLeft = pad;
+        if (targetLeft + menuW > vw - pad) targetLeft = Math.max(pad, vw - menuW - pad);
+
+        menu.style.setProperty('top', ((targetTop - rect0.top) / scale) + 'px', 'important');
+        menu.style.setProperty('left', ((targetLeft - rect0.left) / scale) + 'px', 'important');
+        menu.style.setProperty('visibility', 'visible', 'important');
+    }
+
     document.addEventListener('click', function (e) {
         const actionBtn = e.target.closest('.table-action-btn');
         if (actionBtn) {
             e.preventDefault();
             e.stopPropagation();
+            if (actionBtn.hasAttribute('data-bs-toggle')) {
+                actionBtn.removeAttribute('data-bs-toggle');
+                actionBtn.removeAttribute('data-bs-display');
+            }
             const parentDropdown = actionBtn.closest('.dropdown');
             const menu = parentDropdown ? parentDropdown.querySelector('.dropdown-menu') : null;
             if (!menu) return;
 
             const isShown = menu.classList.contains('show');
-            // Close all open action menus across page
-            document.querySelectorAll('.table-action-menu.show').forEach(m => {
-                m.classList.remove('show');
-                const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
-                if (b) b.setAttribute('aria-expanded', 'false');
-            });
+            closeAllActionMenus();
 
             if (!isShown) {
-                menu.classList.add('show');
+                positionActionMenu(actionBtn, menu);
                 actionBtn.setAttribute('aria-expanded', 'true');
             }
             return;
@@ -694,12 +769,20 @@
 
         // Close open action menus on outside click
         if (!e.target.closest('.table-action-menu')) {
-            document.querySelectorAll('.table-action-menu.show').forEach(m => {
-                m.classList.remove('show');
-                const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
-                if (b) b.setAttribute('aria-expanded', 'false');
-            });
+            closeAllActionMenus();
         }
     });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeAllActionMenus();
+        }
+    });
+
+    window.addEventListener('resize', closeAllActionMenus);
+    document.addEventListener('scroll', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.table-action-menu')) return;
+        closeAllActionMenus();
+    }, true);
 
 })(window, document);

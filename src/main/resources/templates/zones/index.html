@@ -594,6 +594,7 @@
         <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content border-0 shadow-lg rounded-3">
                 <form id="deleteZoneForm" method="post">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div class="modal-header border-bottom bg-danger text-white py-3">
                         <h5 class="modal-title fw-bold text-white">
                             <i class="bi bi-exclamation-triangle-fill me-2"></i>Delete Zone

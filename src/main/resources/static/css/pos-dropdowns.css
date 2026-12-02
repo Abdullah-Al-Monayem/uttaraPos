@@ -49,13 +49,8 @@ td .dropdown,
 .table-action-menu,
 .dropdown-menu.table-action-menu,
 .dropdown-menu-end.table-action-menu {
-    right: 0 !important;
-    left: auto !important;
-    top: 100% !important;
-    margin-top: 4px !important;
     min-width: 200px !important;
     max-width: 260px !important;
-    transform: none !important;
     z-index: 1060 !important;
 }
 

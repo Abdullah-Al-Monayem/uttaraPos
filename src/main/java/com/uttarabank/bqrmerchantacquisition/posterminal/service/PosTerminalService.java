@@ -41,6 +41,50 @@ public class PosTerminalService {
         return terminalPage.map(this::mapToViewDto);
     }
 
+    public Page<PosTerminalViewDto> searchBranchReceiveTerminals(Long branchId, List<TerminalStatus> statuses, String search, Pageable pageable) {
+        String cleanSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+        List<TerminalStatus> effectiveStatuses = (statuses != null && !statuses.isEmpty())
+                ? statuses
+                : List.of(
+                        TerminalStatus.DISPATCHED,
+                        TerminalStatus.RECEIVED_BY_BRANCH,
+                        TerminalStatus.ACKNOWLEDGMENT_UPLOADED,
+                        TerminalStatus.QR_CODE_DOWNLOADED
+                );
+        Page<Terminal> terminalPage = terminalRepository.searchBranchReceiveTerminals(branchId, effectiveStatuses, cleanSearch, pageable);
+        return terminalPage.map(this::mapToViewDto);
+    }
+
+    public Map<String, Object> getBranchReceiveStats(Long branchId) {
+        Map<String, Object> stats = new HashMap<>();
+        long dispatchedCount = terminalRepository.countByBranchAndStatus(branchId, TerminalStatus.DISPATCHED);
+        long receivedCount = terminalRepository.countByBranchAndStatus(branchId, TerminalStatus.RECEIVED_BY_BRANCH);
+        long ackUploadedCount = terminalRepository.countByBranchAndStatus(branchId, TerminalStatus.ACKNOWLEDGMENT_UPLOADED);
+        long activatedCount = terminalRepository.countByBranchAndStatus(branchId, TerminalStatus.QR_CODE_DOWNLOADED);
+
+        stats.put("dispatchedCount", dispatchedCount);
+        stats.put("receivedCount", receivedCount);
+        stats.put("ackUploadedCount", ackUploadedCount);
+        stats.put("activatedCount", activatedCount);
+        stats.put("actionableCount", dispatchedCount + receivedCount);
+        stats.put("allCount", dispatchedCount + receivedCount + ackUploadedCount + activatedCount);
+        return stats;
+    }
+
+    public void verifyBranchAccess(Long terminalId, com.uttarabank.bqrmerchantacquisition.domain.user.User user) {
+        if (user == null || !user.isBranchScoped()) {
+            return;
+        }
+        Terminal terminal = terminalRepository.findById(terminalId)
+                .orElseThrow(() -> new IllegalArgumentException("Terminal not found: " + terminalId));
+        Application app = terminal.getApplication();
+        if (user.getBranch() == null || app == null || app.getBranch() == null
+                || user.getBranch().getId() != app.getBranch().getId()) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Access Denied: You can only access POS terminals belonging to your assigned branch.");
+        }
+    }
+
     public List<MerchantPosSummaryDto> getMerchantPosSummaries(Long branchId, String search) {
         String cleanSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
         List<Application> applications = applicationRepository.findForPosMerchantSummary(branchId, cleanSearch);

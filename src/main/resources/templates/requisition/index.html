@@ -29,14 +29,13 @@
                     <!-- Header -->
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
                         <div>
-                            <h2 class="fw-bold text-dark mb-1 fs-1">
+                            <h2 class="fw-bold text-dark mb-0 fs-1">
                                 <i class="bi bi-receipt-cutoff me-2" style="color: var(--ubl-primary);"></i> Roll Paper Requisitions
                             </h2>
-                            <p class="text-muted mb-0 fs-5">Branch maker requisition submission and POS Admin dispatch tracking.</p>
                         </div>
-                        <div sec:authorize="hasAuthority('REQUISITION_CREATE') or hasRole('BRANCH_MAKER') or hasRole('ADMIN')">
+                        <div sec:authorize="hasAnyAuthority('REQUISITION_CREATE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                             <button type="button" class="btn text-white rounded-pill px-3 shadow-sm border-0 fw-semibold" style="background-color: #006A4E;" data-bs-toggle="modal" data-bs-target="#newRequisitionModal">
-                                <i class="bi bi-plus-lg me-1"></i> New Roll Paper Requisition
+                                <i class="bi bi-plus-lg me-1"></i> New Requisition
                             </button>
                         </div>
                     </div>
@@ -90,7 +89,7 @@
                                         <th>Qty Approved</th>
                                         <th>Status</th>
                                         <th>Requested Date</th>
-                                        <th class="text-end" style="width: 50px;">Actions</th>
+                                        <th class="text-end" style="width: 155px;">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -125,32 +124,53 @@
                                             </span>
                                         </td>
                                         <td class="small text-muted" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy')}">Date</td>
-                                        <td class="pe-3 py-2 text-end text-nowrap" style="width: 50px;">
-                                            <div class="dropdown" style="position: relative; display: inline-block;">
-                                                <button class="btn btn-sm table-action-btn" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" title="Actions">
-                                                    <i class="bi bi-three-dots-vertical"></i>
-                                                </button>
-                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border table-action-menu py-1" style="right: 0 !important; left: auto !important;">
-                                                    <li th:if="${r.application != null}">
-                                                        <a class="dropdown-item py-2" th:href="@{/applications/{id}(id=${r.application.id})}">
-                                                            <i class="bi bi-eye me-2 text-primary"></i> View Application
-                                                        </a>
-                                                    </li>
-                                                    <li th:if="${r.status.name() == 'PENDING'}" sec:authorize="hasAuthority('REQUISITION_APPROVE') or hasRole('CD_ADMIN') or hasRole('ADMIN')">
-                                                        <form th:action="@{/requisitions/{id}/approve(id=${r.id})}" method="post" class="m-0 p-0">
-                                                            <button type="submit" class="dropdown-item py-2 text-success fw-semibold">
-                                                                <i class="bi bi-check-lg me-2 text-success"></i> Approve
-                                                            </button>
-                                                        </form>
-                                                    </li>
-                                                    <li th:if="${r.status.name() == 'APPROVED'}" sec:authorize="hasAuthority('REQUISITION_APPROVE') or hasRole('CD_ADMIN') or hasRole('ADMIN')">
-                                                        <form th:action="@{/requisitions/{id}/dispatch(id=${r.id})}" method="post" class="m-0 p-0">
-                                                            <button type="submit" class="dropdown-item py-2 text-primary fw-semibold">
-                                                                <i class="bi bi-truck me-2 text-primary"></i> Dispatch
-                                                            </button>
-                                                        </form>
-                                                    </li>
-                                                </ul>
+                                        <td class="pe-3 py-2 text-end text-nowrap">
+                                            <div class="d-inline-flex align-items-center gap-1">
+                                                <form th:if="${r.status.name() == 'DISPATCHED'}"
+                                                      sec:authorize="hasAnyAuthority('REQUISITION_RECEIVE', 'REQUISITION_CREATE', 'POS_RECEIVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')"
+                                                      th:action="@{/requisitions/{id}/receive(id=${r.id})}"
+                                                      method="post"
+                                                      class="m-0 d-inline"
+                                                      onsubmit="return confirm('Confirm receipt of roll paper at branch?')">
+                                                    <input type="hidden" name="returnUrl" value="/requisitions">
+                                                    <button type="submit" class="btn btn-sm text-white rounded-pill px-2 fw-semibold" style="background-color: #006A4E;">
+                                                        <i class="bi bi-box-seam me-1"></i> Receive
+                                                    </button>
+                                                </form>
+                                                <div class="dropdown" style="position: relative; display: inline-block;">
+                                                    <button class="btn btn-sm table-action-btn" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" title="Actions">
+                                                        <i class="bi bi-three-dots-vertical"></i>
+                                                    </button>
+                                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border table-action-menu py-1" style="right: 0 !important; left: auto !important;">
+                                                        <li th:if="${r.application != null}">
+                                                            <a class="dropdown-item py-2" th:href="@{/applications/{id}(id=${r.application.id})}">
+                                                                <i class="bi bi-eye me-2 text-primary"></i> View Application
+                                                            </a>
+                                                        </li>
+                                                        <li th:if="${r.status.name() == 'PENDING'}" sec:authorize="hasAnyAuthority('REQUISITION_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                            <form th:action="@{/requisitions/{id}/approve(id=${r.id})}" method="post" class="m-0 p-0">
+                                                                <button type="submit" class="dropdown-item py-2 text-success fw-semibold">
+                                                                    <i class="bi bi-check-lg me-2 text-success"></i> Approve
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        <li th:if="${r.status.name() == 'APPROVED'}" sec:authorize="hasAnyAuthority('REQUISITION_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                            <form th:action="@{/requisitions/{id}/dispatch(id=${r.id})}" method="post" class="m-0 p-0">
+                                                                <button type="submit" class="dropdown-item py-2 text-primary fw-semibold">
+                                                                    <i class="bi bi-truck me-2 text-primary"></i> Dispatch
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        <li th:if="${r.status.name() == 'DISPATCHED'}" sec:authorize="hasAnyAuthority('REQUISITION_RECEIVE', 'REQUISITION_CREATE', 'POS_RECEIVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                            <form th:action="@{/requisitions/{id}/receive(id=${r.id})}" method="post" class="m-0 p-0" onsubmit="return confirm('Confirm receipt of roll paper at branch?')">
+                                                                <input type="hidden" name="returnUrl" value="/requisitions">
+                                                                <button type="submit" class="dropdown-item py-2 text-success fw-semibold">
+                                                                    <i class="bi bi-box-seam me-2 text-success"></i> Confirm Receipt
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    </ul>
+                                                </div>
                                             </div>
                                         </td>
                                     </tr>

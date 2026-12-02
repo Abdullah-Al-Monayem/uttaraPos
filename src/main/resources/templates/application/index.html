@@ -380,16 +380,16 @@
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table table-vcenter table-hover align-middle mb-0 w-100" style="min-width: 980px;">
+                            <table class="table table-vcenter table-hover align-middle mb-0 w-100">
                                 <thead style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
                                     <tr class="text-uppercase tracking-wide" style="font-size: 0.76rem; font-weight: 700; color: #475569; letter-spacing: 0.5px;">
-                                        <th class="ps-3 py-2.5" style="width: 175px;">Application No</th>
-                                        <th class="py-2.5" style="width: 230px;">Merchant & Owner</th>
-                                        <th class="py-2.5" style="width: 190px;">Settlement Account</th>
-                                        <th class="py-2.5" style="width: 145px;">Mobile No</th>
-                                        <th class="py-2.5" style="width: 170px;" th:if="${!isBranchUser}">Branch</th>
-                                        <th class="py-2.5 text-center" style="width: 200px;">Status</th>
-                                        <th class="pe-3 py-2.5 text-end" style="width: 50px;">Action</th>
+                                        <th class="ps-3 py-2.5" style="min-width: 145px;">Application No</th>
+                                        <th class="py-2.5" style="min-width: 170px;">Merchant & Owner</th>
+                                        <th class="py-2.5" style="min-width: 150px;">Settlement Account</th>
+                                        <th class="py-2.5" style="min-width: 120px;">Mobile No</th>
+                                        <th class="py-2.5" style="min-width: 130px;" th:if="${!isBranchUser}">Branch</th>
+                                        <th class="py-2.5 text-center" style="min-width: 140px;">Status</th>
+                                        <th class="pe-3 py-2.5 text-end" style="width: 56px;">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -412,9 +412,9 @@
 
                                         <!-- Merchant & Owner -->
                                         <td class="py-2.5">
-                                            <div class="fw-bold text-dark text-truncate" style="font-size: 0.88rem; max-width: 220px;" th:title="${app.merchantName}" th:text="${app.merchantName}">Merchant Name</div>
-                                            <div class="text-muted fw-medium mt-0.5 text-truncate" style="font-size: 0.78rem; max-width: 220px;" th:title="${app.ownerName}">
-                                                <span th:text="${app.ownerName != null and !app.ownerName.isBlank() ? app.ownerName : 'â€”'}">Owner Name</span>
+                                            <div class="fw-bold text-dark text-truncate" style="font-size: 0.88rem; max-width: 190px;" th:title="${app.merchantName}" th:text="${app.merchantName}">Merchant Name</div>
+                                            <div class="text-muted fw-medium mt-0.5 text-truncate" style="font-size: 0.78rem; max-width: 190px;" th:title="${app.ownerName}">
+                                                <span th:text="${app.ownerName != null and !app.ownerName.isBlank() ? app.ownerName : '—'}">Owner Name</span>
                                                 <span th:if="${app.businessType != null and !app.businessType.isBlank()}"> &bull; <span class="badge bg-light text-secondary border px-1.5 py-0.5" style="font-size: 0.70rem;" th:text="${app.businessType}">Retail</span></span>
                                             </div>
                                         </td>
@@ -422,7 +422,7 @@
                                         <!-- Settlement Account -->
                                         <td class="py-2.5 text-nowrap">
                                             <div class="fw-bold text-dark text-nowrap" style="font-family: 'Consolas', 'Courier New', monospace; font-size: 0.86rem; letter-spacing: 0.3px;" th:title="${app.settlementAccount}" th:text="${app.settlementAccount}">01274444444444</div>
-                                            <div class="text-muted fw-medium mt-0.5 text-truncate" style="font-size: 0.76rem; max-width: 180px;" th:title="${app.accountName}" th:text="${app.accountName != null ? app.accountName : 'â€”'}">Account Title</div>
+                                            <div class="text-muted fw-medium mt-0.5 text-truncate" style="font-size: 0.76rem; max-width: 160px;" th:title="${app.accountName}" th:text="${app.accountName != null ? app.accountName : '—'}">Account Title</div>
                                         </td>
 
                                         <!-- Mobile -->
@@ -434,10 +434,10 @@
                                         </td>
 
                                         <!-- Branch (Hidden for Branch Users) -->
-                                        <td class="py-2.5 text-nowrap" th:if="${!isBranchUser}">
-                                            <span class="badge bg-light text-dark fw-semibold border px-2.5 py-1 rounded-3 shadow-none text-nowrap d-inline-block" style="font-size: 0.78rem;" th:title="${app.branchName}">
-                                                <i class="bi bi-building me-1 text-muted"></i>
-                                                <span th:text="${app.branchName}">Principal Branch</span>
+                                        <td class="py-2.5" th:if="${!isBranchUser}">
+                                            <span class="badge bg-light text-dark fw-semibold border px-2 py-1 rounded-3 shadow-none text-truncate d-inline-flex align-items-center" style="font-size: 0.76rem; max-width: 155px;" th:title="${app.branchName}">
+                                                <i class="bi bi-building me-1 text-muted flex-shrink-0"></i>
+                                                <span class="text-truncate" th:text="${app.branchName}">Principal Branch</span>
                                             </span>
                                         </td>
 
@@ -635,41 +635,6 @@
     <!-- Bootstrap Core JS -->
     <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
-    <script th:src="@{/js/pos-dropdowns.js}"></script>
-    <script>
-        // Dedicated 3-dot action button toggle for table rows
-        document.addEventListener('click', function(e) {
-            const btn = e.target.closest('.table-action-btn');
-            if (btn) {
-                e.preventDefault();
-                e.stopPropagation();
-                const dropdown = btn.closest('.dropdown');
-                const menu = dropdown ? dropdown.querySelector('.dropdown-menu') : null;
-                if (!menu) return;
-
-                const isOpen = menu.classList.contains('show');
-                document.querySelectorAll('.table-action-menu.show').forEach(m => {
-                    m.classList.remove('show');
-                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
-                    if (b) b.setAttribute('aria-expanded', 'false');
-                });
-
-                if (!isOpen) {
-                    menu.classList.add('show');
-                    btn.setAttribute('aria-expanded', 'true');
-                }
-                return;
-            }
-
-            if (!e.target.closest('.table-action-menu')) {
-                document.querySelectorAll('.table-action-menu.show').forEach(m => {
-                    m.classList.remove('show');
-                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
-                    if (b) b.setAttribute('aria-expanded', 'false');
-                });
-            }
-        });
-    </script>
     <style>
         .branch-filter-opt:hover, .branch-filter-opt:focus {
             background-color: #f1f5f9;

@@ -205,6 +205,9 @@
             padding: 10px 12px;
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             height: 100%;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
@@ -236,6 +239,12 @@
             font-size: 0.88rem;
             color: #1F2937;
             margin-bottom: 0;
+            min-width: 0;
+        }
+
+        .doc-check-label span {
+            min-width: 0;
+            overflow-wrap: anywhere;
         }
 
         .doc-check-label input[type="checkbox"] {
@@ -243,12 +252,15 @@
             width: 1.15rem;
             height: 1.15rem;
             cursor: pointer;
+            flex-shrink: 0;
         }
 
         .doc-upload-box {
             margin-top: 8px;
             padding-top: 8px;
             border-top: 1px dashed #D1D5DB;
+            width: 100%;
+            min-width: 0;
         }
 
         /* Modern Dropzone Box */
@@ -260,6 +272,9 @@
             text-align: center;
             cursor: pointer;
             transition: all 0.2s ease;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
         }
 
         .doc-dropzone:hover, .doc-dropzone.dragover {
@@ -273,6 +288,11 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
+            min-width: 0;
+        }
+
+        .doc-dropzone-inner > div {
+            min-width: 0;
         }
 
         .doc-dropzone-icon {
@@ -287,14 +307,24 @@
             color: #1E293B;
             display: block;
             line-height: 1.2;
-            white-space: nowrap;
+            white-space: normal;
+            overflow-wrap: break-word;
         }
 
         .doc-dropzone-sub {
             font-size: 0.68rem;
             color: #64748B;
             display: block;
-            white-space: nowrap;
+            white-space: normal;
+            overflow-wrap: break-word;
+        }
+
+        .section-box {
+            min-width: 0;
+        }
+
+        .section-box .row > * {
+            min-width: 0;
         }
 
         /* Modern Attached File Preview */
@@ -305,6 +335,9 @@
             padding: 6px 8px;
             box-shadow: 0 2px 6px rgba(16, 185, 129, 0.1);
             animation: docPreviewFadeIn 0.2s ease-out;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
         }
 
         @keyframes docPreviewFadeIn {

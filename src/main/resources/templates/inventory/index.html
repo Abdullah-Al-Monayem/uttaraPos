@@ -58,12 +58,11 @@
                     <!-- Header & Quick Actions -->
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
                         <div>
-                            <h2 class="fw-bold text-dark mb-1 fs-1">
+                            <h2 class="fw-bold text-dark mb-0 fs-1">
                                 <i class="bi bi-cpu me-2" style="color: var(--ubl-primary);"></i> POS &amp; SIM Inventory
                             </h2>
-                            <p class="text-muted mb-0 fs-5">Manage hardware stock, POS machines, and SIM card lifecycle.</p>
                         </div>
-                        <div class="d-flex gap-2" sec:authorize="hasAuthority('INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')">
+                        <div class="d-flex gap-2" sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                             <button type="button" class="btn text-white rounded-pill px-3 shadow-sm border-0 fw-semibold" style="background-color: #006A4E;" data-bs-toggle="modal" data-bs-target="#addMachineModal" onclick="openAddMachineModal()">
                                 <i class="bi bi-plus-lg me-1"></i> Add POS Machine
                             </button>
@@ -251,7 +250,7 @@
                                                     </div>
                                                 </td>
                                                 <td class="text-end pe-3" style="width: 50px;">
-                                                    <div class="dropdown" style="position: relative; display: inline-block;" sec:authorize="hasAuthority('INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')">
+                                                    <div class="dropdown" style="position: relative; display: inline-block;" sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'APP_VIEW', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                                                         <button class="btn btn-sm table-action-btn"
                                                                 type="button"
                                                                 data-bs-toggle="dropdown"
@@ -262,27 +261,29 @@
                                                         </button>
                                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 py-1 table-action-menu" style="right: 0 !important; left: auto !important;">
                                                             <!-- Bind SIM -->
-                                                            <li th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard == null}">
-                                                                <button type="button" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2"
-                                                                        th:data-machine-id="${m.id}"
-                                                                        th:data-serial-number="${m.serialNumber}"
-                                                                        onclick="openBindSimModalFromBtn(this)">
-                                                                    <i class="bi bi-link-45deg text-success fs-6"></i>
-                                                                    <span>Bind SIM Card</span>
-                                                                </button>
-                                                            </li>
-                                                            <!-- Unbind SIM -->
-                                                            <li th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard != null}">
-                                                                <form th:action="@{/inventory/machines/{id}/unbind-sim(id=${m.id})}" method="post" class="m-0 p-0"
-                                                                      onsubmit="return confirm('Unbind SIM from this POS machine?')">
-                                                                    <button type="submit" class="dropdown-item text-danger fw-medium py-2 d-flex align-items-center gap-2">
-                                                                        <i class="bi bi-x-circle text-danger fs-6"></i>
-                                                                        <span>Unbind SIM Card</span>
+                                                            <th:block sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                                <li th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard == null}">
+                                                                    <button type="button" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2"
+                                                                            th:data-machine-id="${m.id}"
+                                                                            th:data-serial-number="${m.serialNumber}"
+                                                                            onclick="openBindSimModalFromBtn(this)">
+                                                                        <i class="bi bi-link-45deg text-success fs-6"></i>
+                                                                        <span>Bind SIM Card</span>
                                                                     </button>
-                                                                </form>
-                                                            </li>
+                                                                </li>
+                                                                <!-- Unbind SIM -->
+                                                                <li th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard != null}">
+                                                                    <form th:action="@{/inventory/machines/{id}/unbind-sim(id=${m.id})}" method="post" class="m-0 p-0"
+                                                                          onsubmit="return confirm('Unbind SIM from this POS machine?')">
+                                                                        <button type="submit" class="dropdown-item text-danger fw-medium py-2 d-flex align-items-center gap-2">
+                                                                            <i class="bi bi-x-circle text-danger fs-6"></i>
+                                                                            <span>Unbind SIM Card</span>
+                                                                        </button>
+                                                                    </form>
+                                                                </li>
+                                                            </th:block>
                                                             <!-- View Application (if allocated) -->
-                                                            <li th:if="${m.allocatedTerminal != null and m.allocatedTerminal.application != null}">
+                                                            <li th:if="${m.allocatedTerminal != null and m.allocatedTerminal.application != null}" sec:authorize="hasAnyAuthority('APP_VIEW', 'INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                                                                 <a class="dropdown-item text-primary fw-medium py-2 d-flex align-items-center gap-2"
                                                                    th:href="@{/applications/{id}(id=${m.allocatedTerminal.application.id})}">
                                                                     <i class="bi bi-eye text-primary fs-6"></i>
@@ -514,6 +515,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-4 shadow border-0">
                 <form id="bindSimForm" method="post">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div class="modal-header border-0 pb-0">
                         <h5 class="modal-title fw-bold fs-4"><i class="bi bi-link-45deg me-2 text-success"></i> Bind SIM Card with POS Machine</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -548,41 +550,7 @@
     <!-- Scripts: Bootstrap & Tabler -->
     <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
-    <script th:src="@{/js/pos-dropdowns.js}"></script>
     <script>
-        // Dedicated 3-dot action button toggle for table rows
-        document.addEventListener('click', function(e) {
-            const btn = e.target.closest('.table-action-btn');
-            if (btn) {
-                e.preventDefault();
-                e.stopPropagation();
-                const dropdown = btn.closest('.dropdown');
-                const menu = dropdown ? dropdown.querySelector('.dropdown-menu') : null;
-                if (!menu) return;
-
-                const isOpen = menu.classList.contains('show');
-                document.querySelectorAll('.table-action-menu.show').forEach(m => {
-                    m.classList.remove('show');
-                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
-                    if (b) b.setAttribute('aria-expanded', 'false');
-                });
-
-                if (!isOpen) {
-                    menu.classList.add('show');
-                    btn.setAttribute('aria-expanded', 'true');
-                }
-                return;
-            }
-
-            if (!e.target.closest('.table-action-menu')) {
-                document.querySelectorAll('.table-action-menu.show').forEach(m => {
-                    m.classList.remove('show');
-                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
-                    if (b) b.setAttribute('aria-expanded', 'false');
-                });
-            }
-        });
-
         function openAddMachineModal() {
             const modalEl = document.getElementById('addMachineModal');
             if (modalEl && window.bootstrap) {

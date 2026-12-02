@@ -33,7 +33,7 @@ public class InventoryController {
     private final InventoryService inventoryService;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('INVENTORY_VIEW') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INVENTORY_VIEW', 'INVENTORY_MANAGE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String index(
             @RequestParam(required = false) String tab,
             @RequestParam(required = false) PosMachineStatus machineStatus,
@@ -91,7 +91,7 @@ public class InventoryController {
     }
 
     @PostMapping("/machines")
-    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String addMachine(
             @Valid @ModelAttribute("machineForm") PosMachineFormDto formDto,
             BindingResult bindingResult,
@@ -118,7 +118,7 @@ public class InventoryController {
     }
 
     @PostMapping("/sim-cards")
-    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String addSimCard(
             @Valid @ModelAttribute("simForm") SimCardFormDto formDto,
             BindingResult bindingResult,
@@ -141,11 +141,11 @@ public class InventoryController {
             redirectAttributes.addFlashAttribute("simForm", formDto);
         }
 
-        return "redirect:/inventory";
+        return "redirect:/inventory?tab=sims";
     }
 
     @PostMapping("/machines/{id}/bind-sim")
-    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String bindSim(
             @PathVariable Long id,
             @RequestParam Long simCardId,
@@ -162,7 +162,7 @@ public class InventoryController {
     }
 
     @PostMapping("/machines/{id}/unbind-sim")
-    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String unbindSim(
             @PathVariable Long id,
             Principal principal,
@@ -178,7 +178,7 @@ public class InventoryController {
     }
 
     @PostMapping("/assign-terminal")
-    @PreAuthorize("hasAuthority('INVENTORY_MANAGE') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('INVENTORY_MANAGE', 'TERMINAL_MANAGE', 'POS_ACTIVATE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String assignToTerminal(
             @RequestParam Long terminalId,
             @RequestParam Long posMachineId,
@@ -197,7 +197,19 @@ public class InventoryController {
             log.error("Failed to assign POS hardware to terminal", e);
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
-        return returnUrl != null && !returnUrl.isBlank() ? "redirect:" + returnUrl : "redirect:/pos-terminals";
+        return "redirect:" + resolveSafeReturnUrl(returnUrl, "/pos-terminals");
+    }
+
+    private String resolveSafeReturnUrl(String returnUrl, String fallback) {
+        if (returnUrl == null) {
+            return fallback;
+        }
+        String trimmed = returnUrl.trim();
+        if ((trimmed.startsWith("/pos-terminals") || trimmed.startsWith("/applications/") || trimmed.startsWith("/inventory"))
+                && !trimmed.startsWith("//")) {
+            return trimmed;
+        }
+        return fallback;
     }
 }
 

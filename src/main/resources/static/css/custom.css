@@ -46,7 +46,8 @@
    2. ACTION MENU & TABLE DROPDOWNS (Align strictly inwards to prevent overflow)
    ========================================================================== */
 .table-responsive {
-    overflow: visible !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 td .dropdown,
@@ -80,13 +81,8 @@ td .dropdown,
 .table-action-menu,
 .dropdown-menu.table-action-menu,
 .dropdown-menu-end.table-action-menu {
-    right: 0 !important;
-    left: auto !important;
-    top: 100% !important;
-    margin-top: 4px !important;
     min-width: 200px !important;
     max-width: 260px !important;
-    transform: none !important;
     z-index: 1060 !important;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
     border: 1px solid #E2E8F0 !important;

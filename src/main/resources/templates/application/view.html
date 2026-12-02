@@ -53,6 +53,15 @@
             margin-bottom: 18px;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
             transition: all 0.2s ease;
+            min-width: 0;
+        }
+
+        .section-box .row > * {
+            min-width: 0;
+        }
+
+        .min-w-0 {
+            min-width: 0 !important;
         }
 
         .section-box:hover {
@@ -181,6 +190,9 @@
             padding: 10px 12px;
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             height: 100%;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
@@ -205,12 +217,20 @@
             font-size: 0.88rem;
             color: #1F2937;
             margin-bottom: 0;
+            min-width: 0;
+        }
+
+        .doc-check-label span {
+            min-width: 0;
+            overflow-wrap: anywhere;
         }
 
         .doc-upload-box {
             margin-top: 8px;
             padding-top: 8px;
             border-top: 1px dashed #D1D5DB;
+            width: 100%;
+            min-width: 0;
         }
 
         .doc-file-preview {
@@ -218,6 +238,14 @@
             border: 1px solid #10B981;
             border-radius: 6px;
             padding: 7px 9px;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .doc-file-preview .flex-grow-1 {
+            min-width: 0;
+            overflow: hidden;
         }
 
         .doc-file-name {
@@ -229,6 +257,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
             display: block;
+            max-width: 100%;
         }
 
         /* Buttons */
@@ -1344,7 +1373,7 @@
                                                             </button>
                                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 py-1 table-action-menu" style="right: 0 !important; left: auto !important;">
                                                                 <!-- 1. Assign POS (HO Admin / Inventory Mgr) -->
-                                                                <th:block sec:authorize="hasAnyAuthority('POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'INVENTORY_MANAGE')">
+                                                                <th:block sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'TERMINAL_MANAGE', 'POS_ACTIVATE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                                                                     <li th:if="${(term.status.name() == 'APPROVED' or term.status.name() == 'QR_CODE_UPLOADED' or term.status.name() == 'QR_CODE_DOWNLOADED') and term.posSerialNumber == null}">
                                                                         <button type="button" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2"
                                                                                 th:onclick="openAssignPosModal([[${term.id}]], [[${term.terminalName}]])">
@@ -1354,8 +1383,8 @@
                                                                     </li>
                                                                 </th:block>
 
-                                                                <!-- 2. Branch Maker: Confirm Receipt (when DISPATCHED) -->
-                                                                <th:block sec:authorize="hasAuthority('APP_CREATE') or hasRole('BRANCH_MAKER') or hasRole('ADMIN')">
+                                                                <!-- 2. Confirm Receipt (when DISPATCHED) -->
+                                                                <th:block sec:authorize="hasAnyAuthority('POS_RECEIVE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                                                                     <li th:if="${term.status != null and term.status.name() == 'DISPATCHED'}">
                                                                         <form th:action="@{/pos-terminals/{id}/confirm-receipt(id=${term.id})}" method="post" class="m-0 p-0" onsubmit="return confirm('Confirm physical receipt of this POS machine at branch?')">
                                                                             <input type="hidden" name="returnUrl" th:value="@{/applications/{id}(id=${app.id})}">
@@ -1365,7 +1394,10 @@
                                                                             </button>
                                                                         </form>
                                                                     </li>
-                                                                    <!-- 3. Branch Maker: Upload Signed Acknowledgment Slip (when RECEIVED_BY_BRANCH or ACKNOWLEDGMENT_UPLOADED) -->
+                                                                </th:block>
+
+                                                                <!-- 3. Upload Signed Acknowledgment Slip (when RECEIVED_BY_BRANCH or ACKNOWLEDGMENT_UPLOADED) -->
+                                                                <th:block sec:authorize="hasAnyAuthority('POS_ACK_UPLOAD', 'POS_RECEIVE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                                                                     <li th:if="${term.status != null and (term.status.name() == 'RECEIVED_BY_BRANCH' or term.status.name() == 'ACKNOWLEDGMENT_UPLOADED')}">
                                                                         <button type="button" class="dropdown-item text-warning fw-medium py-2 d-flex align-items-center gap-2"
                                                                                 th:data-terminal-id="${term.id}"
@@ -1378,8 +1410,8 @@
                                                                     </li>
                                                                 </th:block>
 
-                                                                <!-- 4. POS Admin: Verify & Activate POS (when ACKNOWLEDGMENT_UPLOADED) -->
-                                                                <th:block sec:authorize="hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')">
+                                                                <!-- 4. Verify & Activate POS (when ACKNOWLEDGMENT_UPLOADED) -->
+                                                                <th:block sec:authorize="hasAnyAuthority('POS_ACTIVATE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                                                                     <li th:if="${term.status != null and term.status.name() == 'ACKNOWLEDGMENT_UPLOADED'}">
                                                                         <form th:action="@{/pos-terminals/{id}/activate(id=${term.id})}" method="post" class="m-0 p-0" onsubmit="return confirm('Verify merchant acknowledgment and activate this POS terminal for live transactions?')">
                                                                             <input type="hidden" name="returnUrl" th:value="@{/applications/{id}(id=${app.id})}">
@@ -2403,6 +2435,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg rounded-4">
                 <form id="uploadAckForm" method="post" enctype="multipart/form-data">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <input type="hidden" name="returnUrl" th:value="@{/applications/{id}(id=${app.id})}">
                     <div class="modal-header bg-warning-subtle text-warning border-0 pb-0">
                         <h5 class="modal-title fw-bold text-dark">
@@ -2442,41 +2475,7 @@
 
     <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
-    <script th:src="@{/js/pos-dropdowns.js}"></script>
     <script>
-        // Dedicated 3-dot action button toggle for table rows
-        document.addEventListener('click', function(e) {
-            const btn = e.target.closest('.table-action-btn');
-            if (btn) {
-                e.preventDefault();
-                e.stopPropagation();
-                const dropdown = btn.closest('.dropdown');
-                const menu = dropdown ? dropdown.querySelector('.dropdown-menu') : null;
-                if (!menu) return;
-
-                const isOpen = menu.classList.contains('show');
-                document.querySelectorAll('.table-action-menu.show').forEach(m => {
-                    m.classList.remove('show');
-                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
-                    if (b) b.setAttribute('aria-expanded', 'false');
-                });
-
-                if (!isOpen) {
-                    menu.classList.add('show');
-                    btn.setAttribute('aria-expanded', 'true');
-                }
-                return;
-            }
-
-            if (!e.target.closest('.table-action-menu')) {
-                document.querySelectorAll('.table-action-menu.show').forEach(m => {
-                    m.classList.remove('show');
-                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
-                    if (b) b.setAttribute('aria-expanded', 'false');
-                });
-            }
-        });
-
         function openUploadAckModal(btn) {
             if (!btn) return;
             const terminalId = btn.getAttribute('data-terminal-id');

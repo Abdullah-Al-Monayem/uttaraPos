@@ -602,6 +602,8 @@
                                             <input type="text" th:field="*{merchantName}" id="merchantNameInput"
                                                 class="f-input"
                                                 th:classappend="${#fields.hasErrors('merchantName') ? 'is-invalid' : ''}"
+                                                pattern="^(?=.*[a-zA-Z\u0980-\u09FF])[a-zA-Z0-9\u0980-\u09FF\s.&'/,()-]+$"
+                                                title="Legal Name must contain letters and cannot be numbers only"
                                                 placeholder="e.g. Uttara Foods & Consumer Products Ltd" required>
                                             <div class="text-danger small mt-1" th:errors="*{merchantName}"></div>
                                         </div>
@@ -612,6 +614,8 @@
                                             <input type="text" th:field="*{outletName}" id="outletNameInput"
                                                 class="f-input"
                                                 th:classappend="${#fields.hasErrors('outletName') ? 'is-invalid' : ''}"
+                                                pattern="^(?=.*[a-zA-Z\u0980-\u09FF])[a-zA-Z0-9\u0980-\u09FF\s.&'/,()-]+$"
+                                                title="Commercial/Outlet Name must contain letters and cannot be numbers only"
                                                 placeholder="e.g. Uttara Bakeries - Motijheel Outlet" required>
                                             <div class="text-danger small mt-1" th:errors="*{outletName}"></div>
                                         </div>
@@ -689,7 +693,8 @@
                                             <input type="text" th:field="*{tin}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('tin') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 12-digit e-TIN number" maxlength="20"
-                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')" required>
+                                                pattern="^\d+$" title="TIN/e-TIN must contain only numbers" inputmode="numeric"
+                                                oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{tin}"></div>
                                         </div>
 
@@ -699,7 +704,8 @@
                                             <input type="text" th:field="*{bin}" class="f-input"
                                                 th:classappend="${#fields.hasErrors('bin') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 9 or 13-digit BIN" maxlength="20"
-                                                oninput="this.value = this.value.replace(/[^0-9A-Za-z-]/g, '')" required>
+                                                pattern="^\d+$" title="BIN must contain only numbers" inputmode="numeric"
+                                                oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{bin}"></div>
                                         </div>
 
@@ -711,7 +717,7 @@
                                                 th:classappend="${#fields.hasErrors('contactNo') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 01711234567" pattern="^01[3-9]\d{8}$"
                                                 title="Must be an 11-digit Bangladeshi mobile number starting with 01"
-                                                minlength="11" maxlength="11" required
+                                                inputmode="numeric" minlength="11" maxlength="11" required
                                                 oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                                             <div class="text-danger small mt-1" th:errors="*{contactNo}"></div>
                                         </div>
@@ -723,7 +729,7 @@
                                                 th:classappend="${#fields.hasErrors('smsNotificationMobile') ? 'is-invalid' : ''}"
                                                 placeholder="e.g. 01711234567" pattern="^01[3-9]\d{8}$"
                                                 title="Must be an 11-digit Bangladeshi mobile number starting with 013-019"
-                                                maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
+                                                inputmode="numeric" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required>
                                             <div class="text-danger small mt-1" th:errors="*{smsNotificationMobile}"></div>
                                         </div>
 
@@ -755,7 +761,10 @@
                                                 <label class="f-label">Phone</label>
                                                 <input type="text" th:field="*{headOfficePhone}" class="f-input"
                                                     th:classappend="${#fields.hasErrors('headOfficePhone') ? 'is-invalid' : ''}"
-                                                    placeholder="e.g. 02-9876543 or 017XXXXXXXX">
+                                                    placeholder="e.g. 029876543 or 017XXXXXXXX"
+                                                    pattern="^\d{6,20}$" maxlength="20" inputmode="numeric"
+                                                    title="Phone must contain 6 to 20 numeric digits"
+                                                    oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                                                 <div class="text-danger small mt-1" th:errors="*{headOfficePhone}"></div>
                                             </div>
                                             <div class="col-md-6 col-lg-3">
@@ -801,7 +810,8 @@
                                                 <input type="text" th:field="*{contactPersonPhone}" class="f-input"
                                                     th:classappend="${#fields.hasErrors('contactPersonPhone') ? 'is-invalid' : ''}"
                                                     placeholder="e.g. 01711234567" pattern="^$|^01[3-9]\d{8}$"
-                                                    maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                                    title="Must be an 11-digit Bangladeshi mobile number starting with 013-019"
+                                                    inputmode="numeric" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                                                 <div class="text-danger small mt-1" th:errors="*{contactPersonPhone}"></div>
                                             </div>
                                             <div class="col-md-6 col-lg-3">
@@ -1034,8 +1044,10 @@
                                                         <span class="input-group-text bg-light fw-bold text-secondary" id="branchCodeAddon" style="border-right: none;">----</span>
                                                         <input type="text" id="settlementAccountSuffix" class="form-control f-input"
                                                             th:classappend="${#fields.hasErrors('settlementAccount') ? 'is-invalid' : ''}"
-                                                            placeholder="11-digit account number" pattern="^\d{11}$" maxlength="11" minlength="11"
-                                                            title="Must be exactly 11 digits" oninput="this.value = this.value.replace(/\D/g, '')" required>
+                                                            placeholder="11-digit account (121/122/141...)" pattern="^(121|122|141)\d{8}$" maxlength="11" minlength="11"
+                                                            inputmode="numeric"
+                                                            title="Settlement Account must be 11 digits starting with product code 121, 122, or 141"
+                                                            oninput="if (typeof sanitizeSettlementAccountSuffix === 'function') { sanitizeSettlementAccountSuffix(this); } else { this.value = this.value.replace(/\D/g, ''); }" required>
                                                     </div>
                                                     <input type="hidden" th:field="*{settlementAccount}" id="settlementAccountInput">
                                                     <div id="settlementAccountFeedback" class="small mt-1" style="display: none;"></div>
@@ -1062,11 +1074,17 @@
                                                         <div class="row g-2">
                                                             <div class="col-12 col-sm-6">
                                                                 <label class="f-label mb-1">Bank Name<span class="req">*</span></label>
-                                                                <input type="text" th:field="*{bankName}" id="bankNameInput" class="f-input" placeholder="e.g. Sonali Bank PLC">
+                                                                <input type="text" th:field="*{bankName}" id="bankNameInput" class="f-input"
+                                                                    th:classappend="${#fields.hasErrors('bankName') ? 'is-invalid' : ''}"
+                                                                    placeholder="e.g. Sonali Bank PLC">
+                                                                <div class="text-danger small mt-1" th:errors="*{bankName}"></div>
                                                             </div>
                                                             <div class="col-12 col-sm-6">
                                                                 <label class="f-label mb-1">Branch Name<span class="req">*</span></label>
-                                                                <input type="text" th:field="*{bankBranch}" id="bankBranchInput" class="f-input" placeholder="e.g. Motijheel Corporate Branch">
+                                                                <input type="text" th:field="*{bankBranch}" id="bankBranchInput" class="f-input"
+                                                                    th:classappend="${#fields.hasErrors('bankBranch') ? 'is-invalid' : ''}"
+                                                                    placeholder="e.g. Motijheel Corporate Branch">
+                                                                <div class="text-danger small mt-1" th:errors="*{bankBranch}"></div>
                                                             </div>
                                                             <div class="col-12">
                                                                 <label class="f-label mb-1">Routing No<span class="req">*</span></label>
@@ -1087,13 +1105,6 @@
                                     <!-- Terminal Information (Supports Multiple Dynamic Terminals) -->
                                     <div class="col-lg-6">
                                         <div class="section-box h-100 mb-0">
-                                            <div class="section-title justify-content-between">
-                                                <div class="d-flex align-items-center">
-                                                    <i class="bi bi-terminal-fill me-2"></i> Terminal Information
-                                                </div>
-                                                <span class="badge bg-white text-dark" id="termCountBadge" style="font-size:0.75rem;">1 Terminal</span>
-                                            </div>
-
                                             <!-- Hidden inputs (terminals[i].*) generated dynamically before submit -->
                                             <div id="terminalsHiddenInputsContainer"></div>
 
@@ -1122,13 +1133,13 @@
                                     <div class="row g-3">
 
                                         <!-- MDR Configuration -->
-                                        <div class="col-lg-7">
+                                        <div class="col-12">
                                             <div class="section-title">
                                                 <i class="bi bi-percent me-2"></i> MDR Configuration (%)
                                             </div>
 
                                             <div class="row g-3">
-                                                <div class="col-6 col-md-3">
+                                                <div class="col-md-4 col-lg-3">
                                                     <label class="f-label">On-us (Acc.)<span class="req">*</span></label>
                                                     <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
                                                         th:field="*{onUsMdrAccount}"
@@ -1139,82 +1150,9 @@
                                                     <div class="text-danger small mt-1" th:errors="*{onUsMdrAccount}"></div>
                                                 </div>
 
-                                                <div class="col-6 col-md-3">
-                                                    <label class="f-label">On-us (Credit)<span class="req">*</span></label>
-                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{onUsMdrCredit}"
-                                                        onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('onUsMdrCredit') ? 'is-invalid' : ''}"
-                                                        placeholder="0.50" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{onUsMdrCredit}"></div>
-                                                </div>
-
-                                                <div class="col-6 col-md-3">
-                                                    <label class="f-label">Other (Acc.)<span class="req">*</span></label>
-                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{otherMdrAccount}"
-                                                        onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('otherMdrAccount') ? 'is-invalid' : ''}"
-                                                        placeholder="1.00" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{otherMdrAccount}"></div>
-                                                </div>
-
-                                                <div class="col-6 col-md-3">
-                                                    <label class="f-label">Other (Credit)<span class="req">*</span></label>
-                                                    <input type="number" step="0.01" min="0" max="100" inputmode="decimal"
-                                                        th:field="*{otherMdrCredit}"
-                                                        onkeydown="if(['e','E','+','-'].includes(event.key)) event.preventDefault();"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('otherMdrCredit') ? 'is-invalid' : ''}"
-                                                        placeholder="1.00" required>
-                                                    <div class="text-danger small mt-1" th:errors="*{otherMdrCredit}"></div>
-                                                </div>
-
                                                 <!-- Hidden Fees Type -->
                                                 <input type="hidden" name="feesType"
                                                     th:value="*{feesType != null ? feesType : 'PERCENTAGE'}">
-                                            </div>
-                                        </div>
-
-                                        <!-- Transaction Limit -->
-                                        <div class="col-lg-5">
-                                            <div class="section-title">
-                                                <i class="bi bi-cash-stack me-2"></i> Transaction Limit
-                                            </div>
-
-                                            <div class="row g-3">
-                                                <div class="col-6">
-                                                    <label class="f-label" for="dailyLimit">Daily Limit<span
-                                                            class="req">*</span> (BDT)</label>
-                                                    <input type="text" inputmode="numeric" maxlength="12"
-                                                        th:field="*{dailyLimit}" id="dailyLimit"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('dailyLimit') ? 'is-invalid' : ''}"
-                                                        placeholder="500000" pattern="^[1-9]\d*$"
-                                                        title="Must be a whole number greater than 0" required>
-                                                    <div id="dailyLimitWords" class="fw-semibold mt-1"
-                                                        style="font-size: 0.72rem; color: #006A4E; min-height: 1.1rem; line-height: 1.2;">
-                                                    </div>
-                                                    <div class="text-danger small mt-1" th:errors="*{dailyLimit}"></div>
-                                                </div>
-
-                                                <div class="col-6">
-                                                    <label class="f-label" for="monthlyLimit">Monthly Limit<span
-                                                            class="req">*</span> (BDT)</label>
-                                                    <input type="text" inputmode="numeric" maxlength="12"
-                                                        th:field="*{monthlyLimit}" id="monthlyLimit"
-                                                        class="f-input text-end"
-                                                        th:classappend="${#fields.hasErrors('monthlyLimit') ? 'is-invalid' : ''}"
-                                                        placeholder="10000000" pattern="^[1-9]\d*$"
-                                                        title="Must be a whole number greater than 0" required>
-                                                    <div id="monthlyLimitWords" class="fw-semibold mt-1"
-                                                        style="font-size: 0.72rem; color: #006A4E; min-height: 1.1rem; line-height: 1.2;">
-                                                    </div>
-                                                    <div class="text-danger small mt-1" th:errors="*{monthlyLimit}">
-                                                    </div>
-                                                </div>
                                             </div>
                                         </div>
 

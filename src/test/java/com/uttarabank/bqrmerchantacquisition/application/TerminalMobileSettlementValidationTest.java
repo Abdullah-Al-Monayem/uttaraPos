@@ -416,4 +416,43 @@ class TerminalMobileSettlementValidationTest {
         org.junit.jupiter.api.Assertions.assertEquals("COUNTER-02 CORRECTED", badTerm.getTerminalName());
         org.junit.jupiter.api.Assertions.assertEquals(ApplicationStatus.APPROVED, app.getStatus());
     }
+
+    @Test
+    @DisplayName("createDraftApplication: multiple MCC-only terminals auto-fill name/location from Business Info and keep mobile null")
+    void testMultipleMccOnlyTerminalsAutoFillBusinessInfo() {
+        List<TerminalFormDto> terminals = List.of(
+                TerminalFormDto.builder().mcc("5411").build(),
+                TerminalFormDto.builder().terminalName("").location("").terminalMobileNo("").mcc("5812").build()
+        );
+        ApplicationFormDto form = buildFormWithTerminals("012722000111222", terminals);
+        form.setOutletName("Rahim Outlet");
+        form.setOutletAddress("Motijheel C/A, Dhaka");
+
+        when(districtRepository.findById(14L)).thenReturn(Optional.of(testDistrict));
+        when(applicationRepository.existsBySettlementAccount("012722000111222")).thenReturn(false);
+
+        final Application[] savedHolder = new Application[1];
+        when(applicationRepository.save(any(Application.class))).thenAnswer(i -> {
+            Application app = i.getArgument(0);
+            app.setId(200L);
+            app.setApplicationNo("DRAFT-200");
+            savedHolder[0] = app;
+            return app;
+        });
+
+        assertDoesNotThrow(() -> {
+            applicationService.createDraftApplication(form, testUser);
+        });
+
+        Application saved = savedHolder[0];
+        org.junit.jupiter.api.Assertions.assertEquals(2, saved.getTerminals().size());
+        org.junit.jupiter.api.Assertions.assertEquals("RAHIM OUTLET", saved.getTerminals().get(0).getTerminalName());
+        org.junit.jupiter.api.Assertions.assertEquals("MOTIJHEEL C/A, DHAKA", saved.getTerminals().get(0).getLocation());
+        org.junit.jupiter.api.Assertions.assertNull(saved.getTerminals().get(0).getTerminalMobileNo());
+        org.junit.jupiter.api.Assertions.assertEquals("5411", saved.getTerminals().get(0).getMcc());
+        org.junit.jupiter.api.Assertions.assertEquals("RAHIM OUTLET", saved.getTerminals().get(1).getTerminalName());
+        org.junit.jupiter.api.Assertions.assertEquals("MOTIJHEEL C/A, DHAKA", saved.getTerminals().get(1).getLocation());
+        org.junit.jupiter.api.Assertions.assertNull(saved.getTerminals().get(1).getTerminalMobileNo());
+        org.junit.jupiter.api.Assertions.assertEquals("5812", saved.getTerminals().get(1).getMcc());
+    }
 }

@@ -30,6 +30,12 @@ import com.uttarabank.bqrmerchantacquisition.domain.user.User;
 import com.uttarabank.bqrmerchantacquisition.exception.BusinessException;
 import com.uttarabank.bqrmerchantacquisition.exception.ResourceNotFoundException;
 import com.uttarabank.bqrmerchantacquisition.application.repository.TerminalRepository;
+import com.uttarabank.bqrmerchantacquisition.validation.groups.SubmitGroup;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.groups.Default;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -60,6 +66,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -79,6 +86,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final TerminalTypeRepository terminalTypeRepository;
     private final PaymentModeRepository paymentModeRepository;
     private final com.uttarabank.bqrmerchantacquisition.application.repository.BqrApplicationStatusHistoryRepository statusHistoryRepository;
+    private Validator validator;
 
     public ApplicationServiceImpl(ApplicationRepository applicationRepository,
             BranchRepository branchRepository,
@@ -108,6 +116,18 @@ public class ApplicationServiceImpl implements ApplicationService {
         this.terminalTypeRepository = terminalTypeRepository;
         this.paymentModeRepository = paymentModeRepository;
         this.statusHistoryRepository = statusHistoryRepository;
+    }
+
+    @Autowired(required = false)
+    public void setValidator(Validator validator) {
+        this.validator = validator;
+    }
+
+    private Validator getValidator() {
+        if (this.validator == null) {
+            this.validator = Validation.buildDefaultValidatorFactory().getValidator();
+        }
+        return this.validator;
     }
 
     @Override
@@ -307,6 +327,10 @@ public class ApplicationServiceImpl implements ApplicationService {
         applyFormFields(application, formDto, currentUser);
 
         if (wasDraft) {
+            boolean hasUploadedNow = formDto.getApplicationFormFile() != null && !formDto.getApplicationFormFile().isEmpty();
+            if (!hasUploadedNow && applicationFormRepository.findByApplicationId(application.getId()).isEmpty()) {
+                throw new BusinessException("Application form document is required.");
+            }
             workflowService.submitDraft(application, currentUser);
             if (application.getApplicationNo() != null && (application.getApplicationNo().startsWith("DRAFT_") || application.getApplicationNo().startsWith("DRAFT-"))) {
                 String newAppNo = generateApplicationNumber(ApplicationStatus.SUBMITTED);
@@ -355,6 +379,11 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
 
         Application application = getApplicationEntity(id, currentUser);
+        if (application.getStatus() != ApplicationStatus.DRAFT) {
+            throw new BusinessException("Only DRAFT applications can be submitted.");
+        }
+
+        validateApplicationForSubmission(application);
 
         workflowService.submitDraft(application, currentUser);
         if (application.getApplicationNo() != null && (application.getApplicationNo().startsWith("DRAFT_") || application.getApplicationNo().startsWith("DRAFT-"))) {
@@ -365,6 +394,25 @@ public class ApplicationServiceImpl implements ApplicationService {
         applicationRepository.save(application);
         auditService.log(currentUser.getUsername(), "SUBMIT_DRAFT", "Application", application.getApplicationNo(),
                 "Draft submitted for approval");
+    }
+
+    private void validateApplicationForSubmission(Application application) {
+        ApplicationFormDto mappedDto = applicationMapper.toFormDto(application);
+        if (mappedDto != null) {
+            Set<ConstraintViolation<ApplicationFormDto>> violations = getValidator()
+                    .validate(mappedDto, Default.class, SubmitGroup.class);
+            if (!violations.isEmpty()) {
+                String details = violations.stream()
+                        .map(ConstraintViolation::getMessage)
+                        .distinct()
+                        .collect(Collectors.joining("; "));
+                throw new BusinessException(
+                        "Cannot submit draft application until required fields are completed: " + details);
+            }
+        }
+        if (applicationFormRepository.findByApplicationId(application.getId()).isEmpty()) {
+            throw new BusinessException("Application form PDF document is required before submitting.");
+        }
     }
 
     @Override
@@ -431,8 +479,10 @@ public class ApplicationServiceImpl implements ApplicationService {
             }
         }
 
-        terminal.setTerminalName(formDto.getTerminalName() != null ? formDto.getTerminalName().trim().toUpperCase() : terminal.getTerminalName());
-        terminal.setLocation(formDto.getLocation() != null ? formDto.getLocation().trim().toUpperCase() : terminal.getLocation());
+        terminal.setTerminalName(formDto.getTerminalName() != null && !formDto.getTerminalName().isBlank()
+                ? formDto.getTerminalName().trim().toUpperCase() : terminal.getTerminalName());
+        terminal.setLocation(formDto.getLocation() != null && !formDto.getLocation().isBlank()
+                ? formDto.getLocation().trim().toUpperCase() : terminal.getLocation());
         terminal.setTerminalMobileNo(newMobile);
         if (formDto.getMcc() != null && !formDto.getMcc().isBlank()) {
             terminal.setMcc(formDto.getMcc().trim());
@@ -683,13 +733,47 @@ public class ApplicationServiceImpl implements ApplicationService {
     private Terminal buildTerminal(TerminalFormDto dto, Application application) {
         return Terminal.builder()
                 .application(application)
-                .terminalName(dto.getTerminalName() != null ? dto.getTerminalName().trim().toUpperCase() : "")
-                .location(dto.getLocation() != null ? dto.getLocation().trim().toUpperCase() : "")
+                .terminalName(resolveTerminalName(dto.getTerminalName(), application))
+                .location(resolveTerminalLocation(dto.getLocation(), application))
                 .terminalMobileNo(dto.getTerminalMobileNo() != null && !dto.getTerminalMobileNo().isBlank()
                         ? dto.getTerminalMobileNo().trim()
                         : null)
-                .mcc(dto.getMcc().trim())
+                .mcc(dto.getMcc() != null ? dto.getMcc().trim() : "")
                 .build();
+    }
+
+    private String resolveTerminalName(String rawName, Application application) {
+        String candidate = null;
+        if (rawName != null && !rawName.isBlank()) {
+            candidate = rawName.trim().toUpperCase();
+        } else if (application != null) {
+            if (application.getOutletName() != null && !application.getOutletName().isBlank()) {
+                candidate = application.getOutletName().trim().toUpperCase();
+            } else if (application.getMerchantName() != null && !application.getMerchantName().isBlank()) {
+                candidate = application.getMerchantName().trim().toUpperCase();
+            }
+        }
+        if (candidate == null || candidate.isBlank()) {
+            candidate = "MAIN TERMINAL";
+        }
+        return candidate.length() > 150 ? candidate.substring(0, 150) : candidate;
+    }
+
+    private String resolveTerminalLocation(String rawLocation, Application application) {
+        String candidate = null;
+        if (rawLocation != null && !rawLocation.isBlank()) {
+            candidate = rawLocation.trim().toUpperCase();
+        } else if (application != null) {
+            if (application.getOutletAddress() != null && !application.getOutletAddress().isBlank()) {
+                candidate = application.getOutletAddress().trim().toUpperCase();
+            } else if (application.getContactAddress() != null && !application.getContactAddress().isBlank()) {
+                candidate = application.getContactAddress().trim().toUpperCase();
+            }
+        }
+        if (candidate == null || candidate.isBlank()) {
+            candidate = "MAIN OUTLET";
+        }
+        return candidate.length() > 200 ? candidate.substring(0, 200) : candidate;
     }
 
     private void validateUniqueTerminalMobileNumbers(List<TerminalFormDto> terminalDtos) {
@@ -796,13 +880,22 @@ public class ApplicationServiceImpl implements ApplicationService {
                 if (terminal == null) {
                     terminal = buildTerminal(dto, application);
                 } else {
-                    terminal.setTerminalName(
-                            dto.getTerminalName() != null ? dto.getTerminalName().trim().toUpperCase() : "");
-                    terminal.setLocation(dto.getLocation() != null ? dto.getLocation().trim().toUpperCase() : "");
+                    String resolvedName = (dto.getTerminalName() != null && !dto.getTerminalName().isBlank())
+                            ? dto.getTerminalName().trim().toUpperCase()
+                            : (terminal.getTerminalName() != null && !terminal.getTerminalName().isBlank()
+                                    ? terminal.getTerminalName().trim().toUpperCase()
+                                    : resolveTerminalName(null, application));
+                    String resolvedLocation = (dto.getLocation() != null && !dto.getLocation().isBlank())
+                            ? dto.getLocation().trim().toUpperCase()
+                            : (terminal.getLocation() != null && !terminal.getLocation().isBlank()
+                                    ? terminal.getLocation().trim().toUpperCase()
+                                    : resolveTerminalLocation(null, application));
+                    terminal.setTerminalName(resolvedName.length() > 150 ? resolvedName.substring(0, 150) : resolvedName);
+                    terminal.setLocation(resolvedLocation.length() > 200 ? resolvedLocation.substring(0, 200) : resolvedLocation);
                     terminal.setTerminalMobileNo(dto.getTerminalMobileNo() != null && !dto.getTerminalMobileNo().isBlank()
                             ? dto.getTerminalMobileNo().trim()
                             : null);
-                    terminal.setMcc(dto.getMcc().trim());
+                    terminal.setMcc(dto.getMcc() != null ? dto.getMcc().trim() : terminal.getMcc());
                 }
                 kept.add(terminal);
             }

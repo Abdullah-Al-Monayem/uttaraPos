@@ -16,13 +16,10 @@ public class TerminalFormDto {
 
     private Long id;
 
-    @NotBlank(message = "Terminal Name is required")
     private String terminalName;
 
-    @NotBlank(message = "Location is required")
     private String location;
 
-    @NotBlank(message = "Terminal Mobile No. is required")
     @BdMobileNumber
     private String terminalMobileNo;
 

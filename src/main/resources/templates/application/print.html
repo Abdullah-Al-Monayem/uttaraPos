@@ -89,7 +89,7 @@
             </div>
         </div>
         <div class="text-end">
-            <div class="fw-bold fs-6" style="color: #006A4E;" th:text="${app.applicationNo}">BQR-20260823-1001</div>
+            <div class="fw-bold fs-6" style="color: #006A4E;" th:text="${app.applicationNo}">POS-20260823-1001</div>
             <div class="small text-muted" th:text="'Agreement Date: ' + ${app.agreementDate != null ? #temporals.format(app.agreementDate, 'dd MMM yyyy') : 'N/A'}">Date</div>
             <div class="small fw-bold" th:text="'Status: ' + ${app.status.displayName}">Status</div>
         </div>

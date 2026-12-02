@@ -6,6 +6,7 @@ import com.uttarabank.bqrmerchantacquisition.application.dto.TerminalFormDto;
 import com.uttarabank.bqrmerchantacquisition.application.dto.TerminalResponseDto;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Terminal;
+import com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -53,6 +54,16 @@ public class ApplicationMapper {
                 .posBrand(posBrand)
                 .simNumber(simNumber)
                 .simOperator(simOperator)
+                .dispatchedAt(terminal.getDispatchedAt())
+                .dispatchedBy(terminal.getDispatchedBy())
+                .branchReceivedAt(terminal.getBranchReceivedAt())
+                .branchReceivedBy(terminal.getBranchReceivedBy())
+                .acknowledgmentFilePath(terminal.getAcknowledgmentFilePath())
+                .acknowledgmentUploadedAt(terminal.getAcknowledgmentUploadedAt())
+                .acknowledgmentUploadedBy(terminal.getAcknowledgmentUploadedBy())
+                .activatedAt(terminal.getActivatedAt())
+                .activatedBy(terminal.getActivatedBy())
+                .active(terminal.getStatus() == TerminalStatus.QR_CODE_DOWNLOADED)
                 .build();
     }
 

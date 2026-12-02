@@ -33,6 +33,8 @@ public class InventoryService {
     private final SimCardRepository simCardRepository;
     private final TerminalRepository terminalRepository;
     private final ApplicationRepository applicationRepository;
+    @org.springframework.context.annotation.Lazy
+    private final com.uttarabank.bqrmerchantacquisition.application.workflow.ApplicationWorkflowService workflowService;
 
     public Page<PosMachine> getMachines(PosMachineStatus status, String search, Pageable pageable) {
         return posMachineRepository.searchMachines(status, search, pageable);
@@ -192,7 +194,9 @@ public class InventoryService {
         posMachineRepository.save(machine);
 
         terminal.setPosMachine(machine);
-        terminal.setStatus(TerminalStatus.QR_CODE_DOWNLOADED);
+        terminal.setStatus(TerminalStatus.DISPATCHED);
+        terminal.setDispatchedAt(java.time.LocalDateTime.now());
+        terminal.setDispatchedBy(username);
         terminalRepository.save(terminal);
 
         if (machine.getAllocatedSimCard() != null) {
@@ -204,16 +208,12 @@ public class InventoryService {
         }
 
         Application application = terminal.getApplication();
-        if (application != null && application.getTerminals() != null) {
-            boolean allDelivered = application.getTerminals().stream()
-                    .allMatch(t -> t.getStatus() == TerminalStatus.QR_CODE_DOWNLOADED);
-            if (allDelivered) {
-                application.setStatus(ApplicationStatus.QR_CODE_DOWNLOADED);
-                applicationRepository.save(application);
-            }
+        if (application != null) {
+            workflowService.recomputeApplicationStatus(application);
+            applicationRepository.save(application);
         }
 
-        log.info("Assigned POS Machine {} to Terminal {}", machine.getSerialNumber(), terminalId);
+        log.info("Assigned POS Machine {} to Terminal {} and dispatched to branch", machine.getSerialNumber(), terminalId);
     }
 
     public long getTotalMachines() {

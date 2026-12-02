@@ -28,11 +28,29 @@ public class Branch {
     @Column(name = "branch_code", nullable = false, unique = true, length = 50)
     private String branchCode;
 
-    @Column(name = "branch_name", nullable = false, length = 100)
+    @Column(name = "branch_name", nullable = false, length = 150)
     private String branchName;
 
-    @Column(name = "address", length = 255)
+    @Column(name = "zone_id", length = 50)
+    private String zoneId;
+
+    @Column(name = "zone_name", length = 150)
+    private String zoneName;
+
+    @Column(name = "routing_number", length = 30)
+    private String routingNumber;
+
+    @Column(name = "district", length = 100)
+    private String district;
+
+    @Column(name = "address", length = 500)
     private String address;
+
+    @Column(name = "phone", length = 50)
+    private String phone;
+
+    @Column(name = "email", length = 100)
+    private String email;
 
     @Column(name = "status", nullable = false)
     @Builder.Default

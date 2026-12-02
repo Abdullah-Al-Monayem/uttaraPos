@@ -16,6 +16,7 @@ import com.uttarabank.bqrmerchantacquisition.domain.user.User;
 import com.uttarabank.bqrmerchantacquisition.export.service.ItclExportService;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
+@Disabled("Export template removed in commit 0862e99")
 class ItclFormPdfGenerationTest {
 
     @Autowired

@@ -1,32 +1,107 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
+<head>
+    <style>
+        .badge-status-submitted    { background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important; }
+        .badge-status-authorized   { background-color: #F3E8FF !important; color: #7E22CE !important; border: 1px solid #D8B4FE !important; font-size: 0.78rem !important; }
+        .badge-status-approved     { background-color: #E0F2FE !important; color: #0369A1 !important; border: 1px solid #7DD3FC !important; font-size: 0.78rem !important; }
+        .badge-status-rejected     { background-color: #FEE2E2 !important; color: #991B1B !important; border: 1px solid #FCA5A5 !important; font-size: 0.78rem !important; }
+        .badge-status-processing   { background-color: #F0FDFA !important; color: #0F766E !important; border: 1px solid #99F6E4 !important; font-size: 0.78rem !important; }
+        .badge-status-dispatched   { background-color: #DBEAFE !important; color: #1E40AF !important; border: 1px solid #93C5FD !important; font-size: 0.78rem !important; }
+        .badge-status-received     { background-color: #CCFBF1 !important; color: #0F766E !important; border: 1px solid #5EEAD4 !important; font-size: 0.78rem !important; }
+        .badge-status-ack          { background-color: #FFEDD5 !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; font-size: 0.78rem !important; }
+        .badge-status-configured   { background-color: #FEF3C7 !important; color: #B45309 !important; border: 1px solid #FDE68A !important; font-size: 0.78rem !important; }
+        .badge-status-delivered    { background-color: #006A4E !important; color: #FFFFFF !important; border: 1px solid #004D3A !important; font-size: 0.78rem !important; font-weight: 700 !important; }
+        .badge-status-neutral      { background-color: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; font-size: 0.78rem !important; }
+    </style>
+</head>
+
 <body>
-    <!-- Reusable Status Badge Fragment -->
-    <th:block th:fragment="badge(status)">
-        <span th:if="${status != null}"
-            class="badge px-2 py-0.5 rounded-pill fw-semibold border shadow-none d-inline-flex align-items-center text-nowrap"
-            style="font-size: 0.74rem; letter-spacing: 0.1px;"
-            th:classappend="${
-                (status.name() == 'SUBMITTED' or status.name() == 'PENDING_APPROVAL') ? 'bg-indigo-lt text-indigo border-indigo-subtle' : (
-                status.name() == 'AUTHORIZED_BY_BRANCH' ? 'bg-cyan-lt text-cyan border-cyan-subtle' : (
-                status.name() == 'APPROVED' ? 'bg-success-lt text-success border-success-subtle' : (
-                status.name() == 'REJECTED' ? 'bg-danger-lt text-danger border-danger-subtle' : (
-                status.name() == 'SENT_TO_VENDOR' ? 'bg-teal-lt text-teal border-teal-subtle' : (
-                status.name() == 'QR_CODE_UPLOADED' ? 'bg-orange-lt text-orange border-orange-subtle' : (
-                status.name() == 'QR_CODE_DOWNLOADED' ? 'bg-success text-white border-success' : 'bg-secondary-lt text-secondary border-secondary-subtle'))))))
-            }">
-            <i class="bi me-1" style="font-size: 0.85em;"
-               th:classappend="${
-                (status.name() == 'SUBMITTED' or status.name() == 'PENDING_APPROVAL') ? 'bi-hourglass-split' : (
-                status.name() == 'AUTHORIZED_BY_BRANCH' ? 'bi-patch-check-fill' : (
-                status.name() == 'APPROVED' ? 'bi-check-circle-fill' : (
-                status.name() == 'REJECTED' ? 'bi-x-circle-fill' : (
-                status.name() == 'SENT_TO_VENDOR' ? 'bi-gear-wide-connected' : (
-                status.name() == 'QR_CODE_UPLOADED' ? 'bi-qr-code' : (
-                status.name() == 'QR_CODE_DOWNLOADED' ? 'bi-check2-all' : 'bi-pencil-square'))))))
-               }"></i>
-            <span th:text="${status.displayName}">Status</span>
+    <!-- Reusable Status Badge Fragment (Distinctive High-Contrast Palette with Bulletproof Inline Styles) -->
+    <th:block th:fragment="badge(status)" th:switch="${status != null ? status.name() : ''}">
+        <!-- 1. SUBMITTED (Soft Indigo) -->
+        <span th:case="'SUBMITTED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-submitted"
+              style="background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important;">
+            <i class="bi bi-hourglass-split me-1.5" style="font-size: 0.88em; color: #4338CA;"></i>
+            <span th:text="${status.displayName}">Submitted</span>
+        </span>
+
+        <!-- PENDING_APPROVAL (Soft Indigo) -->
+        <span th:case="'PENDING_APPROVAL'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-submitted"
+              style="background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important;">
+            <i class="bi bi-hourglass-split me-1.5" style="font-size: 0.88em; color: #4338CA;"></i>
+            <span th:text="${status.displayName}">Pending Authorize</span>
+        </span>
+
+        <!-- 2. AUTHORIZED_BY_BRANCH (Soft Royal Purple) -->
+        <span th:case="'AUTHORIZED_BY_BRANCH'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-authorized"
+              style="background-color: #F3E8FF !important; color: #7E22CE !important; border: 1px solid #D8B4FE !important; font-size: 0.78rem !important;">
+            <i class="bi bi-patch-check-fill me-1.5" style="font-size: 0.88em; color: #7E22CE;"></i>
+            <span>Authorized</span>
+        </span>
+
+        <!-- 3. APPROVED (Vibrant Sky Blue / Cyan) - COMPLETELY DISTINCT FROM GREEN DELIVERED -->
+        <span th:case="'APPROVED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-approved"
+              style="background-color: #E0F2FE !important; color: #0369A1 !important; border: 1px solid #7DD3FC !important; font-size: 0.78rem !important;">
+            <i class="bi bi-check-circle-fill me-1.5" style="font-size: 0.88em; color: #0284C7;"></i>
+            <span th:text="${status.displayName}">Approved</span>
+        </span>
+
+        <!-- 4. REJECTED (Soft Crimson Rose) -->
+        <span th:case="'REJECTED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-rejected"
+              style="background-color: #FEE2E2 !important; color: #991B1B !important; border: 1px solid #FCA5A5 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-x-circle-fill me-1.5" style="font-size: 0.88em; color: #DC2626;"></i>
+            <span th:text="${status.displayName}">Rejected</span>
+        </span>
+
+        <!-- SENT_TO_VENDOR (Soft Teal) -->
+        <span th:case="'SENT_TO_VENDOR'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-processing"
+              style="background-color: #F0FDFA !important; color: #0F766E !important; border: 1px solid #99F6E4 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-gear-wide-connected me-1.5" style="font-size: 0.88em; color: #0D9488;"></i>
+            <span th:text="${status.displayName}">Processing</span>
+        </span>
+
+        <!-- 5. DISPATCHED (Cobalt Blue) -->
+        <span th:case="'DISPATCHED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-dispatched"
+              style="background-color: #DBEAFE !important; color: #1E40AF !important; border: 1px solid #93C5FD !important; font-size: 0.78rem !important;">
+            <i class="bi bi-truck me-1.5" style="font-size: 0.88em; color: #2563EB;"></i>
+            <span th:text="${status.displayName}">In Transit to Branch</span>
+        </span>
+
+        <!-- 6. RECEIVED_BY_BRANCH (Deep Sea Teal) -->
+        <span th:case="'RECEIVED_BY_BRANCH'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-received"
+              style="background-color: #CCFBF1 !important; color: #0F766E !important; border: 1px solid #5EEAD4 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-box-seam me-1.5" style="font-size: 0.88em; color: #0D9488;"></i>
+            <span th:text="${status.displayName}">Received at Branch</span>
+        </span>
+
+        <!-- 7. ACKNOWLEDGMENT_UPLOADED (Sunset Warm Orange) -->
+        <span th:case="'ACKNOWLEDGMENT_UPLOADED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-ack"
+              style="background-color: #FFEDD5 !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-file-earmark-check me-1.5" style="font-size: 0.88em; color: #EA580C;"></i>
+            <span th:text="${status.displayName}">Ack Uploaded</span>
+        </span>
+
+        <!-- QR_CODE_UPLOADED / CONFIGURED (Warm Amber) -->
+        <span th:case="'QR_CODE_UPLOADED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-configured"
+              style="background-color: #FEF3C7 !important; color: #B45309 !important; border: 1px solid #FDE68A !important; font-size: 0.78rem !important;">
+            <i class="bi bi-cpu me-1.5" style="font-size: 0.88em; color: #D97706;"></i>
+            <span>Configured</span>
+        </span>
+
+        <!-- 8. QR_CODE_DOWNLOADED (Delivered & Active) - SOLID RICH UTTARA GREEN WITH WHITE TEXT -->
+        <span th:case="'QR_CODE_DOWNLOADED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-sm d-inline-flex align-items-center text-nowrap badge-status-delivered"
+              style="background-color: #006A4E !important; color: #FFFFFF !important; border: 1px solid #004D3A !important; font-size: 0.78rem !important; font-weight: 600 !important;">
+            <i class="bi bi-check2-all me-1.5 text-white" style="font-size: 0.95em;"></i>
+            <span th:text="${status.displayName}">Delivered</span>
+        </span>
+
+        <!-- Default / Fallback -->
+        <span th:case="*" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap badge-status-neutral"
+              style="background-color: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-pencil-square me-1.5" style="font-size: 0.88em;"></i>
+            <span th:text="${status != null ? status.displayName : 'Draft'}">Draft</span>
         </span>
     </th:block>
 </body>

@@ -35,6 +35,7 @@ public class InventoryController {
     @GetMapping
     @PreAuthorize("hasAuthority('INVENTORY_VIEW') or hasRole('ADMIN') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN')")
     public String index(
+            @RequestParam(required = false) String tab,
             @RequestParam(required = false) PosMachineStatus machineStatus,
             @RequestParam(required = false) String machineSearch,
             @RequestParam(defaultValue = "0") int machinePage,
@@ -44,10 +45,22 @@ public class InventoryController {
             @RequestParam(defaultValue = "0") int simPage,
             Model model) {
 
+        String cleanMachineSearch = (machineSearch != null && !machineSearch.trim().isEmpty()) ? machineSearch.trim() : null;
+        String cleanSimSearch = (simSearch != null && !simSearch.trim().isEmpty()) ? simSearch.trim() : null;
+        String cleanSimOperator = (simOperator != null && !simOperator.trim().isEmpty()) ? simOperator.trim() : null;
+
         model.addAttribute("machines", inventoryService.getMachines(
-                machineStatus, machineSearch, PageRequest.of(machinePage, 10, Sort.by("id").descending())));
+                machineStatus, cleanMachineSearch, PageRequest.of(machinePage, 10, Sort.by("id").descending())));
         model.addAttribute("simCards", inventoryService.getSimCards(
-                simStatus, simOperator, simSearch, PageRequest.of(simPage, 10, Sort.by("id").descending())));
+                simStatus, cleanSimOperator, cleanSimSearch, PageRequest.of(simPage, 10, Sort.by("id").descending())));
+
+        model.addAttribute("machineStatus", machineStatus);
+        model.addAttribute("machineSearch", cleanMachineSearch);
+        model.addAttribute("machinePage", machinePage);
+        model.addAttribute("simStatus", simStatus);
+        model.addAttribute("simOperator", cleanSimOperator);
+        model.addAttribute("simSearch", cleanSimSearch);
+        model.addAttribute("simPage", simPage);
 
         model.addAttribute("totalMachines", inventoryService.getTotalMachines());
         model.addAttribute("availableMachines", inventoryService.getAvailableMachinesCount());
@@ -60,7 +73,12 @@ public class InventoryController {
         model.addAttribute("availableMachinesList", inventoryService.getAvailableMachines());
         model.addAttribute("availableSimCardsList", inventoryService.getAvailableSimCards());
         model.addAttribute("activeMenu", "inventory");
-        model.addAttribute("activeTab", "sims".equalsIgnoreCase(simSearch != null || simOperator != null ? "sims" : "machines") ? "sims" : "machines");
+
+        String resolvedTab = "machines";
+        if ("sims".equalsIgnoreCase(tab) || simStatus != null || cleanSimOperator != null || cleanSimSearch != null || simPage > 0) {
+            resolvedTab = "sims";
+        }
+        model.addAttribute("activeTab", resolvedTab);
 
         if (!model.containsAttribute("machineForm")) {
             model.addAttribute("machineForm", new PosMachineFormDto());

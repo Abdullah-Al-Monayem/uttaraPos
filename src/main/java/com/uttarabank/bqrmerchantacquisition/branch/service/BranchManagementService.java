@@ -2,14 +2,13 @@ package com.uttarabank.bqrmerchantacquisition.branch.service;
 
 import com.uttarabank.bqrmerchantacquisition.application.repository.ApplicationRepository;
 import com.uttarabank.bqrmerchantacquisition.authentication.repository.UserRepository;
-import com.uttarabank.bqrmerchantacquisition.branch.dto.BranchBulkItemDto;
-import com.uttarabank.bqrmerchantacquisition.branch.dto.BranchBulkPreviewResponseDto;
-import com.uttarabank.bqrmerchantacquisition.branch.dto.BranchFormDto;
-import com.uttarabank.bqrmerchantacquisition.branch.dto.BranchResponseDto;
+import com.uttarabank.bqrmerchantacquisition.branch.dto.*;
 import com.uttarabank.bqrmerchantacquisition.branch.repository.BranchRepository;
 import com.uttarabank.bqrmerchantacquisition.domain.branch.Branch;
 import com.uttarabank.bqrmerchantacquisition.domain.user.User;
+import com.uttarabank.bqrmerchantacquisition.domain.zone.Zone;
 import com.uttarabank.bqrmerchantacquisition.exception.BusinessException;
+import com.uttarabank.bqrmerchantacquisition.zone.repository.ZoneRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
@@ -28,15 +27,18 @@ public class BranchManagementService {
     private final BranchRepository branchRepository;
     private final UserRepository userRepository;
     private final ApplicationRepository applicationRepository;
+    private final ZoneRepository zoneRepository;
     private final com.uttarabank.bqrmerchantacquisition.audit.service.AuditService auditService;
 
     public BranchManagementService(BranchRepository branchRepository,
                                    UserRepository userRepository,
                                    ApplicationRepository applicationRepository,
+                                   ZoneRepository zoneRepository,
                                    com.uttarabank.bqrmerchantacquisition.audit.service.AuditService auditService) {
         this.branchRepository = branchRepository;
         this.userRepository = userRepository;
         this.applicationRepository = applicationRepository;
+        this.zoneRepository = zoneRepository;
         this.auditService = auditService;
     }
 
@@ -53,7 +55,7 @@ public class BranchManagementService {
     @Transactional(readOnly = true)
     public List<BranchResponseDto> getAllBranches() {
         List<User> allUsers = userRepository.findAll();
-        java.util.Map<Long, Long> branchUserCounts = allUsers.stream()
+        Map<Long, Long> branchUserCounts = allUsers.stream()
                 .filter(u -> u.getBranch() != null)
                 .collect(Collectors.groupingBy(u -> u.getBranch().getId(), Collectors.counting()));
 
@@ -70,6 +72,20 @@ public class BranchManagementService {
         return mapToDto(branch, userCount);
     }
 
+    @Transactional(readOnly = true)
+    public List<BranchAssignedUserDto> getAssignedUsers(Long branchId) {
+        return userRepository.findAll().stream()
+                .filter(u -> u.getBranch() != null && branchId.equals(u.getBranch().getId()))
+                .map(u -> BranchAssignedUserDto.builder()
+                        .id(u.getId())
+                        .employeeId(u.getEmployeeId())
+                        .fullName(u.getFullName())
+                        .roleName(u.getRole() != null ? u.getRole().getName() : "—")
+                        .enabled(u.isEnabled())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public void createBranch(BranchFormDto dto) {
         String code = dto.getBranchCode().trim();
@@ -77,10 +93,24 @@ public class BranchManagementService {
             throw new IllegalArgumentException("Branch Code '" + code + "' already exists.");
         }
 
+        String zoneName = dto.getZoneName();
+        if (dto.getZoneId() != null && !dto.getZoneId().isBlank()) {
+            Zone zone = zoneRepository.findByZoneCode(dto.getZoneId().trim()).orElse(null);
+            if (zone != null) {
+                zoneName = zone.getZoneName();
+            }
+        }
+
         Branch branch = Branch.builder()
                 .branchCode(code)
                 .branchName(dto.getBranchName().trim())
+                .zoneId(dto.getZoneId() != null ? dto.getZoneId().trim() : null)
+                .zoneName(zoneName)
+                .routingNumber(dto.getRoutingNumber() != null ? dto.getRoutingNumber().trim() : null)
+                .district(dto.getDistrict() != null ? dto.getDistrict().trim() : null)
                 .address(dto.getAddress() != null ? dto.getAddress().trim() : "")
+                .phone(dto.getPhone() != null ? dto.getPhone().trim() : null)
+                .email(dto.getEmail() != null ? dto.getEmail().trim() : null)
                 .status(dto.isStatus())
                 .build();
 
@@ -100,9 +130,23 @@ public class BranchManagementService {
             throw new IllegalArgumentException("Branch Code '" + code + "' already exists.");
         }
 
+        String zoneName = dto.getZoneName();
+        if (dto.getZoneId() != null && !dto.getZoneId().isBlank()) {
+            Zone zone = zoneRepository.findByZoneCode(dto.getZoneId().trim()).orElse(null);
+            if (zone != null) {
+                zoneName = zone.getZoneName();
+            }
+        }
+
         branch.setBranchCode(code);
         branch.setBranchName(dto.getBranchName().trim());
+        branch.setZoneId(dto.getZoneId() != null ? dto.getZoneId().trim() : null);
+        branch.setZoneName(zoneName);
+        branch.setRoutingNumber(dto.getRoutingNumber() != null ? dto.getRoutingNumber().trim() : null);
+        branch.setDistrict(dto.getDistrict() != null ? dto.getDistrict().trim() : null);
         branch.setAddress(dto.getAddress() != null ? dto.getAddress().trim() : "");
+        branch.setPhone(dto.getPhone() != null ? dto.getPhone().trim() : null);
+        branch.setEmail(dto.getEmail() != null ? dto.getEmail().trim() : null);
         branch.setStatus(dto.isStatus());
 
         branchRepository.save(branch);
@@ -220,6 +264,13 @@ public class BranchManagementService {
                         (b1, b2) -> b1
                 ));
 
+        Map<String, Zone> zoneCodeMap = zoneRepository.findAll().stream()
+                .collect(Collectors.toMap(
+                        z -> z.getZoneCode().trim().toLowerCase(),
+                        z -> z,
+                        (z1, z2) -> z1
+                ));
+
         try (InputStream is = file.getInputStream();
              Workbook workbook = WorkbookFactory.create(is)) {
 
@@ -231,17 +282,18 @@ public class BranchManagementService {
             int headerRowNum = -1;
             int branchCodeCol = -1;
             int branchNameCol = -1;
+            int zoneCodeCol = -1;
+            int zoneNameCol = -1;
+            int districtCol = -1;
+            int routingNumberCol = -1;
             int addressCol = -1;
+            int phoneCol = -1;
+            int emailCol = -1;
 
-            // Scan through first 15 rows to find the actual header row
             int maxScanRows = Math.min(sheet.getLastRowNum(), 15);
             for (int r = 0; r <= maxScanRows; r++) {
                 Row row = sheet.getRow(r);
                 if (row == null) continue;
-
-                int candidateCodeCol = -1;
-                int candidateNameCol = -1;
-                int candidateAddressCol = -1;
 
                 for (int c = 0; c < row.getLastCellNum(); c++) {
                     Cell cell = row.getCell(c);
@@ -251,30 +303,33 @@ public class BranchManagementService {
                     String headerVal = raw.replaceAll("[\\s_\\.\\-]+", "");
                     if (headerVal.isEmpty()) continue;
 
-                    if (headerVal.equals("branchcode") || headerVal.equals("branchid") || headerVal.equals("code") 
-                            || headerVal.equals("bcode") || headerVal.equals("brcode") || headerVal.equals("branchno")
-                            || (headerVal.contains("code") && !headerVal.contains("routing") && !headerVal.contains("postal") && !headerVal.contains("zip"))) {
-                        if (candidateCodeCol == -1) candidateCodeCol = c;
-                    } else if (headerVal.equals("branchname") || headerVal.equals("nameofbranch") || headerVal.equals("name") 
-                            || headerVal.equals("bname") || headerVal.equals("brname") || headerVal.equals("branch") || headerVal.equals("officename")
-                            || (headerVal.contains("name") && !headerVal.contains("user") && !headerVal.contains("owner") && !headerVal.contains("manager"))) {
-                        if (candidateNameCol == -1) candidateNameCol = c;
-                    } else if (headerVal.equals("address") || headerVal.equals("branchaddress") || headerVal.equals("location") 
-                            || headerVal.equals("addr") || headerVal.equals("addressline") || headerVal.contains("address") || headerVal.contains("locat")) {
-                        if (candidateAddressCol == -1) candidateAddressCol = c;
+                    if (headerVal.equals("branchcode") || headerVal.equals("code") || headerVal.equals("bcode")) {
+                        if (branchCodeCol == -1) branchCodeCol = c;
+                    } else if (headerVal.equals("branchname") || headerVal.equals("name") || headerVal.equals("bname")) {
+                        if (branchNameCol == -1) branchNameCol = c;
+                    } else if (headerVal.equals("zoneid") || headerVal.equals("zonecode")) {
+                        if (zoneCodeCol == -1) zoneCodeCol = c;
+                    } else if (headerVal.equals("zonename") || headerVal.equals("zone")) {
+                        if (zoneNameCol == -1) zoneNameCol = c;
+                    } else if (headerVal.equals("district")) {
+                        if (districtCol == -1) districtCol = c;
+                    } else if (headerVal.equals("routingnumber") || headerVal.equals("routingno")) {
+                        if (routingNumberCol == -1) routingNumberCol = c;
+                    } else if (headerVal.equals("address") || headerVal.contains("address") || headerVal.contains("locat")) {
+                        if (addressCol == -1) addressCol = c;
+                    } else if (headerVal.equals("phone") || headerVal.contains("phone") || headerVal.contains("mobile")) {
+                        if (phoneCol == -1) phoneCol = c;
+                    } else if (headerVal.equals("email") || headerVal.contains("email")) {
+                        if (emailCol == -1) emailCol = c;
                     }
                 }
 
-                if (candidateCodeCol != -1 && candidateNameCol != -1) {
+                if (branchCodeCol != -1 && branchNameCol != -1) {
                     headerRowNum = r;
-                    branchCodeCol = candidateCodeCol;
-                    branchNameCol = candidateNameCol;
-                    addressCol = candidateAddressCol;
                     break;
                 }
             }
 
-            // Fallback for missing header names if file is raw positional columns
             if (headerRowNum == -1) {
                 headerRowNum = 0;
                 Row firstRow = sheet.getRow(0);
@@ -284,7 +339,7 @@ public class BranchManagementService {
                     branchNameCol = 1;
                     if (lastCell >= 3) addressCol = 2;
                 } else {
-                    throw new BusinessException("Could not detect Branch Code and Branch Name columns. Please ensure headers 'branch_code', 'branch_name', 'address' exist or download the sample template.");
+                    throw new BusinessException("Could not detect Branch Code and Branch Name columns. Please ensure headers 'branch_code', 'branch_name', 'address' exist.");
                 }
             }
 
@@ -294,39 +349,58 @@ public class BranchManagementService {
 
                 String branchCode = getCellValueAsString(row.getCell(branchCodeCol)).trim();
                 String branchName = getCellValueAsString(row.getCell(branchNameCol)).trim();
+                String zoneCode = zoneCodeCol >= 0 ? getCellValueAsString(row.getCell(zoneCodeCol)).trim() : "";
+                String zoneName = zoneNameCol >= 0 ? getCellValueAsString(row.getCell(zoneNameCol)).trim() : "";
+                String district = districtCol >= 0 ? getCellValueAsString(row.getCell(districtCol)).trim() : "";
+                String routingNumber = routingNumberCol >= 0 ? getCellValueAsString(row.getCell(routingNumberCol)).trim() : "";
                 String address = addressCol >= 0 ? getCellValueAsString(row.getCell(addressCol)).trim() : "";
+                String phone = phoneCol >= 0 ? getCellValueAsString(row.getCell(phoneCol)).trim() : "";
+                String email = emailCol >= 0 ? getCellValueAsString(row.getCell(emailCol)).trim() : "";
 
                 if (branchCode.isBlank() && branchName.isBlank() && address.isBlank()) {
                     continue;
                 }
 
-                // If branch code is pure digits and less than 4 digits, format to standard 4-digit bank branch code (e.g. 501 -> 0501)
                 if (branchCode.matches("^\\d+$") && branchCode.length() < 4) {
                     try {
                         branchCode = String.format("%04d", Long.parseLong(branchCode));
                     } catch (Exception ignored) {}
                 }
 
+                if (zoneCode.isBlank() && !zoneName.isBlank()) {
+                    // Try to match zone code from zone name
+                    for (Zone z : zoneCodeMap.values()) {
+                        if (z.getZoneName().equalsIgnoreCase(zoneName)) {
+                            zoneCode = z.getZoneCode();
+                            break;
+                        }
+                    }
+                } else if (!zoneCode.isBlank() && zoneName.isBlank()) {
+                    Zone z = zoneCodeMap.get(zoneCode.toLowerCase());
+                    if (z != null) {
+                        zoneName = z.getZoneName();
+                    }
+                }
+
                 BranchBulkItemDto item = BranchBulkItemDto.builder()
                         .rowIndex(r + 1)
                         .branchCode(branchCode)
                         .branchName(branchName)
+                        .zoneId(zoneCode)
+                        .zoneName(zoneName)
+                        .district(district)
+                        .routingNumber(routingNumber)
                         .address(address)
+                        .phone(phone)
+                        .email(email)
                         .build();
 
-                // Parameter validation
                 if (branchCode.isBlank()) {
                     item.setStatus("INVALID");
                     item.setMessage("Branch Code is required");
                 } else if (branchName.isBlank()) {
                     item.setStatus("INVALID");
                     item.setMessage("Branch Name is required");
-                } else if (branchCode.length() > 50) {
-                    item.setStatus("INVALID");
-                    item.setMessage("Branch Code exceeds 50 characters limit");
-                } else if (branchName.length() > 150) {
-                    item.setStatus("INVALID");
-                    item.setMessage("Branch Name exceeds 150 characters limit");
                 } else if (seenCodesInFile.contains(branchCode.toLowerCase())) {
                     item.setStatus("DUPLICATE_IN_FILE");
                     item.setMessage("Duplicate branch code in this upload file");
@@ -334,16 +408,20 @@ public class BranchManagementService {
                     Branch existing = existingBranchMap.get(branchCode.toLowerCase());
                     item.setStatus("EXISTS_IN_DB");
                     item.setExistingBranchName(existing.getBranchName());
+                    item.setExistingZoneName(existing.getZoneName() != null ? existing.getZoneName() : "");
                     item.setExistingAddress(existing.getAddress() != null ? existing.getAddress() : "");
-                    
+
                     boolean nameChanged = !branchName.equalsIgnoreCase(existing.getBranchName().trim());
                     String existingAddr = existing.getAddress() != null ? existing.getAddress().trim() : "";
                     boolean addrChanged = !address.equalsIgnoreCase(existingAddr);
+                    String existingZone = existing.getZoneId() != null ? existing.getZoneId().trim() : "";
+                    boolean zoneChanged = !zoneCode.isBlank() && !zoneCode.equalsIgnoreCase(existingZone);
 
-                    if (nameChanged || addrChanged) {
+                    if (nameChanged || addrChanged || zoneChanged) {
                         item.setHasChanges(true);
                         List<String> diffs = new ArrayList<>();
-                        if (nameChanged) diffs.add("Name: '" + existing.getBranchName() + "' ➔ '" + branchName + "'");
+                        if (nameChanged) diffs.add("Name updated");
+                        if (zoneChanged) diffs.add("Zone: " + zoneName);
                         if (addrChanged) diffs.add("Address updated");
                         item.setMessage("Exists with changes (" + String.join(", ", diffs) + ")");
                     } else {
@@ -397,7 +475,13 @@ public class BranchManagementService {
         for (BranchBulkItemDto item : items) {
             String code = item.getBranchCode() != null ? item.getBranchCode().trim() : "";
             String name = item.getBranchName() != null ? item.getBranchName().trim() : "";
+            String zoneId = item.getZoneId() != null ? item.getZoneId().trim() : null;
+            String zoneName = item.getZoneName() != null ? item.getZoneName().trim() : null;
+            String district = item.getDistrict() != null ? item.getDistrict().trim() : null;
+            String routingNumber = item.getRoutingNumber() != null ? item.getRoutingNumber().trim() : null;
             String address = item.getAddress() != null ? item.getAddress().trim() : "";
+            String phone = item.getPhone() != null ? item.getPhone().trim() : null;
+            String email = item.getEmail() != null ? item.getEmail().trim() : null;
 
             if (code.isBlank() || name.isBlank()) {
                 continue;
@@ -406,20 +490,30 @@ public class BranchManagementService {
             Optional<Branch> existingOpt = branchRepository.findByBranchCode(code);
 
             if (existingOpt.isEmpty()) {
-                // New Branch
                 Branch branch = Branch.builder()
                         .branchCode(code)
                         .branchName(name)
+                        .zoneId(zoneId)
+                        .zoneName(zoneName)
+                        .district(district)
+                        .routingNumber(routingNumber)
                         .address(address)
+                        .phone(phone)
+                        .email(email)
                         .status(true)
                         .build();
                 branchRepository.save(branch);
                 importedCount++;
             } else if (overwriteExisting) {
-                // Overwrite / Update existing Branch
                 Branch existing = existingOpt.get();
                 existing.setBranchName(name);
-                existing.setAddress(address);
+                if (zoneId != null && !zoneId.isBlank()) existing.setZoneId(zoneId);
+                if (zoneName != null && !zoneName.isBlank()) existing.setZoneName(zoneName);
+                if (district != null && !district.isBlank()) existing.setDistrict(district);
+                if (routingNumber != null && !routingNumber.isBlank()) existing.setRoutingNumber(routingNumber);
+                if (address != null && !address.isBlank()) existing.setAddress(address);
+                if (phone != null && !phone.isBlank()) existing.setPhone(phone);
+                if (email != null && !email.isBlank()) existing.setEmail(email);
                 branchRepository.save(existing);
                 updatedCount++;
             }
@@ -437,24 +531,14 @@ public class BranchManagementService {
         );
     }
 
-    public byte[] generateSampleTemplate() {
-        try {
-            org.springframework.core.io.ClassPathResource resource = 
-                    new org.springframework.core.io.ClassPathResource("static/samples/Sample_Branch_Import.xlsx");
-            if (resource.exists()) {
-                try (InputStream in = resource.getInputStream()) {
-                    return in.readAllBytes();
-                }
-            }
-        } catch (Exception ignored) {
-        }
+    public byte[] exportBranchesToExcel() {
+        List<BranchResponseDto> branches = getAllBranches();
 
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
 
             Sheet sheet = workbook.createSheet("Branches");
 
-            // Header Style
             CellStyle headerStyle = workbook.createCellStyle();
             Font headerFont = workbook.createFont();
             headerFont.setBold(true);
@@ -464,32 +548,78 @@ public class BranchManagementService {
             headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
             headerStyle.setAlignment(HorizontalAlignment.LEFT);
 
-            // Data Style
             CellStyle dataStyle = workbook.createCellStyle();
             dataStyle.setAlignment(HorizontalAlignment.LEFT);
 
-            // Create Header Row
+            Row headerRow = sheet.createRow(0);
+            String[] headers = {"SL", "Branch Code", "Branch Name", "Zone Code", "Zone Name", "District", "Routing No", "Address", "Phone", "Email", "Assigned Users", "Status"};
+            for (int i = 0; i < headers.length; i++) {
+                Cell cell = headerRow.createCell(i);
+                cell.setCellValue(headers[i]);
+                cell.setCellStyle(headerStyle);
+            }
+
+            int rowIdx = 1;
+            for (BranchResponseDto b : branches) {
+                Row row = sheet.createRow(rowIdx++);
+                row.createCell(0).setCellValue(rowIdx - 1);
+                row.createCell(1).setCellValue(b.getBranchCode() != null ? b.getBranchCode() : "");
+                row.createCell(2).setCellValue(b.getBranchName() != null ? b.getBranchName() : "");
+                row.createCell(3).setCellValue(b.getZoneId() != null ? b.getZoneId() : "");
+                row.createCell(4).setCellValue(b.getZoneName() != null ? b.getZoneName() : "");
+                row.createCell(5).setCellValue(b.getDistrict() != null ? b.getDistrict() : "");
+                row.createCell(6).setCellValue(b.getRoutingNumber() != null ? b.getRoutingNumber() : "");
+                row.createCell(7).setCellValue(b.getAddress() != null ? b.getAddress() : "");
+                row.createCell(8).setCellValue(b.getPhone() != null ? b.getPhone() : "");
+                row.createCell(9).setCellValue(b.getEmail() != null ? b.getEmail() : "");
+                row.createCell(10).setCellValue(b.getAssignedUsersCount());
+                row.createCell(11).setCellValue(b.isStatus() ? "Active" : "Inactive");
+            }
+
+            for (int i = 0; i < headers.length; i++) {
+                sheet.autoSizeColumn(i);
+                sheet.setColumnWidth(i, Math.max(sheet.getColumnWidth(i) + 1200, 3500));
+            }
+
+            workbook.write(out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new BusinessException("Failed to export branches to Excel: " + e.getMessage());
+        }
+    }
+
+    public byte[] generateSampleTemplate() {
+        try (Workbook workbook = new XSSFWorkbook();
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+
+            Sheet sheet = workbook.createSheet("Branches");
+
+            CellStyle headerStyle = workbook.createCellStyle();
+            Font headerFont = workbook.createFont();
+            headerFont.setBold(true);
+            headerFont.setColor(IndexedColors.WHITE.getIndex());
+            headerStyle.setFont(headerFont);
+            headerStyle.setFillForegroundColor(IndexedColors.DARK_GREEN.getIndex());
+            headerStyle.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
             Row header = sheet.createRow(0);
-            String[] headers = {"branch_code", "branch_name", "address"};
+            String[] headers = {"branch_code", "branch_name", "zone_id", "zone_name", "district", "routing_number", "address", "phone", "email"};
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = header.createCell(i);
                 cell.setCellValue(headers[i]);
                 cell.setCellStyle(headerStyle);
             }
 
-            // Sample Data
             String[][] sampleData = {
-                    {"0501", "Dhanmondi Branch", "House #12, Road #4, Dhanmondi R/A, Dhaka-1205"},
-                    {"0502", "Mirpur 10 Branch", "Plot #15, Block #A, Section #10, Mirpur, Dhaka-1216"},
-                    {"0503", "Khulna Main Branch", "35 Sir Iqbal Road, Khulna-9100"}
+                    {"0501", "Dhanmondi Branch", "7000", "Dhaka North Zone", "Dhaka", "235260501", "House #12, Road #4, Dhanmondi R/A, Dhaka-1205", "01700000010", "dhanmondi@uttarabank-bd.com"},
+                    {"0502", "Mirpur 10 Branch", "7000", "Dhaka North Zone", "Dhaka", "235260502", "Plot #15, Block #A, Section #10, Mirpur, Dhaka-1216", "01700000011", "mirpur@uttarabank-bd.com"},
+                    {"0503", "Khulna Main Branch", "1200", "Khulna Zone", "Khulna", "235260503", "35 Sir Iqbal Road, Khulna-9100", "01700000012", "khulna@uttarabank-bd.com"}
             };
 
             for (int r = 0; r < sampleData.length; r++) {
                 Row row = sheet.createRow(r + 1);
                 for (int c = 0; c < sampleData[r].length; c++) {
-                    Cell cell = row.createCell(c);
-                    cell.setCellValue(sampleData[r][c]);
-                    cell.setCellStyle(dataStyle);
+                    row.createCell(c).setCellValue(sampleData[r][c]);
                 }
             }
 
@@ -500,21 +630,20 @@ public class BranchManagementService {
 
             workbook.write(out);
             return out.toByteArray();
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new BusinessException("Failed to generate sample template: " + e.getMessage());
         }
     }
 
-    private final DataFormatter dataFormatter = new DataFormatter();
-
     private String getCellValueAsString(Cell cell) {
         if (cell == null) return "";
+        DataFormatter dataFormatter = new DataFormatter();
         try {
             return switch (cell.getCellType()) {
                 case STRING -> cell.getStringCellValue().trim();
                 case NUMERIC -> {
                     if (DateUtil.isCellDateFormatted(cell)) {
-                        yield cell.getLocalDateTimeCellValue().toLocalDate().toString();
+                        yield dataFormatter.formatCellValue(cell).trim();
                     } else {
                         double num = cell.getNumericCellValue();
                         if (num == (long) num) {
@@ -535,11 +664,7 @@ public class BranchManagementService {
                 default -> dataFormatter.formatCellValue(cell).trim();
             };
         } catch (Exception e) {
-            try {
-                return dataFormatter.formatCellValue(cell).trim();
-            } catch (Exception ex) {
-                return "";
-            }
+            return "";
         }
     }
 
@@ -548,7 +673,13 @@ public class BranchManagementService {
                 .id(branch.getId())
                 .branchCode(branch.getBranchCode())
                 .branchName(branch.getBranchName())
+                .zoneId(branch.getZoneId())
+                .zoneName(branch.getZoneName())
+                .routingNumber(branch.getRoutingNumber())
+                .district(branch.getDistrict())
                 .address(branch.getAddress())
+                .phone(branch.getPhone())
+                .email(branch.getEmail())
                 .status(branch.isStatus())
                 .assignedUsersCount(userCount)
                 .build();

@@ -1282,7 +1282,7 @@
                                     </div>
                                 </div>
 
-                                <div class="bg-white border rounded-3 overflow-hidden">
+                                <div class="bg-white border rounded-3">
                                     <div class="table-responsive">
                                         <table class="table custom-detail-table align-middle">
                                             <thead>
@@ -1294,11 +1294,12 @@
                                                     <th>MCC Code</th>
                                                     <th>Assigned POS Machine</th>
                                                     <th>Approval Status</th>
-                                                    <th class="text-end" style="width: 170px;">Action</th>
+                                                    <th class="text-end pe-3" style="width: 70px;">Action</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <tr th:each="term, stat : ${app.terminals}">
+                                                <th:block th:each="term, stat : ${app.terminals}">
+                                                <tr>
                                                     <td class="text-center text-muted fw-bold" th:text="${stat.count}">1</td>
                                                     <td>
                                                         <div class="fw-bold text-dark" th:text="${term.terminalName}">Counter-01</div>
@@ -1331,72 +1332,188 @@
                                                             <span th:text="${term.rejectionReason}">Reason</span>
                                                         </div>
                                                     </td>
-                                                    <td class="text-end">
-                                                        <div class="d-flex justify-content-end align-items-center gap-1">
-                                                            <!-- Maker Actions for Pending/Rejected Terminals: Edit, Delete, Resubmit -->
-                                                            <th:block sec:authorize="hasAnyAuthority('APP_EDIT') and !hasAnyAuthority('APP_CHECK')">
-                                                                <button th:if="${term.status.name() == 'PENDING_APPROVAL'}"
-                                                                    type="button" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
-                                                                    th:onclick="openEditTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.location}]], [[${term.terminalMobileNo}]], [[${term.mcc}]])"
-                                                                    title="Edit Pending Terminal Details">
-                                                                    <i class="bi bi-pencil-fill"></i> <span class="d-none d-lg-inline">Edit</span>
-                                                                </button>
-                                                                <button th:if="${term.status.name() == 'PENDING_APPROVAL' and #lists.size(app.terminals) > 1}"
-                                                                    type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
-                                                                    th:onclick="openDeleteTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])"
-                                                                    title="Delete / Cancel Pending Terminal">
-                                                                    <i class="bi bi-trash-fill"></i> <span class="d-none d-lg-inline">Delete</span>
-                                                                </button>
+                                                    <td class="text-end pe-3" style="width: 70px;">
+                                                        <div class="dropdown" style="position: relative; display: inline-block;">
+                                                            <button class="btn btn-sm table-action-btn"
+                                                                    type="button"
+                                                                    data-bs-toggle="dropdown"
+                                                                    data-bs-display="static"
+                                                                    aria-expanded="false"
+                                                                    title="Actions">
+                                                                <i class="bi bi-three-dots-vertical fs-5"></i>
+                                                            </button>
+                                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 py-1 table-action-menu" style="right: 0 !important; left: auto !important;">
+                                                                <!-- 1. Assign POS (HO Admin / Inventory Mgr) -->
+                                                                <th:block sec:authorize="hasAnyAuthority('POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'INVENTORY_MANAGE')">
+                                                                    <li th:if="${(term.status.name() == 'APPROVED' or term.status.name() == 'QR_CODE_UPLOADED' or term.status.name() == 'QR_CODE_DOWNLOADED') and term.posSerialNumber == null}">
+                                                                        <button type="button" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2"
+                                                                                th:onclick="openAssignPosModal([[${term.id}]], [[${term.terminalName}]])">
+                                                                            <i class="bi bi-cpu-fill text-success fs-6"></i>
+                                                                            <span>Assign POS Machine</span>
+                                                                        </button>
+                                                                    </li>
+                                                                </th:block>
 
-                                                                <!-- For REJECTED terminal: Edit & Resubmit OR Delete -->
-                                                                <button th:if="${term.status.name() == 'REJECTED'}"
-                                                                    type="button" class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2.5 py-1 text-dark fw-semibold"
-                                                                    th:onclick="openEditTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.location}]], [[${term.terminalMobileNo}]], [[${term.mcc}]])"
-                                                                    title="Fix and resubmit this terminal for approval">
-                                                                    <i class="bi bi-arrow-repeat text-warning"></i> <span>Edit &amp; Resubmit</span>
-                                                                </button>
-                                                                <button th:if="${term.status.name() == 'REJECTED' and #lists.size(app.terminals) > 1}"
-                                                                    type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
-                                                                    th:onclick="openDeleteTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])"
-                                                                    title="Delete / Discard Rejected Terminal">
-                                                                    <i class="bi bi-trash-fill"></i> <span class="d-none d-lg-inline">Delete</span>
-                                                                </button>
-                                                            </th:block>
+                                                                <!-- 2. Branch Maker: Confirm Receipt (when DISPATCHED) -->
+                                                                <th:block sec:authorize="hasAuthority('APP_CREATE') or hasRole('BRANCH_MAKER') or hasRole('ADMIN')">
+                                                                    <li th:if="${term.status != null and term.status.name() == 'DISPATCHED'}">
+                                                                        <form th:action="@{/pos-terminals/{id}/confirm-receipt(id=${term.id})}" method="post" class="m-0 p-0" onsubmit="return confirm('Confirm physical receipt of this POS machine at branch?')">
+                                                                            <input type="hidden" name="returnUrl" th:value="@{/applications/{id}(id=${app.id})}">
+                                                                            <button type="submit" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2">
+                                                                                <i class="bi bi-box-seam text-success fs-6"></i>
+                                                                                <span>Confirm Branch Receipt</span>
+                                                                            </button>
+                                                                        </form>
+                                                                    </li>
+                                                                    <!-- 3. Branch Maker: Upload Signed Acknowledgment Slip (when RECEIVED_BY_BRANCH or ACKNOWLEDGMENT_UPLOADED) -->
+                                                                    <li th:if="${term.status != null and (term.status.name() == 'RECEIVED_BY_BRANCH' or term.status.name() == 'ACKNOWLEDGMENT_UPLOADED')}">
+                                                                        <button type="button" class="dropdown-item text-warning fw-medium py-2 d-flex align-items-center gap-2"
+                                                                                th:data-terminal-id="${term.id}"
+                                                                                th:data-terminal-name="${term.terminalName}"
+                                                                                th:data-merchant-name="${app.merchantName}"
+                                                                                onclick="openUploadAckModal(this)">
+                                                                            <i class="bi bi-file-earmark-arrow-up text-warning fs-6"></i>
+                                                                            <span th:text="${term.acknowledgmentFilePath != null ? 'Re-upload Signed Slip' : 'Upload Signed Slip'}">Upload Signed Slip</span>
+                                                                        </button>
+                                                                    </li>
+                                                                </th:block>
 
-                                                            <!-- Branch Checker Action: Reject Pending Terminal -->
-                                                            <th:block sec:authorize="hasAnyAuthority('APP_CHECK') and !hasAnyAuthority('APP_APPROVE')">
-                                                                <button th:if="${term.status.name() == 'PENDING_APPROVAL' and #lists.size(app.terminals) > 1}"
-                                                                    type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
-                                                                    th:onclick="openRejectTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])"
-                                                                    title="Reject / Return this Terminal">
-                                                                    <i class="bi bi-x-circle-fill"></i> <span class="d-none d-lg-inline">Reject</span>
-                                                                </button>
-                                                            </th:block>
+                                                                <!-- 4. POS Admin: Verify & Activate POS (when ACKNOWLEDGMENT_UPLOADED) -->
+                                                                <th:block sec:authorize="hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')">
+                                                                    <li th:if="${term.status != null and term.status.name() == 'ACKNOWLEDGMENT_UPLOADED'}">
+                                                                        <form th:action="@{/pos-terminals/{id}/activate(id=${term.id})}" method="post" class="m-0 p-0" onsubmit="return confirm('Verify merchant acknowledgment and activate this POS terminal for live transactions?')">
+                                                                            <input type="hidden" name="returnUrl" th:value="@{/applications/{id}(id=${app.id})}">
+                                                                            <button type="submit" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2">
+                                                                                <i class="bi bi-check-circle-fill text-success fs-6"></i>
+                                                                                <span>Verify &amp; Activate POS</span>
+                                                                            </button>
+                                                                        </form>
+                                                                    </li>
+                                                                </th:block>
 
-                                                            <!-- CD Admin Action: Reject Authorized Terminal -->
-                                                            <th:block sec:authorize="hasAnyAuthority('APP_APPROVE')">
-                                                                <button th:if="${term.status.name() == 'AUTHORIZED_BY_BRANCH' and #lists.size(app.terminals) > 1}"
-                                                                    type="button" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2 py-1"
-                                                                    th:onclick="openRejectTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])"
-                                                                    title="Reject / Return this Terminal">
-                                                                    <i class="bi bi-x-circle-fill"></i> <span class="d-none d-lg-inline">Reject</span>
-                                                                </button>
-                                                            </th:block>
+                                                                <!-- 5. View Signed Slip (Available if uploaded) -->
+                                                                <li th:if="${term.acknowledgmentFilePath != null}">
+                                                                    <a class="dropdown-item text-info fw-medium py-2 d-flex align-items-center gap-2"
+                                                                       th:href="@{/pos-terminals/{id}/acknowledgment-document(id=${term.id})}" target="_blank">
+                                                                        <i class="bi bi-file-earmark-check text-info fs-6"></i>
+                                                                        <span>View Signed Slip</span>
+                                                                    </a>
+                                                                </li>
 
-                                                            <!-- POS Admin / Inventory Manager Action: Assign POS Machine to Terminal -->
-                                                            <th:block sec:authorize="hasAnyAuthority('POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'INVENTORY_MANAGE')">
-                                                                <button th:if="${(term.status.name() == 'APPROVED' or term.status.name() == 'QR_CODE_UPLOADED' or term.status.name() == 'QR_CODE_DOWNLOADED') and term.posSerialNumber == null}"
-                                                                    type="button" class="btn btn-sm btn-success d-inline-flex align-items-center gap-1 shadow-sm rounded-pill px-2.5 py-1 fw-semibold"
-                                                                    th:onclick="openAssignPosModal([[${term.id}]], [[${term.terminalName}]])"
-                                                                    title="Assign POS Machine to this Terminal">
-                                                                    <i class="bi bi-cpu-fill"></i> <span>Assign POS</span>
-                                                                </button>
-                                                            </th:block>
+                                                                <!-- 6. Maker Actions for Pending/Rejected Terminals: Edit, Delete, Resubmit -->
+                                                                <th:block sec:authorize="hasAnyAuthority('APP_EDIT') and !hasAnyAuthority('APP_CHECK')">
+                                                                    <li th:if="${term.status.name() == 'PENDING_APPROVAL'}">
+                                                                        <button type="button" class="dropdown-item text-primary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                                th:onclick="openEditTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.location}]], [[${term.terminalMobileNo}]], [[${term.mcc}]])">
+                                                                            <i class="bi bi-pencil-fill text-primary fs-6"></i>
+                                                                            <span>Edit Terminal</span>
+                                                                        </button>
+                                                                    </li>
+                                                                    <li th:if="${term.status.name() == 'PENDING_APPROVAL' and #lists.size(app.terminals) > 1}">
+                                                                        <button type="button" class="dropdown-item text-danger fw-medium py-2 d-flex align-items-center gap-2"
+                                                                                th:onclick="openDeleteTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])">
+                                                                            <i class="bi bi-trash-fill text-danger fs-6"></i>
+                                                                            <span>Delete Terminal</span>
+                                                                        </button>
+                                                                    </li>
+                                                                    <li th:if="${term.status.name() == 'REJECTED'}">
+                                                                        <button type="button" class="dropdown-item text-warning fw-medium py-2 d-flex align-items-center gap-2"
+                                                                                th:onclick="openEditTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.location}]], [[${term.terminalMobileNo}]], [[${term.mcc}]])">
+                                                                            <i class="bi bi-arrow-repeat text-warning fs-6"></i>
+                                                                            <span>Edit &amp; Resubmit</span>
+                                                                        </button>
+                                                                    </li>
+                                                                    <li th:if="${term.status.name() == 'REJECTED' and #lists.size(app.terminals) > 1}">
+                                                                        <button type="button" class="dropdown-item text-danger fw-medium py-2 d-flex align-items-center gap-2"
+                                                                                th:onclick="openDeleteTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])">
+                                                                            <i class="bi bi-trash-fill text-danger fs-6"></i>
+                                                                            <span>Delete Terminal</span>
+                                                                        </button>
+                                                                    </li>
+                                                                </th:block>
 
-                                                            <span th:if="${!term.qrAvailable and term.status.name() != 'SENT_TO_VENDOR' and term.status.name() != 'PENDING_APPROVAL' and term.status.name() != 'AUTHORIZED_BY_BRANCH' and term.posSerialNumber != null}" class="text-muted small">--</span>
+                                                                <!-- 7. Branch Checker: Reject Pending Terminal -->
+                                                                <th:block sec:authorize="hasAnyAuthority('APP_CHECK') and !hasAnyAuthority('APP_APPROVE')">
+                                                                    <li th:if="${term.status.name() == 'PENDING_APPROVAL' and #lists.size(app.terminals) > 1}">
+                                                                        <button type="button" class="dropdown-item text-danger fw-medium py-2 d-flex align-items-center gap-2"
+                                                                                th:onclick="openRejectTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])">
+                                                                            <i class="bi bi-x-circle-fill text-danger fs-6"></i>
+                                                                            <span>Reject Terminal</span>
+                                                                        </button>
+                                                                    </li>
+                                                                </th:block>
+
+                                                                <!-- 8. CD Admin: Reject Authorized Terminal -->
+                                                                <th:block sec:authorize="hasAnyAuthority('APP_APPROVE')">
+                                                                    <li th:if="${term.status.name() == 'AUTHORIZED_BY_BRANCH' and #lists.size(app.terminals) > 1}">
+                                                                        <button type="button" class="dropdown-item text-danger fw-medium py-2 d-flex align-items-center gap-2"
+                                                                                th:onclick="openRejectTerminalModal([[${term.id}]], [[${term.terminalName}]], [[${term.terminalMobileNo}]])">
+                                                                            <i class="bi bi-x-circle-fill text-danger fs-6"></i>
+                                                                            <span>Reject Terminal</span>
+                                                                        </button>
+                                                                    </li>
+                                                                </th:block>
+                                                            </ul>
                                                         </div>
                                                     </td>
                                                 </tr>
+                                                <!-- Horizontal Step-by-Step Distribution Progress Tracker for Assigned Terminals -->
+                                                <tr th:if="${term.posSerialNumber != null}" class="bg-light-subtle">
+                                                    <td colspan="8" class="p-2 px-3 border-top-0">
+                                                        <div class="d-flex align-items-center justify-content-between p-2 px-3 bg-white border rounded-3 shadow-none flex-wrap gap-2">
+                                                            <!-- Step 1: Dispatched -->
+                                                            <div class="d-flex align-items-center gap-2">
+                                                                <span class="avatar avatar-xs rounded-circle" th:classappend="${term.dispatchedAt != null ? 'bg-success text-white' : 'bg-light text-muted border'}">
+                                                                    <i class="bi" th:classappend="${term.dispatchedAt != null ? 'bi-check2' : 'bi-truck'}"></i>
+                                                                </span>
+                                                                <div>
+                                                                    <div class="small fw-bold" th:classappend="${term.dispatchedAt != null ? 'text-dark' : 'text-muted'}">1. Dispatched</div>
+                                                                    <div class="font-monospace text-muted" style="font-size: 0.7rem;" th:text="${term.dispatchedAt != null ? #temporals.format(term.dispatchedAt, 'dd MMM yy, hh:mm a') : 'Pending'}">Pending</div>
+                                                                </div>
+                                                            </div>
+
+                                                            <i class="bi bi-chevron-right text-muted small d-none d-md-inline"></i>
+
+                                                            <!-- Step 2: Received by Branch -->
+                                                            <div class="d-flex align-items-center gap-2">
+                                                                <span class="avatar avatar-xs rounded-circle" th:classappend="${term.branchReceivedAt != null ? 'bg-success text-white' : (term.status.name() == 'DISPATCHED' ? 'bg-primary text-white shadow-sm' : 'bg-light text-muted border')}">
+                                                                    <i class="bi" th:classappend="${term.branchReceivedAt != null ? 'bi-check2' : 'bi-box-seam'}"></i>
+                                                                </span>
+                                                                <div>
+                                                                    <div class="small fw-bold" th:classappend="${term.branchReceivedAt != null ? 'text-dark' : (term.status.name() == 'DISPATCHED' ? 'text-primary' : 'text-muted')}">2. Branch Receipt</div>
+                                                                    <div class="font-monospace text-muted" style="font-size: 0.7rem;" th:text="${term.branchReceivedAt != null ? #temporals.format(term.branchReceivedAt, 'dd MMM yy, hh:mm a') : 'Pending'}">Pending</div>
+                                                                </div>
+                                                            </div>
+
+                                                            <i class="bi bi-chevron-right text-muted small d-none d-md-inline"></i>
+
+                                                            <!-- Step 3: Signed Slip Uploaded -->
+                                                            <div class="d-flex align-items-center gap-2">
+                                                                <span class="avatar avatar-xs rounded-circle" th:classappend="${term.acknowledgmentUploadedAt != null ? 'bg-success text-white' : (term.status.name() == 'RECEIVED_BY_BRANCH' ? 'bg-primary text-white shadow-sm' : 'bg-light text-muted border')}">
+                                                                    <i class="bi" th:classappend="${term.acknowledgmentUploadedAt != null ? 'bi-check2' : 'bi-file-earmark-check'}"></i>
+                                                                </span>
+                                                                <div>
+                                                                    <div class="small fw-bold" th:classappend="${term.acknowledgmentUploadedAt != null ? 'text-dark' : (term.status.name() == 'RECEIVED_BY_BRANCH' ? 'text-primary' : 'text-muted')}">3. Slip Uploaded</div>
+                                                                    <div class="font-monospace text-muted" style="font-size: 0.7rem;" th:text="${term.acknowledgmentUploadedAt != null ? #temporals.format(term.acknowledgmentUploadedAt, 'dd MMM yy, hh:mm a') : 'Pending'}">Pending</div>
+                                                                </div>
+                                                            </div>
+
+                                                            <i class="bi bi-chevron-right text-muted small d-none d-md-inline"></i>
+
+                                                            <!-- Step 4: Live & Active -->
+                                                            <div class="d-flex align-items-center gap-2">
+                                                                <span class="avatar avatar-xs rounded-circle" th:classappend="${term.active ? 'bg-success text-white' : (term.status.name() == 'ACKNOWLEDGMENT_UPLOADED' ? 'bg-warning text-white shadow-sm' : 'bg-light text-muted border')}">
+                                                                    <i class="bi" th:classappend="${term.active ? 'bi-check2-all' : 'bi-power'}"></i>
+                                                                </span>
+                                                                <div>
+                                                                    <div class="small fw-bold" th:classappend="${term.active ? 'text-success' : (term.status.name() == 'ACKNOWLEDGMENT_UPLOADED' ? 'text-warning' : 'text-muted')}">4. Activated</div>
+                                                                    <div class="font-monospace text-muted" style="font-size: 0.7rem;" th:text="${term.activatedAt != null ? #temporals.format(term.activatedAt, 'dd MMM yy, hh:mm a') : 'Pending'}">Pending</div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                </th:block>
                                             </tbody>
                                         </table>
                                     </div>
@@ -1571,7 +1688,7 @@
                     </div>
                     <div class="modal-body p-4">
                         <p class="text-muted small mb-3">
-                            This payment terminal will be added to <strong th:text="${app.applicationNo}">BQR-XXX</strong> without affecting its existing terminals. It will need to be approved and dispatched to the outlet.
+                            This payment terminal will be added to <strong th:text="${app.applicationNo}">POS-XXX</strong> without affecting its existing terminals. It will need to be approved and dispatched to the outlet.
                         </p>
                         <div class="mb-3">
                             <label class="form-label required fw-semibold">Terminal / Counter Name</label>
@@ -2280,6 +2397,109 @@
             }
         });
     </script>
+
+    <!-- Modal: Upload Signed Acknowledgment Slip (Branch Maker / Stage 3) -->
+    <div class="modal fade" id="uploadAckModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <form id="uploadAckForm" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="returnUrl" th:value="@{/applications/{id}(id=${app.id})}">
+                    <div class="modal-header bg-warning-subtle text-warning border-0 pb-0">
+                        <h5 class="modal-title fw-bold text-dark">
+                            <i class="bi bi-file-earmark-arrow-up text-warning me-2 fs-4"></i> Upload Signed Merchant Acknowledgment Slip
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="p-3 bg-light rounded-3 mb-3 border">
+                            <div class="small text-muted text-uppercase fw-semibold">Terminal &amp; Merchant</div>
+                            <div class="fw-bold text-dark fs-4" id="uploadAckTerminalDisplay">Counter-01</div>
+                            <div class="text-secondary small" id="uploadAckMerchantDisplay">Apex Footwear</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Select Signed Acknowledgment Document</label>
+                            <input type="file" name="acknowledgmentFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+                            <div class="form-text small text-muted">
+                                Accepted formats: <strong>PDF, JPG, PNG</strong> (Max size: 10 MB). Ensure customer signature and seal are visible.
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info py-2 px-3 small border-0 rounded-3 mb-0">
+                            <i class="bi bi-info-circle me-1"></i> Once uploaded, status changes to <strong>Acknowledgment Uploaded</strong> and Head Office POS Admin will be notified to verify and activate.
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light px-4 py-3 border-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning rounded-pill px-4 fw-semibold text-dark">
+                            <i class="bi bi-cloud-arrow-up-fill me-1"></i> Upload &amp; Submit Slip
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
+    <script th:src="@{/js/pos-dropdowns.js}"></script>
+    <script>
+        // Dedicated 3-dot action button toggle for table rows
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.table-action-btn');
+            if (btn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const dropdown = btn.closest('.dropdown');
+                const menu = dropdown ? dropdown.querySelector('.dropdown-menu') : null;
+                if (!menu) return;
+
+                const isOpen = menu.classList.contains('show');
+                document.querySelectorAll('.table-action-menu.show').forEach(m => {
+                    m.classList.remove('show');
+                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                });
+
+                if (!isOpen) {
+                    menu.classList.add('show');
+                    btn.setAttribute('aria-expanded', 'true');
+                }
+                return;
+            }
+
+            if (!e.target.closest('.table-action-menu')) {
+                document.querySelectorAll('.table-action-menu.show').forEach(m => {
+                    m.classList.remove('show');
+                    const b = m.closest('.dropdown')?.querySelector('.table-action-btn');
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+
+        function openUploadAckModal(btn) {
+            if (!btn) return;
+            const terminalId = btn.getAttribute('data-terminal-id');
+            const terminalName = btn.getAttribute('data-terminal-name') || ('Terminal #' + terminalId);
+            const merchantName = btn.getAttribute('data-merchant-name') || '';
+
+            const form = document.getElementById('uploadAckForm');
+            if (form) form.action = '/pos-terminals/' + terminalId + '/upload-acknowledgment';
+
+            const termEl = document.getElementById('uploadAckTerminalDisplay');
+            if (termEl) termEl.innerText = terminalName;
+
+            const merchEl = document.getElementById('uploadAckMerchantDisplay');
+            if (merchEl) merchEl.innerText = merchantName;
+
+            const modalEl = document.getElementById('uploadAckModal');
+            if (modalEl && window.bootstrap) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
+        }
+
+</script>
 </body>
 
 </html>

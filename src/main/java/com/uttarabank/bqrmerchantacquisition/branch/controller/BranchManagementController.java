@@ -23,15 +23,19 @@ import java.util.Map;
 public class BranchManagementController {
 
     private final BranchManagementService branchManagementService;
+    private final com.uttarabank.bqrmerchantacquisition.zone.service.ZoneService zoneService;
 
-    public BranchManagementController(BranchManagementService branchManagementService) {
+    public BranchManagementController(BranchManagementService branchManagementService,
+                                      com.uttarabank.bqrmerchantacquisition.zone.service.ZoneService zoneService) {
         this.branchManagementService = branchManagementService;
+        this.zoneService = zoneService;
     }
 
     @GetMapping
     public String listBranches(Model model) {
         List<BranchResponseDto> branches = branchManagementService.getAllBranches();
         model.addAttribute("branches", branches);
+        model.addAttribute("zones", zoneService.getAllZones());
         model.addAttribute("branchForm", new BranchFormDto());
         model.addAttribute("activeMenu", "branch-management");
         return "branches/index";
@@ -43,6 +47,16 @@ public class BranchManagementController {
         try {
             BranchResponseDto branch = branchManagementService.getBranchById(id);
             return ResponseEntity.ok(branch);
+        } catch (Exception e) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @GetMapping("/{id}/assigned-users")
+    @ResponseBody
+    public ResponseEntity<List<com.uttarabank.bqrmerchantacquisition.branch.dto.BranchAssignedUserDto>> getAssignedUsers(@PathVariable("id") Long id) {
+        try {
+            return ResponseEntity.ok(branchManagementService.getAssignedUsers(id));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }

@@ -169,10 +169,72 @@
                 margin: 0 !important;
             }
 
+            /* --- Sidebar Active Nav State & Contrast Lock --- */
             aside#sidebar .nav-item.active .nav-link-title,
-            aside#sidebar .nav-link.active .nav-link-title {
-                font-weight: 600 !important;
+            aside#sidebar .nav-item.bg-white .nav-link-title,
+            aside#sidebar .nav-link.active .nav-link-title,
+            aside#sidebar .nav-link.bg-white .nav-link-title {
+                font-weight: 700 !important;
                 color: #004D3A !important;
+            }
+
+            aside#sidebar .nav-item.active .nav-link,
+            aside#sidebar .nav-item.bg-white .nav-link,
+            aside#sidebar .nav-link.active,
+            aside#sidebar .nav-link.bg-white {
+                background-color: #ffffff !important;
+                color: #004D3A !important;
+            }
+
+            aside#sidebar .nav-item.active .nav-link *,
+            aside#sidebar .nav-item.bg-white .nav-link *,
+            aside#sidebar .nav-link.active *,
+            aside#sidebar .nav-link.bg-white * {
+                color: #004D3A !important;
+            }
+
+            aside#sidebar .nav-item.active .nav-link-icon,
+            aside#sidebar .nav-item.active .nav-link-icon i,
+            aside#sidebar .nav-item.bg-white .nav-link-icon,
+            aside#sidebar .nav-item.bg-white .nav-link-icon i {
+                color: #C9A227 !important;
+            }
+
+            /* --- Hover State: Active item stays clean white with deep green text (never fades/whitens) --- */
+            aside#sidebar .nav-item.active .nav-link:hover,
+            aside#sidebar .nav-item.bg-white .nav-link:hover,
+            aside#sidebar .nav-link.active:hover,
+            aside#sidebar .nav-link.bg-white:hover {
+                background-color: #ffffff !important;
+                color: #004D3A !important;
+                cursor: default;
+            }
+
+            aside#sidebar .nav-item.active .nav-link:hover *,
+            aside#sidebar .nav-item.bg-white .nav-link:hover * {
+                color: #004D3A !important;
+            }
+
+            aside#sidebar .nav-item.active .nav-link:hover .nav-link-icon,
+            aside#sidebar .nav-item.active .nav-link:hover .nav-link-icon i,
+            aside#sidebar .nav-item.bg-white .nav-link:hover .nav-link-icon,
+            aside#sidebar .nav-item.bg-white .nav-link:hover .nav-link-icon i {
+                color: #C9A227 !important;
+            }
+
+            /* --- Hover State: Inactive nav items get subtle luminous background & pure white text/icon --- */
+            aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover {
+                background-color: rgba(255, 255, 255, 0.12) !important;
+                color: #ffffff !important;
+            }
+
+            aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover .nav-link-title {
+                color: #ffffff !important;
+            }
+
+            aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover .nav-link-icon,
+            aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover .nav-link-icon i {
+                color: #ffffff !important;
             }
 
             aside#sidebar .nav-link[aria-expanded="true"] .bi-chevron-down {
@@ -181,11 +243,6 @@
 
             aside#sidebar .nav-link .bi-chevron-down {
                 transition: transform 0.2s ease-in-out;
-            }
-
-            aside#sidebar .nav-link:hover:not(.active) {
-                background-color: rgba(255, 255, 255, 0.08) !important;
-                color: #ffffff !important;
             }
 
             aside#sidebar .sidebar-user-footer {
@@ -307,7 +364,7 @@
                     margin: 0 !important;
                 }
 
-                body.sidebar-collapsed aside#sidebar .nav-link:hover:not(.bg-white) {
+                body.sidebar-collapsed aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover {
                     background-color: rgba(255, 255, 255, 0.15) !important;
                     transform: scale(1.05);
                 }
@@ -582,6 +639,20 @@
                                     th:style="${activeMenu == 'branch-management' ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
                                         class="bi bi-building-fill"></i></span>
                                 <span class="nav-link-title">Branch Management</span>
+                            </a>
+                        </li>
+
+                        <!-- Zone Management -->
+                        <li sec:authorize="hasAnyAuthority('ZONE_VIEW', 'ZONE_CREATE', 'ZONE_EDIT', 'ZONE_DELETE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN')"
+                            class="nav-item rounded"
+                            th:classappend="${activeMenu == 'zone-management' ? 'active bg-white shadow-sm' : ''}">
+                            <a class="nav-link text-white rounded" th:href="@{/zones}"
+                                th:classappend="${activeMenu == 'zone-management' ? 'text-dark fw-bold' : ''}"
+                                th:style="${activeMenu == 'zone-management' ? 'color: #004D3A !important;' : ''}">
+                                <span class="nav-link-icon"
+                                    th:style="${activeMenu == 'zone-management' ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
+                                        class="bi bi-geo-alt-fill"></i></span>
+                                <span class="nav-link-title">Zone Management</span>
                             </a>
                         </li>
 

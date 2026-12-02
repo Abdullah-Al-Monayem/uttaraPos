@@ -303,6 +303,7 @@
         /* Terminals Table */
         .custom-detail-table {
             margin: 0;
+            width: 100%;
         }
 
         .custom-detail-table thead th {
@@ -311,17 +312,17 @@
             font-size: 0.72rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.4px;
-            padding: 11px 14px;
+            letter-spacing: 0.3px;
+            padding: 10px 10px;
             border-bottom: 1px solid var(--border-subtle);
             white-space: nowrap;
         }
 
         .custom-detail-table tbody td {
-            padding: 12px 14px;
+            padding: 11px 10px;
             vertical-align: middle;
             border-bottom: 1px solid #F1F5F9;
-            font-size: 0.88rem;
+            font-size: 0.87rem;
             color: var(--text-dark);
         }
 
@@ -331,6 +332,58 @@
 
         .custom-detail-table tbody tr:hover td {
             background-color: #F8FAFC;
+        }
+
+        @media (min-width: 992px) {
+            .terminals-detail-wrap {
+                overflow-x: visible !important;
+            }
+            .custom-detail-table {
+                table-layout: fixed;
+                width: 100%;
+            }
+            .custom-detail-table thead th {
+                white-space: normal;
+                line-height: 1.25;
+                vertical-align: middle;
+                padding: 10px 8px;
+            }
+            .custom-detail-table tbody td {
+                padding: 10px 8px;
+                overflow-wrap: anywhere;
+            }
+            .custom-detail-table th.actions-col,
+            .custom-detail-table td.actions-col {
+                overflow: visible !important;
+            }
+        }
+
+        .terminal-lifecycle-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            padding: 10px 12px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+        }
+
+        @media (min-width: 768px) {
+            .terminal-lifecycle-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 12px;
+            }
+        }
+
+        .terminal-lifecycle-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .terminal-lifecycle-step .step-text {
+            min-width: 0;
         }
 
         /* Searchable MCC in Modal */
@@ -492,7 +545,7 @@
                     </div>
 
                     <!-- Main Application Container (Matching create.html design) -->
-                    <div class="card shadow-sm border-0 rounded-3 overflow-hidden mb-4 w-100">
+                    <div class="card shadow-sm border-0 rounded-3 mb-4 w-100">
 
                         <!-- Top Banner Header -->
                         <div class="form-banner">
@@ -1318,18 +1371,18 @@
                                 </div>
 
                                 <div class="bg-white border rounded-3">
-                                    <div class="table-responsive">
+                                    <div class="table-responsive terminals-detail-wrap">
                                         <table class="table custom-detail-table align-middle">
                                             <thead>
                                                 <tr>
-                                                    <th style="width: 50px;" class="text-center">#</th>
-                                                    <th>Terminal / Outlet</th>
-                                                    <th>Outlet Location</th>
-                                                    <th>Terminal Mobile</th>
-                                                    <th>MCC Code</th>
-                                                    <th>Assigned POS Machine</th>
-                                                    <th>Approval Status</th>
-                                                    <th class="text-end pe-3" style="width: 70px;">Action</th>
+                                                    <th style="width: 4%;" class="text-center">#</th>
+                                                    <th style="width: 15%;">Terminal / Outlet</th>
+                                                    <th style="width: 15%;">Outlet Location</th>
+                                                    <th style="width: 12%;">Terminal Mobile</th>
+                                                    <th style="width: 8%;">MCC Code</th>
+                                                    <th style="width: 21%;">Assigned POS Machine</th>
+                                                    <th style="width: 18%;">Approval Status</th>
+                                                    <th class="text-end pe-2 actions-col" style="width: 7%;">Action</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1340,18 +1393,20 @@
                                                         <div class="fw-bold text-dark" th:text="${term.terminalName}">Counter-01</div>
                                                     </td>
                                                     <td class="text-secondary" th:text="${term.location}">Main Outlet</td>
-                                                    <td class="font-monospace" th:text="${term.terminalMobileNo != null and !term.terminalMobileNo.isBlank() ? term.terminalMobileNo : 'N/A'}">01711234567</td>
+                                                    <td class="font-monospace text-nowrap" th:text="${term.terminalMobileNo != null and !term.terminalMobileNo.isBlank() ? term.terminalMobileNo : 'N/A'}">01711234567</td>
                                                     <td>
                                                         <span class="badge bg-light text-dark border px-2 py-1 font-monospace" th:text="${term.mcc}">5411</span>
                                                     </td>
                                                     <td>
                                                         <div th:if="${term.posSerialNumber}">
-                                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace" th:text="${term.posSerialNumber}">POS-SN-001</span>
-                                                            <div class="small text-muted mt-0.5">
+                                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace text-wrap text-start" th:text="${term.posSerialNumber}">POS-SN-001</span>
+                                                            <div class="small text-muted mt-1">
                                                                 <span th:text="${term.posModel != null ? term.posModel : 'Android POS'}">Pax A920</span>
-                                                                <span th:if="${term.simNumber != null}" class="badge bg-success-subtle text-success border border-success-subtle ms-1 font-monospace" style="font-size: 0.72rem;">
-                                                                    <i class="bi bi-sim me-0.5"></i><span th:text="${term.simNumber}">01711...</span>
-                                                                </span>
+                                                                <div th:if="${term.simNumber != null}" class="mt-1">
+                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace" style="font-size: 0.72rem;">
+                                                                        <i class="bi bi-sim me-1"></i><span th:text="${term.simNumber}">01711...</span>
+                                                                    </span>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                         <div th:unless="${term.posSerialNumber}" class="text-muted small fst-italic">
@@ -1372,7 +1427,7 @@
                                                             <span th:text="${term.rejectionReason}">Reason</span>
                                                         </div>
                                                     </td>
-                                                    <td class="text-end pe-3" style="width: 70px;">
+                                                    <td class="text-end pe-2 actions-col">
                                                         <div class="dropdown" style="position: relative; display: inline-block;">
                                                             <button class="btn btn-sm table-action-btn"
                                                                     type="button"
@@ -1511,55 +1566,56 @@
                                                 </tr>
                                                 <!-- Horizontal Step-by-Step Distribution Progress Tracker for Assigned Terminals -->
                                                 <tr th:if="${term.posSerialNumber != null}" class="bg-light-subtle">
-                                                    <td colspan="8" class="p-2 px-3 border-top-0">
-                                                        <div class="d-flex align-items-center justify-content-between p-2 px-3 bg-white border rounded-3 shadow-none flex-wrap gap-2">
+                                                    <td colspan="8" class="p-2 border-top-0">
+                                                        <div class="terminal-lifecycle-grid"
+                                                             th:with="step1Done=${term.dispatchedAt != null or term.branchReceivedAt != null or term.acknowledgmentUploadedAt != null or term.active or term.status.name() == 'DISPATCHED' or term.status.name() == 'RECEIVED_BY_BRANCH' or term.status.name() == 'ACKNOWLEDGMENT_UPLOADED' or term.status.name() == 'QR_CODE_UPLOADED'},
+                                                                      step2Done=${term.branchReceivedAt != null or term.acknowledgmentUploadedAt != null or term.active or term.status.name() == 'RECEIVED_BY_BRANCH' or term.status.name() == 'ACKNOWLEDGMENT_UPLOADED'},
+                                                                      step3Done=${term.acknowledgmentUploadedAt != null or term.active or term.status.name() == 'ACKNOWLEDGMENT_UPLOADED'}">
                                                             <!-- Step 1: Dispatched -->
-                                                            <div class="d-flex align-items-center gap-2">
-                                                                <span class="avatar avatar-xs rounded-circle" th:classappend="${term.dispatchedAt != null ? 'bg-success text-white' : 'bg-light text-muted border'}">
-                                                                    <i class="bi" th:classappend="${term.dispatchedAt != null ? 'bi-check2' : 'bi-truck'}"></i>
+                                                            <div class="terminal-lifecycle-step">
+                                                                <span class="avatar avatar-xs rounded-circle flex-shrink-0" th:classappend="${step1Done ? 'bg-success text-white' : 'bg-light text-muted border'}">
+                                                                    <i class="bi" th:classappend="${step1Done ? 'bi-check2' : 'bi-truck'}"></i>
                                                                 </span>
-                                                                <div>
-                                                                    <div class="small fw-bold" th:classappend="${term.dispatchedAt != null ? 'text-dark' : 'text-muted'}">1. Dispatched</div>
-                                                                    <div class="font-monospace text-muted" style="font-size: 0.7rem;" th:text="${term.dispatchedAt != null ? #temporals.format(term.dispatchedAt, 'dd MMM yy, hh:mm a') : 'Pending'}">Pending</div>
+                                                                <div class="step-text">
+                                                                    <div class="small fw-bold" th:classappend="${step1Done ? 'text-dark' : 'text-muted'}">1. Dispatched</div>
+                                                                    <div class="font-monospace text-muted text-truncate" style="font-size: 0.7rem;"
+                                                                         th:text="${term.dispatchedAt != null ? #temporals.format(term.dispatchedAt, 'dd MMM yy, hh:mm a') : (step1Done ? 'Completed' : 'Pending')}">Pending</div>
                                                                 </div>
                                                             </div>
-
-                                                            <i class="bi bi-chevron-right text-muted small d-none d-md-inline"></i>
 
                                                             <!-- Step 2: Received by Branch -->
-                                                            <div class="d-flex align-items-center gap-2">
-                                                                <span class="avatar avatar-xs rounded-circle" th:classappend="${term.branchReceivedAt != null ? 'bg-success text-white' : (term.status.name() == 'DISPATCHED' ? 'bg-primary text-white shadow-sm' : 'bg-light text-muted border')}">
-                                                                    <i class="bi" th:classappend="${term.branchReceivedAt != null ? 'bi-check2' : 'bi-box-seam'}"></i>
+                                                            <div class="terminal-lifecycle-step">
+                                                                <span class="avatar avatar-xs rounded-circle flex-shrink-0" th:classappend="${step2Done ? 'bg-success text-white' : (term.status.name() == 'DISPATCHED' ? 'bg-primary text-white shadow-sm' : 'bg-light text-muted border')}">
+                                                                    <i class="bi" th:classappend="${step2Done ? 'bi-check2' : 'bi-box-seam'}"></i>
                                                                 </span>
-                                                                <div>
-                                                                    <div class="small fw-bold" th:classappend="${term.branchReceivedAt != null ? 'text-dark' : (term.status.name() == 'DISPATCHED' ? 'text-primary' : 'text-muted')}">2. Branch Receipt</div>
-                                                                    <div class="font-monospace text-muted" style="font-size: 0.7rem;" th:text="${term.branchReceivedAt != null ? #temporals.format(term.branchReceivedAt, 'dd MMM yy, hh:mm a') : 'Pending'}">Pending</div>
+                                                                <div class="step-text">
+                                                                    <div class="small fw-bold" th:classappend="${step2Done ? 'text-dark' : (term.status.name() == 'DISPATCHED' ? 'text-primary' : 'text-muted')}">2. Branch Receipt</div>
+                                                                    <div class="font-monospace text-muted text-truncate" style="font-size: 0.7rem;"
+                                                                         th:text="${term.branchReceivedAt != null ? #temporals.format(term.branchReceivedAt, 'dd MMM yy, hh:mm a') : (step2Done ? 'Completed' : 'Pending')}">Pending</div>
                                                                 </div>
                                                             </div>
-
-                                                            <i class="bi bi-chevron-right text-muted small d-none d-md-inline"></i>
 
                                                             <!-- Step 3: Signed Slip Uploaded -->
-                                                            <div class="d-flex align-items-center gap-2">
-                                                                <span class="avatar avatar-xs rounded-circle" th:classappend="${term.acknowledgmentUploadedAt != null ? 'bg-success text-white' : (term.status.name() == 'RECEIVED_BY_BRANCH' ? 'bg-primary text-white shadow-sm' : 'bg-light text-muted border')}">
-                                                                    <i class="bi" th:classappend="${term.acknowledgmentUploadedAt != null ? 'bi-check2' : 'bi-file-earmark-check'}"></i>
+                                                            <div class="terminal-lifecycle-step">
+                                                                <span class="avatar avatar-xs rounded-circle flex-shrink-0" th:classappend="${step3Done ? 'bg-success text-white' : (term.status.name() == 'RECEIVED_BY_BRANCH' ? 'bg-primary text-white shadow-sm' : 'bg-light text-muted border')}">
+                                                                    <i class="bi" th:classappend="${step3Done ? 'bi-check2' : 'bi-file-earmark-check'}"></i>
                                                                 </span>
-                                                                <div>
-                                                                    <div class="small fw-bold" th:classappend="${term.acknowledgmentUploadedAt != null ? 'text-dark' : (term.status.name() == 'RECEIVED_BY_BRANCH' ? 'text-primary' : 'text-muted')}">3. Slip Uploaded</div>
-                                                                    <div class="font-monospace text-muted" style="font-size: 0.7rem;" th:text="${term.acknowledgmentUploadedAt != null ? #temporals.format(term.acknowledgmentUploadedAt, 'dd MMM yy, hh:mm a') : 'Pending'}">Pending</div>
+                                                                <div class="step-text">
+                                                                    <div class="small fw-bold" th:classappend="${step3Done ? 'text-dark' : (term.status.name() == 'RECEIVED_BY_BRANCH' ? 'text-primary' : 'text-muted')}">3. Slip Uploaded</div>
+                                                                    <div class="font-monospace text-muted text-truncate" style="font-size: 0.7rem;"
+                                                                         th:text="${term.acknowledgmentUploadedAt != null ? #temporals.format(term.acknowledgmentUploadedAt, 'dd MMM yy, hh:mm a') : (step3Done ? 'Completed' : 'Pending')}">Pending</div>
                                                                 </div>
                                                             </div>
 
-                                                            <i class="bi bi-chevron-right text-muted small d-none d-md-inline"></i>
-
                                                             <!-- Step 4: Live & Active -->
-                                                            <div class="d-flex align-items-center gap-2">
-                                                                <span class="avatar avatar-xs rounded-circle" th:classappend="${term.active ? 'bg-success text-white' : (term.status.name() == 'ACKNOWLEDGMENT_UPLOADED' ? 'bg-warning text-white shadow-sm' : 'bg-light text-muted border')}">
+                                                            <div class="terminal-lifecycle-step">
+                                                                <span class="avatar avatar-xs rounded-circle flex-shrink-0" th:classappend="${term.active ? 'bg-success text-white' : (term.status.name() == 'ACKNOWLEDGMENT_UPLOADED' ? 'bg-warning text-white shadow-sm' : 'bg-light text-muted border')}">
                                                                     <i class="bi" th:classappend="${term.active ? 'bi-check2-all' : 'bi-power'}"></i>
                                                                 </span>
-                                                                <div>
+                                                                <div class="step-text">
                                                                     <div class="small fw-bold" th:classappend="${term.active ? 'text-success' : (term.status.name() == 'ACKNOWLEDGMENT_UPLOADED' ? 'text-warning' : 'text-muted')}">4. Activated</div>
-                                                                    <div class="font-monospace text-muted" style="font-size: 0.7rem;" th:text="${term.activatedAt != null ? #temporals.format(term.activatedAt, 'dd MMM yy, hh:mm a') : 'Pending'}">Pending</div>
+                                                                    <div class="font-monospace text-muted text-truncate" style="font-size: 0.7rem;"
+                                                                         th:text="${term.activatedAt != null ? #temporals.format(term.activatedAt, 'dd MMM yy, hh:mm a') : (term.active ? 'Activated' : 'Pending')}">Pending</div>
                                                                 </div>
                                                             </div>
                                                         </div>

@@ -688,15 +688,15 @@ public class ItclExportServiceImpl implements ItclExportService {
     }
 
     private String buildCheckmarkDataUri() {
-        int size = 24;
+        int size = 36;
         java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         java.awt.Graphics2D g2d = image.createGraphics();
         try {
             g2d.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
             g2d.setColor(java.awt.Color.BLACK);
-            g2d.setStroke(new java.awt.BasicStroke(3.2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
-            g2d.drawLine(4, 13, 10, 19);
-            g2d.drawLine(10, 19, 20, 5);
+            g2d.setStroke(new java.awt.BasicStroke(4.2f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+            g2d.drawLine(8, 19, 15, 26);
+            g2d.drawLine(15, 26, 28, 10);
         } finally {
             g2d.dispose();
         }

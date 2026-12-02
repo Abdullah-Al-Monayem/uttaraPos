@@ -165,7 +165,11 @@ public class User {
                hasPermission("QR_UPLOAD") ||
                hasPermission("REPORT_EXPORT") ||
                hasPermission("CONFIG_VIEW") ||
-               hasPermission("CONFIG_EDIT");
+               hasPermission("CONFIG_EDIT") ||
+               hasPermission("INVENTORY_MANAGE") ||
+               hasPermission("TERMINAL_MANAGE") ||
+               hasPermission("POS_ACTIVATE") ||
+               hasPermission("REQUISITION_APPROVE");
     }
 
     public boolean canSelectAcquiringBranch() {

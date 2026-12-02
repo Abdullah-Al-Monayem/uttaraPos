@@ -188,7 +188,7 @@
                                 </div>
                             </div>
 
-                            <!-- Total BQR Applications -->
+                            <!-- Total POS Applications -->
                             <div class="col-6 col-md-3 col-xl-3">
                                 <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden metric-card"
                                      style="background: linear-gradient(135deg, #006A4E 0%, #004D3A 100%); color: white;">
@@ -386,12 +386,12 @@
                                     <table class="table dashboard-table table-hover align-middle mb-0 w-100" style="table-layout: fixed;">
                                         <thead>
                                             <tr>
-                                                <th class="ps-3" style="width: 19%;">Application No</th>
-                                                <th style="width: 21%;">Merchant & Owner</th>
-                                                <th th:if="${!isBranchUser}" style="width: 17%;">Branch</th>
-                                                <th th:if="${isBranchUser}" style="width: 17%;">Settlement Account</th>
-                                                <th style="width: 30%;">Status</th>
-                                                <th class="pe-3 text-end" style="width: 13%;">Action</th>
+                                                <th class="ps-3" style="width: 20%;">Application No</th>
+                                                <th style="width: 24%;">Merchant &amp; Owner</th>
+                                                <th th:if="${!isBranchUser}" style="width: 18%;">Branch</th>
+                                                <th th:if="${isBranchUser}" style="width: 18%;">Settlement Account</th>
+                                                <th style="width: 32%;">Status</th>
+                                                <th class="pe-3 text-end" style="width: 50px;">Action</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -434,25 +434,28 @@
                                                         </span>
                                                     </div>
                                                 </td>
-                                                <td class="pe-3 text-end text-nowrap">
-                                                    <div class="d-inline-flex align-items-center justify-content-end w-100" style="gap: 8px;">
-                                                        <!-- Fix button if rejected (Maker/Admin only) -->
-                                                        <a th:if="${app.status.name() == 'REJECTED'}"
-                                                           sec:authorize="hasAnyAuthority('APP_EDIT')"
-                                                           th:href="@{/applications/{id}/edit(id=${app.id})}"
-                                                           class="btn btn-sm btn-danger rounded-pill px-2.5 py-1 shadow-sm fw-semibold d-inline-flex align-items-center gap-1"
-                                                           style="font-size: 0.78rem;"
-                                                           title="Fix & Resubmit">
-                                                            <i class="bi bi-arrow-repeat"></i> Fix
-                                                        </a>
-
-                                                        <!-- Standard Details button (Review & Authorize inside) -->
-                                                        <a th:href="@{/applications/{id}(id=${app.id})}"
-                                                           class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-1 fw-semibold d-inline-flex align-items-center gap-1 shadow-sm"
-                                                           style="font-size: 0.78rem;"
-                                                           title="View Application Details">
-                                                            <i class="bi bi-eye"></i> View
-                                                        </a>
+                                                <td class="pe-3 text-end text-nowrap" style="width: 50px;">
+                                                    <div class="dropdown" style="position: relative; display: inline-block;">
+                                                        <button class="btn btn-sm table-action-btn" type="button" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" title="Actions">
+                                                            <i class="bi bi-three-dots-vertical"></i>
+                                                        </button>
+                                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border table-action-menu py-1" style="right: 0 !important; left: auto !important;">
+                                                            <li>
+                                                                <a class="dropdown-item py-2" th:href="@{/applications/{id}(id=${app.id})}">
+                                                                    <i class="bi bi-eye me-2 text-primary"></i> View Details
+                                                                </a>
+                                                            </li>
+                                                            <li th:if="${app.status != null and app.status.name() == 'SUBMITTED'}" sec:authorize="hasAuthority('APP_AUTHORIZE')">
+                                                                <a class="dropdown-item py-2 text-info fw-semibold" th:href="@{/applications/{id}(id=${app.id})}">
+                                                                    <i class="bi bi-patch-check-fill me-2 text-info"></i> Review &amp; Authorize
+                                                                </a>
+                                                            </li>
+                                                            <li th:if="${app.status != null and app.status.name() == 'REJECTED'}" sec:authorize="hasAnyAuthority('APP_EDIT')">
+                                                                <a class="dropdown-item py-2 text-danger fw-semibold" th:href="@{/applications/{id}/edit(id=${app.id})}">
+                                                                    <i class="bi bi-arrow-repeat me-2"></i> Fix &amp; Resubmit
+                                                                </a>
+                                                            </li>
+                                                        </ul>
                                                     </div>
                                                 </td>
                                             </tr>

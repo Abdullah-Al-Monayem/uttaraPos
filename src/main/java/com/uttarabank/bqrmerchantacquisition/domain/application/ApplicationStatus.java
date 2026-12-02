@@ -3,10 +3,13 @@ package com.uttarabank.bqrmerchantacquisition.domain.application;
 public enum ApplicationStatus {
     DRAFT("Draft", "secondary"),
     SUBMITTED("Submitted", "indigo"),
-    AUTHORIZED_BY_BRANCH("Authorized By Branch", "cyan"),
+    AUTHORIZED_BY_BRANCH("Authorized", "cyan"),
     APPROVED("Approved", "success"),
     REJECTED("Rejected", "danger"),
     SENT_TO_VENDOR("Processing", "teal"),
+    DISPATCHED("In Transit to Branch", "info"),
+    RECEIVED_BY_BRANCH("Received at Branch", "teal"),
+    ACKNOWLEDGMENT_UPLOADED("Ack Uploaded", "orange"),
     QR_CODE_UPLOADED("Configured", "orange"),
     QR_CODE_DOWNLOADED("Delivered", "success");
 

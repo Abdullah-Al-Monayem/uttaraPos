@@ -21,6 +21,46 @@
                 </div>
             </div>
         </div>
+        <!-- Universal Searchable Select & Keyboard Navigation Controller -->
+        <script th:src="@{/js/pos-dropdowns.js(v='20261202.1')}"></script>
+        <!-- Global CSRF Form Safeguard (ensures dynamically-targeted POST forms include _csrf) -->
+        <script>
+            (function () {
+                if (window._csrfFormSafeguardInstalled) return;
+                window._csrfFormSafeguardInstalled = true;
+
+                function ensureCsrfInput(form) {
+                    if (!form || !form.tagName || form.tagName.toUpperCase() !== 'FORM') return;
+                    const method = (form.getAttribute('method') || 'GET').toUpperCase();
+                    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return;
+
+                    const csrfMeta = document.querySelector('meta[name="_csrf"]');
+                    const paramMeta = document.querySelector('meta[name="_csrf_parameter"]');
+                    const token = csrfMeta ? csrfMeta.getAttribute('content') : '';
+                    const paramName = (paramMeta && paramMeta.getAttribute('content')) ? paramMeta.getAttribute('content') : '_csrf';
+                    if (!token) return;
+
+                    let existing = form.querySelector('input[name="' + paramName + '"]');
+                    if (!existing) {
+                        existing = document.createElement('input');
+                        existing.type = 'hidden';
+                        existing.name = paramName;
+                        form.appendChild(existing);
+                    }
+                    if (!existing.value) {
+                        existing.value = token;
+                    }
+                }
+
+                document.addEventListener('DOMContentLoaded', function () {
+                    document.querySelectorAll('form').forEach(ensureCsrfInput);
+                });
+
+                document.addEventListener('submit', function (event) {
+                    ensureCsrfInput(event.target);
+                }, true);
+            })();
+        </script>
     </footer>
 </body>
 

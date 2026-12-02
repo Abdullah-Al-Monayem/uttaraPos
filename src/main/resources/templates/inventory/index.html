@@ -8,6 +8,8 @@
     <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
     <link rel="stylesheet" th:href="@{/vendor/tabler/css/tabler.min.css}">
     <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/custom.css}">
+    <link rel="stylesheet" th:href="@{/css/pos-theme.css(v='20261123.3')}">
     <style>
         :root {
             --ubl-primary: #006A4E;
@@ -19,6 +21,26 @@
         }
         .stat-card:hover {
             transform: translateY(-2px);
+        }
+        .stat-icon-circle {
+            width: 48px !important;
+            height: 48px !important;
+            min-width: 48px !important;
+            min-height: 48px !important;
+            max-width: 48px !important;
+            max-height: 48px !important;
+            border-radius: 50% !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+            aspect-ratio: 1 / 1 !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+        }
+        .stat-icon-circle i {
+            font-size: 1.4rem !important;
+            line-height: 1 !important;
         }
     </style>
 </head>
@@ -36,16 +58,15 @@
                     <!-- Header & Quick Actions -->
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
                         <div>
-                            <h2 class="fw-bold text-dark mb-1 fs-1">
+                            <h2 class="fw-bold text-dark mb-0 fs-1">
                                 <i class="bi bi-cpu me-2" style="color: var(--ubl-primary);"></i> POS &amp; SIM Inventory
                             </h2>
-                            <p class="text-muted mb-0 fs-5">Manage hardware stock, POS machines, and SIM card lifecycle.</p>
                         </div>
-                        <div class="d-flex gap-2" sec:authorize="hasAuthority('INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')">
-                            <button type="button" class="btn text-white rounded-pill px-3 shadow-sm border-0 fw-semibold" style="background-color: #006A4E;" onclick="openAddMachineModal()">
+                        <div class="d-flex gap-2" sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                            <button type="button" class="btn text-white rounded-pill px-3 shadow-sm border-0 fw-semibold" style="background-color: #006A4E;" data-bs-toggle="modal" data-bs-target="#addMachineModal" onclick="openAddMachineModal()">
                                 <i class="bi bi-plus-lg me-1"></i> Add POS Machine
                             </button>
-                            <button type="button" class="btn btn-outline-success rounded-pill px-3 shadow-sm fw-semibold" style="color: #006A4E; border-color: #006A4E;" onclick="openAddSimModal()">
+                            <button type="button" class="btn btn-outline-success rounded-pill px-3 shadow-sm fw-semibold" style="color: #006A4E; border-color: #006A4E;" data-bs-toggle="modal" data-bs-target="#addSimModal" onclick="openAddSimModal()">
                                 <i class="bi bi-sim me-1"></i> Add SIM Card
                             </button>
                         </div>
@@ -67,7 +88,7 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
 
-                    <!-- Quick Stock Metrics (Swapped: Allocated Machines and Machines In Stock as requested in Item 03) -->
+                    <!-- Quick Stock Metrics (Strict 1:1 Geometric Circle Icons) -->
                     <div class="row g-3 mb-4">
                         <!-- Card 1: Total POS Machines -->
                         <div class="col-sm-6 col-xl-3">
@@ -77,7 +98,7 @@
                                         <div class="text-muted small fw-semibold text-uppercase">Total POS Machines</div>
                                         <div class="fs-2 fw-bold text-dark" th:text="${totalMachines}">0</div>
                                     </div>
-                                    <div class="p-3 bg-light rounded-circle text-primary">
+                                    <div class="stat-icon-circle bg-light text-primary" style="width: 48px; height: 48px; min-width: 48px; min-height: 48px; max-width: 48px; max-height: 48px; border-radius: 50%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                         <i class="bi bi-terminal fs-3"></i>
                                     </div>
                                 </div>
@@ -92,7 +113,7 @@
                                         <div class="text-muted small fw-semibold text-uppercase">Allocated Machines</div>
                                         <div class="fs-2 fw-bold text-info" th:text="${allocatedMachines}">0</div>
                                     </div>
-                                    <div class="p-3 bg-info-subtle rounded-circle text-info">
+                                    <div class="stat-icon-circle bg-info-subtle text-info" style="width: 48px; height: 48px; min-width: 48px; min-height: 48px; max-width: 48px; max-height: 48px; border-radius: 50%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                         <i class="bi bi-check2-circle fs-3"></i>
                                     </div>
                                 </div>
@@ -107,7 +128,7 @@
                                         <div class="text-muted small fw-semibold text-uppercase">Machines In Stock</div>
                                         <div class="fs-2 fw-bold text-success" th:text="${availableMachines}">0</div>
                                     </div>
-                                    <div class="p-3 bg-success-subtle rounded-circle text-success">
+                                    <div class="stat-icon-circle bg-success-subtle text-success" style="width: 48px; height: 48px; min-width: 48px; min-height: 48px; max-width: 48px; max-height: 48px; border-radius: 50%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                         <i class="bi bi-box-seam fs-3"></i>
                                     </div>
                                 </div>
@@ -122,7 +143,7 @@
                                         <div class="text-muted small fw-semibold text-uppercase">SIM Cards Available</div>
                                         <div class="fs-2 fw-bold text-warning" th:text="${availableSimCards}">0</div>
                                     </div>
-                                    <div class="p-3 bg-warning-subtle rounded-circle text-warning">
+                                    <div class="stat-icon-circle bg-warning-subtle text-warning" style="width: 48px; height: 48px; min-width: 48px; min-height: 48px; max-width: 48px; max-height: 48px; border-radius: 50%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                                         <i class="bi bi-sim fs-3"></i>
                                     </div>
                                 </div>
@@ -133,12 +154,12 @@
                     <!-- Navigation Tabs (Item 04: Fixed Tab Switching) -->
                     <ul class="nav nav-tabs nav-bordered mb-4" role="tablist">
                         <li class="nav-item">
-                            <button class="nav-link fw-bold fs-5" th:classappend="${activeTab != 'sims' ? 'active' : ''}" id="machines-tab" type="button" role="tab" onclick="switchInventoryTab('machines')">
+                            <button class="nav-link fw-bold fs-5" th:classappend="${activeTab != 'sims' ? 'active' : ''}" id="machines-tab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#machines-pane" onclick="switchInventoryTab('machines')">
                                 <i class="bi bi-terminal me-2"></i> POS Machines
                             </button>
                         </li>
                         <li class="nav-item">
-                            <button class="nav-link fw-bold fs-5" th:classappend="${activeTab == 'sims' ? 'active' : ''}" id="sims-tab" type="button" role="tab" onclick="switchInventoryTab('sims')">
+                            <button class="nav-link fw-bold fs-5" th:classappend="${activeTab == 'sims' ? 'active' : ''}" id="sims-tab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#sims-pane" onclick="switchInventoryTab('sims')">
                                 <i class="bi bi-sim me-2"></i> SIM Cards Stock
                             </button>
                         </li>
@@ -150,20 +171,26 @@
                             <div class="card shadow-sm border-0 rounded-3">
                                 <div class="card-header bg-white py-3">
                                     <form method="get" th:action="@{/inventory}" class="row g-2 align-items-center">
-                                        <div class="col-md-4">
+                                        <input type="hidden" name="tab" value="machines">
+                                        <div class="col-md-5">
                                             <div class="input-icon">
-                                                <span class="input-icon-addon"><i class="bi bi-search"></i></span>
-                                                <input type="text" name="machineSearch" th:value="${param.machineSearch}" class="form-control" placeholder="Search Serial, Model, Brand...">
+                                                <span class="input-icon-addon"><i class="bi bi-search text-muted"></i></span>
+                                                <input type="text" name="machineSearch" th:value="${machineSearch}" class="form-control rounded-pill ps-5" placeholder="Search Serial Number, Model, Brand...">
                                             </div>
                                         </div>
                                         <div class="col-md-3">
-                                            <select name="machineStatus" class="form-select">
+                                            <select name="machineStatus" class="form-select rounded-pill">
                                                 <option value="">All Statuses</option>
-                                                <option th:each="st : ${machineStatuses}" th:value="${st}" th:text="${st.displayName}" th:selected="${param.machineStatus != null and param.machineStatus[0] == st.name()}"></option>
+                                                <option th:each="st : ${machineStatuses}" th:value="${st}" th:text="${st.displayName}" th:selected="${machineStatus != null and machineStatus.name() == st.name()}"></option>
                                             </select>
                                         </div>
-                                        <div class="col-md-2">
-                                            <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+                                        <div class="col-md-4 d-flex gap-2">
+                                            <button type="submit" class="btn text-white rounded-pill px-3 shadow-sm fw-semibold flex-grow-1" style="background-color: #006A4E;">
+                                                <i class="bi bi-funnel-fill me-1"></i> Filter
+                                            </button>
+                                            <a th:href="@{/inventory(tab='machines')}" class="btn btn-outline-secondary rounded-pill px-3 shadow-sm fw-semibold" title="Reset filter">
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                                            </a>
                                         </div>
                                     </form>
                                 </div>
@@ -177,7 +204,7 @@
                                                 <th>Status</th>
                                                 <th>Bound SIM Card</th>
                                                 <th>Allocated Terminal / Merchant</th>
-                                                <th class="text-end">Actions</th>
+                                                <th class="text-end pe-3" style="width: 50px;">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -199,7 +226,10 @@
                                                     <span class="badge bg-light text-dark border" th:text="${m.posType}">ANDROID_POS</span>
                                                 </td>
                                                 <td>
-                                                    <span class="badge" th:classappend="'bg-' + ${m.status.badgeClass} + '-subtle text-' + ${m.status.badgeClass}" th:text="${m.status.displayName}">In Stock</span>
+                                                    <span class="badge" th:classappend="'bg-' + ${m.status.badgeClass} + '-subtle text-' + ${m.status.badgeClass}">
+                                                        <i class="bi me-1" th:classappend="${m.status.name() == 'IN_STOCK' ? 'bi-box-seam' : (m.status.name() == 'ALLOCATED' ? 'bi-check2-circle' : (m.status.name() == 'FAULTY' ? 'bi-exclamation-octagon-fill' : 'bi-tools'))}"></i>
+                                                        <span th:text="${m.status.displayName}">In Stock</span>
+                                                    </span>
                                                 </td>
                                                 <td>
                                                     <div th:if="${m.allocatedSimCard != null}">
@@ -219,28 +249,77 @@
                                                         Unassigned
                                                     </div>
                                                 </td>
-                                                <td class="text-end">
-                                                    <div class="d-flex justify-content-end align-items-center gap-1" sec:authorize="hasAuthority('INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')">
-                                                        <!-- Bind SIM Button (when in stock and has no SIM) -->
-                                                        <button th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard == null}"
-                                                                type="button" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1"
-                                                                th:onclick="'openBindSimModal(' + ${m.id} + ', \'' + ${m.serialNumber} + '\')'"
-                                                                title="Bind SIM card with this POS machine">
-                                                            <i class="bi bi-link-45deg me-1"></i> Bind SIM
+                                                <td class="text-end pe-3" style="width: 50px;">
+                                                    <div class="dropdown" style="position: relative; display: inline-block;" sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'APP_VIEW', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                        <button class="btn btn-sm table-action-btn"
+                                                                type="button"
+                                                                data-bs-toggle="dropdown"
+                                                                data-bs-display="static"
+                                                                aria-expanded="false"
+                                                                title="Actions">
+                                                            <i class="bi bi-three-dots-vertical fs-5"></i>
                                                         </button>
-                                                        <!-- Unbind SIM Button (when in stock and has SIM) -->
-                                                        <form th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard != null}"
-                                                              th:action="@{/inventory/machines/{id}/unbind-sim(id=${m.id})}" method="post" class="d-inline"
-                                                              onsubmit="return confirm('Unbind SIM from this POS machine?')">
-                                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1" title="Unbind SIM card">
-                                                                <i class="bi bi-x-circle me-1"></i> Unbind SIM
-                                                            </button>
-                                                        </form>
+                                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 py-1 table-action-menu" style="right: 0 !important; left: auto !important;">
+                                                            <!-- Bind SIM -->
+                                                            <th:block sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                                <li th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard == null}">
+                                                                    <button type="button" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2"
+                                                                            th:data-machine-id="${m.id}"
+                                                                            th:data-serial-number="${m.serialNumber}"
+                                                                            onclick="openBindSimModalFromBtn(this)">
+                                                                        <i class="bi bi-link-45deg text-success fs-6"></i>
+                                                                        <span>Bind SIM Card</span>
+                                                                    </button>
+                                                                </li>
+                                                                <!-- Unbind SIM -->
+                                                                <li th:if="${m.status.name() == 'IN_STOCK' and m.allocatedSimCard != null}">
+                                                                    <form th:action="@{/inventory/machines/{id}/unbind-sim(id=${m.id})}" method="post" class="m-0 p-0"
+                                                                          onsubmit="return confirm('Unbind SIM from this POS machine?')">
+                                                                        <button type="submit" class="dropdown-item text-danger fw-medium py-2 d-flex align-items-center gap-2">
+                                                                            <i class="bi bi-x-circle text-danger fs-6"></i>
+                                                                            <span>Unbind SIM Card</span>
+                                                                        </button>
+                                                                    </form>
+                                                                </li>
+                                                            </th:block>
+                                                            <!-- View Application (if allocated) -->
+                                                            <li th:if="${m.allocatedTerminal != null and m.allocatedTerminal.application != null}" sec:authorize="hasAnyAuthority('APP_VIEW', 'INVENTORY_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                                <a class="dropdown-item text-primary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                   th:href="@{/applications/{id}(id=${m.allocatedTerminal.application.id})}">
+                                                                    <i class="bi bi-eye text-primary fs-6"></i>
+                                                                    <span>View Application</span>
+                                                                </a>
+                                                            </li>
+                                                            <!-- Unassigned indicator if no actions available -->
+                                                            <li th:if="${m.status.name() != 'IN_STOCK' and m.allocatedTerminal == null}">
+                                                                <span class="dropdown-item text-muted disabled py-2 d-flex align-items-center gap-2">
+                                                                    <i class="bi bi-info-circle fs-6"></i>
+                                                                    <span>No actions available</span>
+                                                                </span>
+                                                            </li>
+                                                        </ul>
                                                     </div>
                                                 </td>
                                             </tr>
                                         </tbody>
                                     </table>
+                                </div>
+                                <!-- POS Machines Pagination -->
+                                <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3 border-top" th:if="${machines != null and machines.totalPages > 1}">
+                                    <div class="text-muted small">
+                                        Showing Page <strong th:text="${machines.number + 1}">1</strong> of <strong th:text="${machines.totalPages}">1</strong> (<span th:text="${machines.totalElements}">0</span> total POS machines)
+                                    </div>
+                                    <ul class="pagination m-0">
+                                        <li class="page-item" th:classappend="${machines.first ? 'disabled' : ''}">
+                                            <a class="page-link" th:href="@{/inventory(tab='machines', machinePage=${machines.number - 1}, machineSearch=${machineSearch}, machineStatus=${machineStatus})}">&laquo;</a>
+                                        </li>
+                                        <li class="page-item" th:each="i : ${#numbers.sequence(0, machines.totalPages - 1)}" th:classappend="${machines.number == i ? 'active' : ''}">
+                                            <a class="page-link" th:href="@{/inventory(tab='machines', machinePage=${i}, machineSearch=${machineSearch}, machineStatus=${machineStatus})}" th:text="${i + 1}">1</a>
+                                        </li>
+                                        <li class="page-item" th:classappend="${machines.last ? 'disabled' : ''}">
+                                            <a class="page-link" th:href="@{/inventory(tab='machines', machinePage=${machines.number + 1}, machineSearch=${machineSearch}, machineStatus=${machineStatus})}">&raquo;</a>
+                                        </li>
+                                    </ul>
                                 </div>
                             </div>
                         </div>
@@ -250,23 +329,35 @@
                             <div class="card shadow-sm border-0 rounded-3">
                                 <div class="card-header bg-white py-3">
                                     <form method="get" th:action="@{/inventory}" class="row g-2 align-items-center">
+                                        <input type="hidden" name="tab" value="sims">
                                         <div class="col-md-4">
                                             <div class="input-icon">
-                                                <span class="input-icon-addon"><i class="bi bi-search"></i></span>
-                                                <input type="text" name="simSearch" th:value="${param.simSearch}" class="form-control" placeholder="Search Mobile or ICCID...">
+                                                <span class="input-icon-addon"><i class="bi bi-search text-muted"></i></span>
+                                                <input type="text" name="simSearch" th:value="${simSearch}" class="form-control rounded-pill ps-5" placeholder="Search Mobile or ICCID...">
                                             </div>
                                         </div>
                                         <div class="col-md-3">
-                                            <select name="simOperator" class="form-select">
+                                            <select name="simOperator" class="form-select rounded-pill">
                                                 <option value="">All Operators</option>
-                                                <option value="GRAMEENPHONE">Grameenphone</option>
-                                                <option value="ROBI">Robi</option>
-                                                <option value="BANGLALINK">Banglalink</option>
-                                                <option value="TELETALK">Teletalk</option>
+                                                <option value="GRAMEENPHONE" th:selected="${simOperator != null and simOperator.equalsIgnoreCase('GRAMEENPHONE')}">Grameenphone</option>
+                                                <option value="ROBI" th:selected="${simOperator != null and simOperator.equalsIgnoreCase('ROBI')}">Robi</option>
+                                                <option value="BANGLALINK" th:selected="${simOperator != null and simOperator.equalsIgnoreCase('BANGLALINK')}">Banglalink</option>
+                                                <option value="TELETALK" th:selected="${simOperator != null and simOperator.equalsIgnoreCase('TELETALK')}">Teletalk</option>
                                             </select>
                                         </div>
                                         <div class="col-md-2">
-                                            <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+                                            <select name="simStatus" class="form-select rounded-pill">
+                                                <option value="">All Statuses</option>
+                                                <option th:each="st : ${simStatuses}" th:value="${st}" th:text="${st.displayName}" th:selected="${simStatus != null and simStatus.name() == st.name()}"></option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3 d-flex gap-2">
+                                            <button type="submit" class="btn text-white rounded-pill px-3 shadow-sm fw-semibold flex-grow-1" style="background-color: #006A4E;">
+                                                <i class="bi bi-funnel-fill me-1"></i> Filter
+                                            </button>
+                                            <a th:href="@{/inventory(tab='sims')}" class="btn btn-outline-secondary rounded-pill px-3 shadow-sm fw-semibold" title="Reset filter">
+                                                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                                            </a>
                                         </div>
                                     </form>
                                 </div>
@@ -293,13 +384,33 @@
                                                 <td class="font-monospace text-muted" th:text="${s.iccid}">89880...</td>
                                                 <td class="fw-semibold" th:text="${s.operator}">GP</td>
                                                 <td>
-                                                    <span class="badge" th:classappend="'bg-' + ${s.status.badgeClass} + '-subtle text-' + ${s.status.badgeClass}" th:text="${s.status.displayName}">In Stock</span>
+                                                    <span class="badge" th:classappend="'bg-' + ${s.status.badgeClass} + '-subtle text-' + ${s.status.badgeClass}">
+                                                        <i class="bi me-1" th:classappend="${s.status.name() == 'IN_STOCK' ? 'bi-sim' : (s.status.name() == 'ALLOCATED' ? 'bi-check2-circle' : 'bi-pause-circle')}"></i>
+                                                        <span th:text="${s.status.displayName}">In Stock</span>
+                                                    </span>
                                                 </td>
                                                 <td th:text="${s.allocatedPosMachine != null ? s.allocatedPosMachine.serialNumber : 'Unassigned'}">Unassigned</td>
                                                 <td class="small text-muted" th:text="${#temporals.format(s.createdAt, 'dd MMM yyyy')}">Date</td>
                                             </tr>
                                         </tbody>
                                     </table>
+                                </div>
+                                <!-- SIM Cards Pagination -->
+                                <div class="card-footer bg-white d-flex align-items-center justify-content-between py-3 border-top" th:if="${simCards != null and simCards.totalPages > 1}">
+                                    <div class="text-muted small">
+                                        Showing Page <strong th:text="${simCards.number + 1}">1</strong> of <strong th:text="${simCards.totalPages}">1</strong> (<span th:text="${simCards.totalElements}">0</span> total SIM cards)
+                                    </div>
+                                    <ul class="pagination m-0">
+                                        <li class="page-item" th:classappend="${simCards.first ? 'disabled' : ''}">
+                                            <a class="page-link" th:href="@{/inventory(tab='sims', simPage=${simCards.number - 1}, simSearch=${simSearch}, simOperator=${simOperator}, simStatus=${simStatus})}">&laquo;</a>
+                                        </li>
+                                        <li class="page-item" th:each="i : ${#numbers.sequence(0, simCards.totalPages - 1)}" th:classappend="${simCards.number == i ? 'active' : ''}">
+                                            <a class="page-link" th:href="@{/inventory(tab='sims', simPage=${i}, simSearch=${simSearch}, simOperator=${simOperator}, simStatus=${simStatus})}" th:text="${i + 1}">1</a>
+                                        </li>
+                                        <li class="page-item" th:classappend="${simCards.last ? 'disabled' : ''}">
+                                            <a class="page-link" th:href="@{/inventory(tab='sims', simPage=${simCards.number + 1}, simSearch=${simSearch}, simOperator=${simOperator}, simStatus=${simStatus})}">&raquo;</a>
+                                        </li>
+                                    </ul>
                                 </div>
                             </div>
                         </div>
@@ -404,6 +515,7 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content rounded-4 shadow border-0">
                 <form id="bindSimForm" method="post">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div class="modal-header border-0 pb-0">
                         <h5 class="modal-title fw-bold fs-4"><i class="bi bi-link-45deg me-2 text-success"></i> Bind SIM Card with POS Machine</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -435,12 +547,13 @@
         </div>
     </div>
 
-    <!-- Scripts: Loaded once to avoid Bootstrap event collision -->
+    <!-- Scripts: Bootstrap & Tabler -->
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
     <script>
         function openAddMachineModal() {
             const modalEl = document.getElementById('addMachineModal');
-            if (modalEl) {
+            if (modalEl && window.bootstrap) {
                 const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
                 modal.show();
             }
@@ -448,10 +561,17 @@
 
         function openAddSimModal() {
             const modalEl = document.getElementById('addSimModal');
-            if (modalEl) {
+            if (modalEl && window.bootstrap) {
                 const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
                 modal.show();
             }
+        }
+
+        function openBindSimModalFromBtn(btn) {
+            if (!btn) return;
+            const machineId = btn.getAttribute('data-machine-id');
+            const serialNumber = btn.getAttribute('data-serial-number');
+            openBindSimModal(machineId, serialNumber);
         }
 
         function openBindSimModal(machineId, serialNumber) {
@@ -461,8 +581,10 @@
             if (modalEl && formEl) {
                 formEl.action = '/inventory/machines/' + machineId + '/bind-sim';
                 if (snEl) snEl.innerText = serialNumber;
-                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-                modal.show();
+                if (window.bootstrap) {
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                }
             }
         }
 
@@ -473,15 +595,21 @@
             const simsPane = document.getElementById('sims-pane');
 
             if (tabName === 'sims') {
-                machinesTab.classList.remove('active');
-                simsTab.classList.add('active');
-                machinesPane.classList.remove('show', 'active');
-                simsPane.classList.add('show', 'active');
+                if (machinesTab) machinesTab.classList.remove('active');
+                if (simsTab) simsTab.classList.add('active');
+                if (machinesPane) machinesPane.classList.remove('show', 'active');
+                if (simsPane) simsPane.classList.add('show', 'active');
             } else {
-                simsTab.classList.remove('active');
-                machinesTab.classList.add('active');
-                simsPane.classList.remove('show', 'active');
-                machinesPane.classList.add('show', 'active');
+                if (simsTab) simsTab.classList.remove('active');
+                if (machinesTab) machinesTab.classList.add('active');
+                if (simsPane) simsPane.classList.remove('show', 'active');
+                if (machinesPane) machinesPane.classList.add('show', 'active');
+            }
+
+            if (window.history && window.history.replaceState) {
+                const url = new URL(window.location);
+                url.searchParams.set('tab', tabName);
+                window.history.replaceState({}, '', url);
             }
         }
     </script>

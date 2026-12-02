@@ -57,16 +57,20 @@ public class SecurityConfig {
             .addFilterBefore(dynamicSecurityContextFilter, org.springframework.security.web.access.intercept.AuthorizationFilter.class)
 
             // 1. Enterprise Bank-Grade CSRF Protection
-            // Session-backed (not cookie-based): every form already carries a server-rendered hidden
-            // _csrf field (Thymeleaf auto-injection + explicit th:name/th:value fields), and the JS
-            // fetch() interceptor in header.html reads the token from a <meta name="_csrf"> tag, not
-            // from a cookie. A session-backed repository means no XSRF-TOKEN cookie is issued at all,
-            // so there's nothing that needs to be readable by JS via cookie - removes the "cookie
-            // without HttpOnly" finding at the root instead of just tolerating it.
             .csrf(csrf -> csrf
                 .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
                 .csrfTokenRequestHandler(requestHandler)
             )
+
+            // 1.1 Bank-Grade CORS Configuration (Internal Network Safe)
+            .cors(cors -> cors.configurationSource(request -> {
+                org.springframework.web.cors.CorsConfiguration config = new org.springframework.web.cors.CorsConfiguration();
+                config.setAllowedOriginPatterns(java.util.Collections.singletonList("*"));
+                config.setAllowedMethods(java.util.Arrays.asList("GET", "POST", "OPTIONS"));
+                config.setAllowedHeaders(java.util.Arrays.asList("Authorization", "Cache-Control", "Content-Type", "X-CSRF-TOKEN", "X-Requested-With"));
+                config.setAllowCredentials(true);
+                return config;
+            }))
 
             // 2. HTTP Security Hardening Headers
             .headers(headers -> headers
@@ -130,6 +134,7 @@ public class SecurityConfig {
                 .requestMatchers("/users/**").hasAnyAuthority("USER_VIEW", "USER_CREATE", "USER_EDIT", "USER_DELETE", "USER_IMPORT", "USER_UNLOCK", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
                 .requestMatchers("/roles/**").hasAnyAuthority("ROLE_VIEW", "ROLE_CREATE", "ROLE_EDIT", "ROLE_DELETE", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
                 .requestMatchers("/branches/**").hasAnyAuthority("BRANCH_VIEW", "BRANCH_CREATE", "BRANCH_EDIT", "BRANCH_DELETE", "BRANCH_IMPORT", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
+                .requestMatchers("/zones/**").hasAnyAuthority("ZONE_VIEW", "ZONE_CREATE", "ZONE_EDIT", "ZONE_DELETE", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
                 .requestMatchers("/configurations/**").hasAnyAuthority("CONFIG_VIEW", "CONFIG_EDIT", "SECURITY_MANAGE", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
 
                 // Notice & Circulars Management

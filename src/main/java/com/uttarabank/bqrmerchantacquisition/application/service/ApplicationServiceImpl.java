@@ -1059,6 +1059,10 @@ public class ApplicationServiceImpl implements ApplicationService {
                 predicates.add(cb.equal(root.get("status"), filter.getStatus()));
             }
 
+            if (filter.getZoneName() != null && !filter.getZoneName().trim().isBlank()) {
+                predicates.add(cb.equal(root.get("branch").get("zoneName"), filter.getZoneName().trim()));
+            }
+
             if (filter.getSearch() != null && !filter.getSearch().trim().isBlank()) {
                 String search = "%" + filter.getSearch().trim().toLowerCase() + "%";
                 jakarta.persistence.criteria.Predicate appNo = cb.like(cb.lower(root.get("applicationNo")), search);

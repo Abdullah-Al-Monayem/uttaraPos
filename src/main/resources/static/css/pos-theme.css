@@ -1,0 +1,898 @@
+/**
+ * Uttara Bank PLC - POS Management System
+ * Global Enterprise Theme & Hover Contrast Stylesheet
+ * Eliminates all hover text washout, preserves WCAG AA contrast across buttons, tables, badges, and navigation.
+ */
+
+@import 'pos-dropdowns.css';
+
+:root {
+    --tblr-font-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    --tblr-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    --tblr-primary: #006A4E;
+    --tblr-primary-rgb: 0, 106, 78;
+    --tblr-primary-fg: #ffffff;
+    --ub-deep-green: #004D3A;
+    --ub-gold: #C9A227;
+    --tblr-link-color: #006A4E;
+    --tblr-link-hover-color: #004D3A;
+    --tblr-table-hover-bg: #f1f5f9;
+    --tblr-table-hover-color: #1e293b;
+}
+
+html, body, button, input, select, textarea, .page, .navbar, .card, table {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+/* ==========================================================================
+   1. GLOBAL LINKS & TYPOGRAPHY HOVER
+   ========================================================================== */
+a {
+    color: #006A4E;
+    text-decoration: none;
+    transition: color 0.15s ease-in-out;
+}
+
+a:hover {
+    color: #004D3A;
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   2. TABLES & ROW HOVER CONTRAST (Guaranteed Sharp Text On Every Table)
+   ========================================================================== */
+.table-hover > tbody > tr {
+    transition: background-color 0.15s ease-in-out;
+}
+
+.table-hover > tbody > tr:hover > * {
+    background-color: #f1f5f9 !important;
+    color: #1e293b !important;
+}
+
+/* Links inside hovered table rows */
+.table-hover > tbody > tr:hover a:not(.btn):not(.badge) {
+    color: #006A4E !important;
+}
+
+.table-hover > tbody > tr:hover a:not(.btn):not(.badge):hover {
+    color: #004D3A !important;
+    text-decoration: underline !important;
+}
+
+/* Muted and secondary text in hovered table rows */
+.table-hover > tbody > tr:hover .text-muted,
+.table-hover > tbody > tr:hover .text-secondary {
+    color: #475569 !important;
+}
+
+.table-hover > tbody > tr:hover .text-dark {
+    color: #0f172a !important;
+}
+
+/* Badges and tags inside hovered rows: Keep their own badge colors intact */
+.table-hover > tbody > tr:hover .badge {
+    color: inherit;
+}
+
+.table-hover > tbody > tr:hover .badge.bg-success,
+.table-hover > tbody > tr:hover .badge.bg-success-subtle {
+    color: #166534 !important;
+}
+
+.table-hover > tbody > tr:hover .badge.bg-danger,
+.table-hover > tbody > tr:hover .badge.bg-danger-subtle {
+    color: #991b1b !important;
+}
+
+.table-hover > tbody > tr:hover .badge.bg-warning,
+.table-hover > tbody > tr:hover .badge.bg-warning-subtle {
+    color: #92400e !important;
+}
+
+.table-hover > tbody > tr:hover .badge.bg-info,
+.table-hover > tbody > tr:hover .badge.bg-info-subtle {
+    color: #075985 !important;
+}
+
+/* Code pills in tables */
+.table-hover > tbody > tr:hover code,
+.table-hover > tbody > tr:hover .branch-code-badge,
+.table-hover > tbody > tr:hover .zone-code-badge {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+
+/* Sortable column headers on hover */
+.sortable-col {
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.15s ease-in-out;
+}
+
+.sortable-col:hover {
+    background-color: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+.sortable-col:hover span,
+.sortable-col:hover i {
+    color: #006A4E !important;
+}
+
+/* ==========================================================================
+   3. BUTTONS & ICON BUTTONS HOVER (No Washout, 100% Crisp Visible Text & Icons)
+   ========================================================================== */
+.btn {
+    transition: all 0.18s ease-in-out !important;
+}
+
+.btn:hover i, .btn:hover svg, .btn:hover span, .btn:hover b, .btn:hover strong {
+    transition: color 0.15s ease-in-out;
+}
+
+/* Outline Primary */
+.btn-outline-primary {
+    color: #006A4E !important;
+    border-color: #006A4E !important;
+    background-color: transparent !important;
+}
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+    background-color: #006A4E !important;
+    border-color: #006A4E !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(0, 106, 78, 0.25) !important;
+}
+.btn-outline-primary:hover *,
+.btn-outline-primary:focus *,
+.btn-outline-primary:active * {
+    color: #ffffff !important;
+}
+
+/* Outline Secondary */
+.btn-outline-secondary {
+    color: #475569 !important;
+    border-color: #cbd5e1 !important;
+    background-color: transparent !important;
+}
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus,
+.btn-outline-secondary:active {
+    background-color: #475569 !important;
+    border-color: #475569 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(71, 85, 105, 0.2) !important;
+}
+.btn-outline-secondary:hover *,
+.btn-outline-secondary:focus *,
+.btn-outline-secondary:active * {
+    color: #ffffff !important;
+}
+
+/* Outline Success */
+.btn-outline-success {
+    color: #16a34a !important;
+    border-color: #16a34a !important;
+    background-color: transparent !important;
+}
+.btn-outline-success:hover,
+.btn-outline-success:focus,
+.btn-outline-success:active {
+    background-color: #16a34a !important;
+    border-color: #16a34a !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25) !important;
+}
+.btn-outline-success:hover *,
+.btn-outline-success:focus *,
+.btn-outline-success:active * {
+    color: #ffffff !important;
+}
+
+/* Outline Danger */
+.btn-outline-danger {
+    color: #dc2626 !important;
+    border-color: #dc2626 !important;
+    background-color: transparent !important;
+}
+.btn-outline-danger:hover,
+.btn-outline-danger:focus,
+.btn-outline-danger:active {
+    background-color: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(220, 38, 38, 0.25) !important;
+}
+.btn-outline-danger:hover *,
+.btn-outline-danger:focus *,
+.btn-outline-danger:active * {
+    color: #ffffff !important;
+}
+
+/* Outline Warning */
+.btn-outline-warning {
+    color: #d97706 !important;
+    border-color: #d97706 !important;
+    background-color: transparent !important;
+}
+.btn-outline-warning:hover,
+.btn-outline-warning:focus,
+.btn-outline-warning:active {
+    background-color: #d97706 !important;
+    border-color: #d97706 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(217, 119, 6, 0.25) !important;
+}
+.btn-outline-warning:hover *,
+.btn-outline-warning:focus *,
+.btn-outline-warning:active * {
+    color: #ffffff !important;
+}
+
+/* Outline Info */
+.btn-outline-info {
+    color: #0284c7 !important;
+    border-color: #0284c7 !important;
+    background-color: transparent !important;
+}
+.btn-outline-info:hover,
+.btn-outline-info:focus,
+.btn-outline-info:active {
+    background-color: #0284c7 !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25) !important;
+}
+.btn-outline-info:hover *,
+.btn-outline-info:focus *,
+.btn-outline-info:active * {
+    color: #ffffff !important;
+}
+
+/* Outline Brand */
+.btn-outline-brand, .btn-outline-custom {
+    color: #006A4E !important;
+    border-color: #006A4E !important;
+    background-color: transparent !important;
+}
+.btn-outline-brand:hover, .btn-outline-brand:focus,
+.btn-outline-custom:hover, .btn-outline-custom:focus {
+    background-color: #006A4E !important;
+    border-color: #006A4E !important;
+    color: #ffffff !important;
+}
+.btn-outline-brand:hover *, .btn-outline-brand:focus *,
+.btn-outline-custom:hover *, .btn-outline-custom:focus * {
+    color: #ffffff !important;
+}
+
+/* Brand Primary Button */
+.btn-brand-primary {
+    background-color: #006A4E !important;
+    border-color: #006A4E !important;
+    color: #ffffff !important;
+}
+.btn-brand-primary:hover, .btn-brand-primary:focus {
+    background-color: #00523C !important;
+    border-color: #00523C !important;
+    color: #ffffff !important;
+}
+.btn-brand-primary:hover *, .btn-brand-primary:focus * {
+    color: #ffffff !important;
+}
+
+/* Light & White Buttons */
+.btn-light:hover, .btn-light:focus,
+.btn-white:hover, .btn-white:focus {
+    background-color: #e2e8f0 !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+}
+.btn-light:hover *, .btn-light:focus *,
+.btn-white:hover *, .btn-white:focus * {
+    color: #0f172a !important;
+}
+
+/* Ghost Buttons */
+.btn-ghost-secondary:hover, .btn-ghost-secondary:focus {
+    background-color: #f1f5f9 !important;
+    color: #006A4E !important;
+}
+.btn-ghost-secondary:hover *, .btn-ghost-secondary:focus * {
+    color: #006A4E !important;
+}
+
+/* Action Icon Buttons */
+.branch-action-btn, .btn-action-icon, .action-btn-circle, .btn-icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.branch-action-btn:hover, .btn-action-icon:hover, .action-btn-circle:hover, .btn-icon:hover {
+    transform: translateY(-1px) scale(1.05) !important;
+}
+
+/* Specific Action Icon Buttons Hover */
+.branch-action-btn.btn-outline-info:hover,
+.btn-action-icon.btn-outline-info:hover,
+.action-btn-view:hover {
+    background-color: #0284c7 !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+}
+.branch-action-btn.btn-outline-info:hover *,
+.btn-action-icon.btn-outline-info:hover *,
+.action-btn-view:hover * {
+    color: #ffffff !important;
+}
+
+.branch-action-btn.btn-outline-primary:hover,
+.btn-action-icon.btn-outline-primary:hover,
+.action-btn-edit:hover {
+    background-color: #006A4E !important;
+    border-color: #006A4E !important;
+    color: #ffffff !important;
+}
+.branch-action-btn.btn-outline-primary:hover *,
+.btn-action-icon.btn-outline-primary:hover *,
+.action-btn-edit:hover * {
+    color: #ffffff !important;
+}
+
+.branch-action-btn.btn-outline-warning:hover,
+.btn-action-icon.btn-outline-warning:hover,
+.action-btn-status-act:hover {
+    background-color: #d97706 !important;
+    border-color: #d97706 !important;
+    color: #ffffff !important;
+}
+.branch-action-btn.btn-outline-warning:hover *,
+.btn-action-icon.btn-outline-warning:hover *,
+.action-btn-status-act:hover * {
+    color: #ffffff !important;
+}
+
+.branch-action-btn.btn-outline-success:hover,
+.btn-action-icon.btn-outline-success:hover,
+.action-btn-status-deact:hover {
+    background-color: #16a34a !important;
+    border-color: #16a34a !important;
+    color: #ffffff !important;
+}
+.branch-action-btn.btn-outline-success:hover *,
+.btn-action-icon.btn-outline-success:hover *,
+.action-btn-status-deact:hover * {
+    color: #ffffff !important;
+}
+
+.branch-action-btn.btn-outline-danger:hover,
+.btn-action-icon.btn-outline-danger:hover,
+.action-btn-delete:hover {
+    background-color: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+.branch-action-btn.btn-outline-danger:hover *,
+.btn-action-icon.btn-outline-danger:hover *,
+.action-btn-delete:hover * {
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   4. DROPDOWN MENUS (Soft Mint Background, Dark Emerald Text)
+   ========================================================================== */
+.dropdown-menu .dropdown-item {
+    transition: all 0.15s ease-in-out !important;
+    color: #1e293b;
+}
+
+.dropdown-menu .dropdown-item:hover,
+.dropdown-menu .dropdown-item:focus {
+    background-color: #D8EFE6 !important;
+    color: #004D3A !important;
+    font-weight: 600 !important;
+}
+
+.dropdown-menu .dropdown-item:hover *,
+.dropdown-menu .dropdown-item:focus * {
+    color: #004D3A !important;
+}
+
+.dropdown-menu .dropdown-item.active,
+.dropdown-menu .dropdown-item:active {
+    background-color: #006A4E !important;
+    color: #ffffff !important;
+}
+
+.dropdown-menu .dropdown-item.active *,
+.dropdown-menu .dropdown-item:active * {
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   5. BULK ACTION TOOLBAR BUTTONS
+   ========================================================================== */
+.btn-bulk-act {
+    background-color: #ffffff !important;
+    color: #15803d !important;
+    border: 1.5px solid #86efac !important;
+    transition: all 0.18s ease-in-out !important;
+}
+.btn-bulk-act:hover {
+    background-color: #16a34a !important;
+    color: #ffffff !important;
+    border-color: #16a34a !important;
+}
+.btn-bulk-act:hover * {
+    color: #ffffff !important;
+}
+
+.btn-bulk-deact {
+    background-color: #ffffff !important;
+    color: #b45309 !important;
+    border: 1.5px solid #fde68a !important;
+    transition: all 0.18s ease-in-out !important;
+}
+.btn-bulk-deact:hover {
+    background-color: #d97706 !important;
+    color: #ffffff !important;
+    border-color: #d97706 !important;
+}
+.btn-bulk-deact:hover * {
+    color: #ffffff !important;
+}
+
+.btn-bulk-del {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+    border: 1.5px solid #dc2626 !important;
+    transition: all 0.18s ease-in-out !important;
+}
+.btn-bulk-del:hover {
+    background-color: #b91c1c !important;
+    color: #ffffff !important;
+    border-color: #b91c1c !important;
+}
+.btn-bulk-del:hover * {
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   6. PAGINATION CONTROLS
+   ========================================================================== */
+.pagination .page-link,
+.global-pagination .page-link {
+    color: #334155 !important;
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    transition: all 0.15s ease-in-out !important;
+}
+
+.pagination .page-link:hover,
+.global-pagination .page-link:hover:not(.disabled) {
+    background-color: #f1f5f9 !important;
+    color: #006A4E !important;
+    border-color: #cbd5e1 !important;
+    transform: translateY(-1px) !important;
+}
+
+.pagination .page-item.active .page-link,
+.global-pagination .page-item.active .page-link {
+    background-color: #006A4E !important;
+    border-color: #006A4E !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(0, 106, 78, 0.25) !important;
+}
+
+/* ==========================================================================
+   7. INTERACTIVE BADGES & FILTER CHIPS
+   ========================================================================== */
+.btn-interactive-pill:hover {
+    background-color: #EFF6FF !important;
+    color: #1D4ED8 !important;
+    border-color: #93C5FD !important;
+    transform: translateY(-1px) !important;
+}
+.btn-interactive-pill:hover * {
+    color: #1D4ED8 !important;
+}
+
+.perm-checkbox-chip:hover {
+    background-color: #F0FDF4 !important;
+    border-color: #86EFAC !important;
+    color: #004D3A !important;
+}
+.perm-checkbox-chip:hover * {
+    color: #004D3A !important;
+}
+
+/* ==========================================================================
+   TABLE THREE-DOT ACTIONS DROPDOWN (No Horizontal Scroll)
+   ========================================================================== */
+.table-action-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    background-color: transparent !important;
+    border: 1px solid transparent !important;
+    color: #475569 !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease-in-out !important;
+}
+
+.table-action-btn:hover,
+.table-action-btn:focus,
+.table-action-btn[aria-expanded="true"] {
+    background-color: #E2E8F0 !important;
+    color: #0F172A !important;
+    border-color: #CBD5E1 !important;
+}
+
+.table-action-menu {
+    min-width: 190px !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
+    border: 1px solid #E2E8F0 !important;
+    padding: 6px 0 !important;
+    z-index: 1055 !important;
+}
+
+.table-action-menu .dropdown-item {
+    font-size: 0.825rem !important;
+    padding: 7px 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    color: #334155 !important;
+    font-weight: 500 !important;
+    text-decoration: none !important;
+    background: transparent !important;
+    border: none !important;
+    width: 100% !important;
+    text-align: left !important;
+}
+
+.table-action-menu .dropdown-item:hover {
+    background-color: #F8FAFC !important;
+    color: #006A4E !important;
+}
+
+.table-action-menu .dropdown-item i {
+    font-size: 1rem !important;
+    flex-shrink: 0 !important;
+}
+
+/* ==========================================================================
+   KPI STAT CARD ICONS (Strict 1:1 Aspect Ratio Geometric Circle)
+   ========================================================================== */
+.stat-icon-circle {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    max-width: 48px !important;
+    max-height: 48px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    box-sizing: border-box !important;
+}
+
+.stat-icon-circle i {
+    font-size: 1.4rem !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+/* ==========================================================================
+   8. CARD ITEMS & NOTICES HOVER
+   ========================================================================== */
+.notice-card-item:hover,
+.metric-card:hover,
+.stat-card-hover:hover,
+.zone-card-stat:hover {
+    background-color: #F8FAFC !important;
+}
+
+.notice-card-item:hover .text-dark,
+.metric-card:hover .text-dark,
+.stat-card-hover:hover .text-dark,
+.zone-card-stat:hover .text-dark {
+    color: #0f172a !important;
+}
+
+/* ==========================================================================
+   9. UNIVERSAL HIGH-CONTRAST ENTERPRISE STATUS BADGES
+   Guarantees no badge ever defaults to dark slate (#626976) with blue text.
+   ========================================================================== */
+.badge {
+    font-weight: 600 !important;
+    letter-spacing: 0.15px;
+    padding: 0.32rem 0.65rem !important;
+    border-radius: 50rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    text-transform: none !important;
+    font-size: 0.75rem !important;
+    line-height: 1.25 !important;
+    box-shadow: none !important;
+}
+
+/* 1. Indigo (Pending Authorize / Submitted) */
+.badge.bg-indigo-subtle,
+.badge.bg-indigo-lt,
+.badge.text-indigo,
+.table-hover > tbody > tr:hover .badge.bg-indigo-subtle,
+.table-hover > tbody > tr:hover .badge.bg-indigo-lt,
+.table-hover > tbody > tr:hover .badge.text-indigo {
+    background-color: #EEF2FF !important;
+    color: #4338CA !important;
+    border: 1px solid #C7D2FE !important;
+}
+
+/* 2. Cyan (Authorized By Branch) */
+.badge.bg-cyan-subtle,
+.badge.bg-cyan-lt,
+.badge.text-cyan,
+.table-hover > tbody > tr:hover .badge.bg-cyan-subtle,
+.table-hover > tbody > tr:hover .badge.bg-cyan-lt,
+.table-hover > tbody > tr:hover .badge.text-cyan {
+    background-color: #ECFEFF !important;
+    color: #0E7490 !important;
+    border: 1px solid #A5F3FC !important;
+}
+
+/* 3. Success / Green (Approved / Delivered / In Stock) */
+.badge.bg-success-subtle,
+.badge.bg-success-lt,
+.table-hover > tbody > tr:hover .badge.bg-success-subtle,
+.table-hover > tbody > tr:hover .badge.bg-success-lt {
+    background-color: #ECFDF5 !important;
+    color: #047857 !important;
+    border: 1px solid #A7F3D0 !important;
+}
+
+.badge.bg-success,
+.table-hover > tbody > tr:hover .badge.bg-success {
+    background-color: #006A4E !important;
+    color: #ffffff !important;
+    border: 1px solid #005C42 !important;
+}
+
+/* 4. Danger / Red (Rejected / Faulty / Fix Needed) */
+.badge.bg-danger-subtle,
+.badge.bg-danger-lt,
+.badge.text-danger,
+.table-hover > tbody > tr:hover .badge.bg-danger-subtle,
+.table-hover > tbody > tr:hover .badge.bg-danger-lt,
+.table-hover > tbody > tr:hover .badge.text-danger {
+    background-color: #FEF2F2 !important;
+    color: #B91C1C !important;
+    border: 1px solid #FECACA !important;
+}
+
+/* 5. Warning / Amber (Under Maintenance / Suspended) */
+.badge.bg-warning-subtle,
+.badge.bg-warning-lt,
+.badge.text-warning,
+.table-hover > tbody > tr:hover .badge.bg-warning-subtle,
+.table-hover > tbody > tr:hover .badge.bg-warning-lt,
+.table-hover > tbody > tr:hover .badge.text-warning {
+    background-color: #FFFBEB !important;
+    color: #B45309 !important;
+    border: 1px solid #FDE68A !important;
+}
+
+/* 6. Teal / Processing */
+.badge.bg-teal-subtle,
+.badge.bg-teal-lt,
+.badge.text-teal,
+.table-hover > tbody > tr:hover .badge.bg-teal-subtle,
+.table-hover > tbody > tr:hover .badge.bg-teal-lt,
+.table-hover > tbody > tr:hover .badge.text-teal {
+    background-color: #F0FDFA !important;
+    color: #0F766E !important;
+    border: 1px solid #99F6E4 !important;
+}
+
+/* 7. Orange / Configured */
+.badge.bg-orange-subtle,
+.badge.bg-orange-lt,
+.badge.text-orange,
+.table-hover > tbody > tr:hover .badge.bg-orange-subtle,
+.table-hover > tbody > tr:hover .badge.bg-orange-lt,
+.table-hover > tbody > tr:hover .badge.text-orange {
+    background-color: #FFF7ED !important;
+    color: #C2410C !important;
+    border: 1px solid #FED7AA !important;
+}
+
+/* 8. Primary / Blue (Allocated) */
+.badge.bg-primary-subtle,
+.badge.bg-primary-lt,
+.badge.bg-azure-lt,
+.badge.text-primary,
+.badge.text-azure,
+.table-hover > tbody > tr:hover .badge.bg-primary-subtle,
+.table-hover > tbody > tr:hover .badge.bg-primary-lt,
+.table-hover > tbody > tr:hover .badge.bg-azure-lt,
+.table-hover > tbody > tr:hover .badge.text-primary,
+.table-hover > tbody > tr:hover .badge.text-azure {
+    background-color: #EFF6FF !important;
+    color: #1D4ED8 !important;
+    border: 1px solid #BFDBFE !important;
+}
+
+/* 9. Secondary / Light / Neutral */
+.badge.bg-secondary-subtle,
+.badge.bg-secondary-lt,
+.badge.bg-light,
+.badge.text-secondary,
+.badge.text-muted,
+.table-hover > tbody > tr:hover .badge.bg-secondary-subtle,
+.table-hover > tbody > tr:hover .badge.bg-secondary-lt,
+.table-hover > tbody > tr:hover .badge.bg-light,
+.table-hover > tbody > tr:hover .badge.text-secondary,
+.table-hover > tbody > tr:hover .badge.text-muted {
+    background-color: #F1F5F9 !important;
+    color: #475569 !important;
+    border: 1px solid #E2E8F0 !important;
+}
+
+/* ==========================================================================
+   10. DEDICATED REQUISITION STATUS BADGES (Image 3 Fix)
+   ========================================================================== */
+.badge-req-pending,
+.table-hover > tbody > tr:hover .badge-req-pending {
+    background-color: #FEF3C7 !important;
+    color: #92400E !important;
+    border: 1px solid #FCD34D !important;
+}
+
+.badge-req-approved,
+.table-hover > tbody > tr:hover .badge-req-approved {
+    background-color: #ECFDF5 !important;
+    color: #047857 !important;
+    border: 1px solid #A7F3D0 !important;
+}
+
+.badge-req-dispatched,
+.table-hover > tbody > tr:hover .badge-req-dispatched {
+    background-color: #EFF6FF !important;
+    color: #1D4ED8 !important;
+    border: 1px solid #BFDBFE !important;
+}
+
+.badge-req-delivered,
+.table-hover > tbody > tr:hover .badge-req-delivered {
+    background-color: #E6F4EA !important;
+    color: #006A4E !important;
+    border: 1px solid #A3D9C9 !important;
+}
+
+.badge-req-rejected,
+.table-hover > tbody > tr:hover .badge-req-rejected {
+    background-color: #FEF2F2 !important;
+    color: #B91C1C !important;
+    border: 1px solid #FECACA !important;
+}
+
+
+/* ==========================================================================
+   20. UNIVERSAL WORKFLOW STATUS BADGES (High Contrast & Distinctive Colors)
+   ========================================================================== */
+.badge-status-submitted    { background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important; }
+.badge-status-authorized   { background-color: #F3E8FF !important; color: #7E22CE !important; border: 1px solid #D8B4FE !important; font-size: 0.78rem !important; }
+.badge-status-approved     { background-color: #E0F2FE !important; color: #0369A1 !important; border: 1px solid #7DD3FC !important; font-size: 0.78rem !important; }
+.badge-status-rejected     { background-color: #FEE2E2 !important; color: #991B1B !important; border: 1px solid #FCA5A5 !important; font-size: 0.78rem !important; }
+.badge-status-processing   { background-color: #F0FDFA !important; color: #0F766E !important; border: 1px solid #99F6E4 !important; font-size: 0.78rem !important; }
+.badge-status-dispatched   { background-color: #DBEAFE !important; color: #1E40AF !important; border: 1px solid #93C5FD !important; font-size: 0.78rem !important; }
+.badge-status-received     { background-color: #CCFBF1 !important; color: #0F766E !important; border: 1px solid #5EEAD4 !important; font-size: 0.78rem !important; }
+.badge-status-ack          { background-color: #FFEDD5 !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; font-size: 0.78rem !important; }
+.badge-status-configured   { background-color: #FEF3C7 !important; color: #B45309 !important; border: 1px solid #FDE68A !important; font-size: 0.78rem !important; }
+.badge-status-delivered    { background-color: #006A4E !important; color: #FFFFFF !important; border: 1px solid #004D3A !important; font-size: 0.78rem !important; font-weight: 700 !important; }
+.badge-status-neutral      { background-color: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; font-size: 0.78rem !important; }
+
+/* Backward compatibility */
+.badge-status-indigo  { background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important; }
+.badge-status-cyan    { background-color: #F3E8FF !important; color: #7E22CE !important; border: 1px solid #D8B4FE !important; font-size: 0.78rem !important; }
+.badge-status-emerald { background-color: #E0F2FE !important; color: #0369A1 !important; border: 1px solid #7DD3FC !important; font-size: 0.78rem !important; }
+.badge-status-rose    { background-color: #FEE2E2 !important; color: #991B1B !important; border: 1px solid #FCA5A5 !important; font-size: 0.78rem !important; }
+.badge-status-teal    { background-color: #F0FDFA !important; color: #0F766E !important; border: 1px solid #99F6E4 !important; font-size: 0.78rem !important; }
+.badge-status-azure   { background-color: #DBEAFE !important; color: #1E40AF !important; border: 1px solid #93C5FD !important; font-size: 0.78rem !important; }
+.badge-status-green   { background-color: #CCFBF1 !important; color: #0F766E !important; border: 1px solid #5EEAD4 !important; font-size: 0.78rem !important; }
+.badge-status-orange  { background-color: #FFEDD5 !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; font-size: 0.78rem !important; }
+.badge-status-amber   { background-color: #FEF3C7 !important; color: #B45309 !important; border: 1px solid #FDE68A !important; font-size: 0.78rem !important; }
+.badge-status-forest  { background-color: #006A4E !important; color: #FFFFFF !important; border: 1px solid #004D3A !important; font-size: 0.78rem !important; font-weight: 700 !important; }
+
+.badge-active {
+    background-color: #ECFDF5 !important;
+    color: #065F46 !important;
+    border: 1px solid #A7F3D0 !important;
+}
+.badge-configured {
+    background-color: #FFFBEB !important;
+    color: #B45309 !important;
+    border: 1px solid #FDE68A !important;
+}
+
+td .dropdown,
+.table td .dropdown {
+    position: relative !important;
+    display: inline-block !important;
+}
+
+.page-wrapper {
+    min-width: 0;
+}
+
+.min-w-0 {
+    min-width: 0 !important;
+}
+
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-action-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    color: #64748B;
+    background: transparent;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+}
+
+.table-action-btn:hover,
+.table-action-btn:focus,
+.table-action-btn[aria-expanded="true"] {
+    background-color: #F1F5F9;
+    color: #006A4E;
+    border-color: #CBD5E1;
+}
+
+.table-action-menu,
+.dropdown-menu.table-action-menu,
+.dropdown-menu-end.table-action-menu {
+    min-width: 200px !important;
+    max-width: 260px !important;
+    z-index: 1060 !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 8px !important;
+}
+
+.table-action-menu .dropdown-item {
+    font-size: 0.85rem;
+    padding: 0.5rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background-color 0.12s ease;
+}
+
+.table-action-menu .dropdown-item:hover {
+    background-color: #F8FAFC;
+}

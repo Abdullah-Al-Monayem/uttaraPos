@@ -169,10 +169,72 @@
                 margin: 0 !important;
             }
 
+            /* --- Sidebar Active Nav State & Contrast Lock --- */
             aside#sidebar .nav-item.active .nav-link-title,
-            aside#sidebar .nav-link.active .nav-link-title {
-                font-weight: 600 !important;
+            aside#sidebar .nav-item.bg-white .nav-link-title,
+            aside#sidebar .nav-link.active .nav-link-title,
+            aside#sidebar .nav-link.bg-white .nav-link-title {
+                font-weight: 700 !important;
                 color: #004D3A !important;
+            }
+
+            aside#sidebar .nav-item.active .nav-link,
+            aside#sidebar .nav-item.bg-white .nav-link,
+            aside#sidebar .nav-link.active,
+            aside#sidebar .nav-link.bg-white {
+                background-color: #ffffff !important;
+                color: #004D3A !important;
+            }
+
+            aside#sidebar .nav-item.active .nav-link *,
+            aside#sidebar .nav-item.bg-white .nav-link *,
+            aside#sidebar .nav-link.active *,
+            aside#sidebar .nav-link.bg-white * {
+                color: #004D3A !important;
+            }
+
+            aside#sidebar .nav-item.active .nav-link-icon,
+            aside#sidebar .nav-item.active .nav-link-icon i,
+            aside#sidebar .nav-item.bg-white .nav-link-icon,
+            aside#sidebar .nav-item.bg-white .nav-link-icon i {
+                color: #C9A227 !important;
+            }
+
+            /* --- Hover State: Active item stays clean white with deep green text (never fades/whitens) --- */
+            aside#sidebar .nav-item.active .nav-link:hover,
+            aside#sidebar .nav-item.bg-white .nav-link:hover,
+            aside#sidebar .nav-link.active:hover,
+            aside#sidebar .nav-link.bg-white:hover {
+                background-color: #ffffff !important;
+                color: #004D3A !important;
+                cursor: default;
+            }
+
+            aside#sidebar .nav-item.active .nav-link:hover *,
+            aside#sidebar .nav-item.bg-white .nav-link:hover * {
+                color: #004D3A !important;
+            }
+
+            aside#sidebar .nav-item.active .nav-link:hover .nav-link-icon,
+            aside#sidebar .nav-item.active .nav-link:hover .nav-link-icon i,
+            aside#sidebar .nav-item.bg-white .nav-link:hover .nav-link-icon,
+            aside#sidebar .nav-item.bg-white .nav-link:hover .nav-link-icon i {
+                color: #C9A227 !important;
+            }
+
+            /* --- Hover State: Inactive nav items get subtle luminous background & pure white text/icon --- */
+            aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover {
+                background-color: rgba(255, 255, 255, 0.12) !important;
+                color: #ffffff !important;
+            }
+
+            aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover .nav-link-title {
+                color: #ffffff !important;
+            }
+
+            aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover .nav-link-icon,
+            aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover .nav-link-icon i {
+                color: #ffffff !important;
             }
 
             aside#sidebar .nav-link[aria-expanded="true"] .bi-chevron-down {
@@ -181,11 +243,6 @@
 
             aside#sidebar .nav-link .bi-chevron-down {
                 transition: transform 0.2s ease-in-out;
-            }
-
-            aside#sidebar .nav-link:hover:not(.active) {
-                background-color: rgba(255, 255, 255, 0.08) !important;
-                color: #ffffff !important;
             }
 
             aside#sidebar .sidebar-user-footer {
@@ -307,7 +364,7 @@
                     margin: 0 !important;
                 }
 
-                body.sidebar-collapsed aside#sidebar .nav-link:hover:not(.bg-white) {
+                body.sidebar-collapsed aside#sidebar .nav-item:not(.active):not(.bg-white) .nav-link:hover {
                     background-color: rgba(255, 255, 255, 0.15) !important;
                     transform: scale(1.05);
                 }
@@ -453,13 +510,27 @@
                     </th:block>
 
                     <!-- ================= POS &amp; OPERATIONS MENUS ================= -->
-                    <th:block sec:authorize="hasAnyAuthority('INVENTORY_VIEW', 'REQUISITION_VIEW', 'ITCL_EXPORT', 'QR_UPLOAD') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN', 'BRANCH_MAKER', 'BRANCH_CHECKER')">
+                    <th:block sec:authorize="hasAnyAuthority('POS_TERMINAL_VIEW', 'POS_RECEIVE', 'POS_ACK_UPLOAD', 'POS_ACTIVATE', 'TERMINAL_MANAGE', 'INVENTORY_VIEW', 'INVENTORY_MANAGE', 'REQUISITION_VIEW', 'REQUISITION_CREATE', 'REQUISITION_APPROVE', 'REQUISITION_RECEIVE', 'ITCL_EXPORT', 'QR_VIEW', 'QR_UPLOAD', 'APP_VIEW', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
                         <div class="sidebar-heading text-uppercase">
                             POS &amp; OPERATIONS
                         </div>
 
+                        <!-- Branch POS Receive (Dedicated Easy Receive Desk for Branch Maker & Checker) -->
+                        <li sec:authorize="hasAnyAuthority('POS_RECEIVE', 'POS_ACK_UPLOAD', 'REQUISITION_RECEIVE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')"
+                            class="nav-item rounded"
+                            th:classappend="${activeMenu == 'pos-branch-receive' ? 'active bg-white shadow-sm' : ''}">
+                            <a class="nav-link text-white rounded" th:href="@{/pos-terminals/branch-receive}" href="/pos-terminals/branch-receive"
+                                th:classappend="${activeMenu == 'pos-branch-receive' ? 'text-dark fw-bold' : ''}"
+                                th:style="${activeMenu == 'pos-branch-receive' ? 'color: #004D3A !important;' : ''}">
+                                <span class="nav-link-icon"
+                                    th:style="${activeMenu == 'pos-branch-receive' ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
+                                        class="bi bi-box-seam-fill"></i></span>
+                                <span class="nav-link-title">Branch POS Receive</span>
+                            </a>
+                        </li>
+
                         <!-- Active POS Terminals -->
-                        <li sec:authorize="isAuthenticated()"
+                        <li sec:authorize="hasAnyAuthority('POS_TERMINAL_VIEW', 'TERMINAL_MANAGE', 'POS_RECEIVE', 'POS_ACK_UPLOAD', 'POS_ACTIVATE', 'INVENTORY_MANAGE', 'QR_VIEW', 'APP_VIEW', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')"
                             class="nav-item rounded"
                             th:classappend="${activeMenu == 'pos-terminals' ? 'active bg-white shadow-sm' : ''}">
                             <a class="nav-link text-white rounded" th:href="@{/pos-terminals}" href="/pos-terminals"
@@ -473,7 +544,7 @@
                         </li>
 
                         <!-- POS & SIM Inventory -->
-                        <li sec:authorize="hasAnyAuthority('INVENTORY_VIEW', 'INVENTORY_MANAGE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN')"
+                        <li sec:authorize="hasAnyAuthority('INVENTORY_VIEW', 'INVENTORY_MANAGE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')"
                             class="nav-item rounded"
                             th:classappend="${activeMenu == 'inventory' ? 'active bg-white shadow-sm' : ''}">
                             <a class="nav-link text-white rounded" th:href="@{/inventory}" href="/inventory"
@@ -487,7 +558,7 @@
                         </li>
 
                         <!-- Roll Paper Requisitions -->
-                        <li sec:authorize="hasAnyAuthority('REQUISITION_VIEW', 'REQUISITION_CREATE', 'REQUISITION_APPROVE') or hasAnyRole('ADMIN', 'POS_ADMIN', 'CD_ADMIN', 'BRANCH_MAKER', 'BRANCH_CHECKER')"
+                        <li sec:authorize="hasAnyAuthority('REQUISITION_VIEW', 'REQUISITION_CREATE', 'REQUISITION_APPROVE', 'REQUISITION_RECEIVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')"
                             class="nav-item rounded"
                             th:classappend="${activeMenu == 'requisitions' ? 'active bg-white shadow-sm' : ''}">
                             <a class="nav-link text-white rounded" th:href="@{/requisitions}" href="/requisitions"
@@ -582,6 +653,20 @@
                                     th:style="${activeMenu == 'branch-management' ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
                                         class="bi bi-building-fill"></i></span>
                                 <span class="nav-link-title">Branch Management</span>
+                            </a>
+                        </li>
+
+                        <!-- Zone Management -->
+                        <li sec:authorize="hasAnyAuthority('ZONE_VIEW', 'ZONE_CREATE', 'ZONE_EDIT', 'ZONE_DELETE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'POS_ADMIN', 'ROLE_POS_ADMIN')"
+                            class="nav-item rounded"
+                            th:classappend="${activeMenu == 'zone-management' ? 'active bg-white shadow-sm' : ''}">
+                            <a class="nav-link text-white rounded" th:href="@{/zones}"
+                                th:classappend="${activeMenu == 'zone-management' ? 'text-dark fw-bold' : ''}"
+                                th:style="${activeMenu == 'zone-management' ? 'color: #004D3A !important;' : ''}">
+                                <span class="nav-link-icon"
+                                    th:style="${activeMenu == 'zone-management' ? 'color: #C9A227;' : 'color: rgba(255,255,255,0.7);'}"><i
+                                        class="bi bi-geo-alt-fill"></i></span>
+                                <span class="nav-link-title">Zone Management</span>
                             </a>
                         </li>
 

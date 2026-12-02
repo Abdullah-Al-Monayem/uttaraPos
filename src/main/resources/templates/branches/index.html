@@ -381,16 +381,23 @@
                     <div class="card shadow-sm border-0 rounded-3 mb-4">
                         <div class="card-body p-3">
                             <div class="row g-2 align-items-center">
-                                <div class="col-md-7">
+                                <div class="col-md-5">
                                     <div class="input-icon">
                                         <span class="input-icon-addon">
                                             <i class="bi bi-search text-muted"></i>
                                         </span>
                                         <input type="text" id="branchSearchInput" class="form-control rounded-3"
-                                            placeholder="Search by branch code, name, or address...">
+                                            placeholder="Search by branch code, name, zone, or address...">
                                     </div>
                                 </div>
                                 <div class="col-md-3">
+                                    <select id="branchZoneFilter" class="form-select rounded-3">
+                                        <option value="">-- All Zones --</option>
+                                        <option th:each="zone : ${zones}" th:value="${zone.zoneName}"
+                                            th:text="${zone.zoneName + ' (' + zone.zoneCode + ')'}">Zone</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
                                     <select id="branchStatusFilter" class="form-select rounded-3">
                                         <option value="">-- All Statuses --</option>
                                         <option value="Active">Active</option>
@@ -488,16 +495,18 @@
                                                 <i class="bi bi-arrow-down-up ms-1" id="sortBranchNameIcon"></i>
                                             </div>
                                         </th>
+                                        <th style="width: 170px;">ZONE</th>
                                         <th>ADDRESS</th>
-                                        <th class="text-center" style="width: 180px;">ASSIGNED USERS</th>
-                                        <th class="text-center" style="width: 160px;">STATUS</th>
-                                        <th class="pe-4 text-end" style="width: 190px;">ACTIONS</th>
+                                        <th class="text-center" style="width: 160px;">ASSIGNED USERS</th>
+                                        <th class="text-center" style="width: 140px;">STATUS</th>
+                                        <th class="pe-4 text-end" style="width: 220px;">ACTIONS</th>
                                     </tr>
                                 </thead>
                                 <tbody id="branchesTableBody">
                                     <tr th:each="branch : ${branches}" class="branch-table-row"
                                         th:data-id="${branch.id}" th:data-name="${branch.branchName}"
-                                        th:data-code="${branch.branchCode}" th:data-users="${branch.assignedUsersCount}"
+                                        th:data-code="${branch.branchCode}" th:data-zone="${branch.zoneName != null ? branch.zoneName : ''}"
+                                        th:data-users="${branch.assignedUsersCount}"
                                         th:data-status="${branch.status ? 'Active' : 'Inactive'}">
 
                                         <!-- Selection Checkbox -->
@@ -517,6 +526,17 @@
                                         <td>
                                             <div class="branch-name-text" th:text="${branch.branchName}">Branch Name
                                             </div>
+                                        </td>
+
+                                        <!-- Zone -->
+                                        <td>
+                                            <span th:if="${branch.zoneName != null and !branch.zoneName.isBlank()}"
+                                                class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill fw-bold fs-7">
+                                                <i class="bi bi-geo-alt-fill me-1"></i><span th:text="${branch.zoneName}">Zone</span>
+                                            </span>
+                                            <span th:unless="${branch.zoneName != null and !branch.zoneName.isBlank()}" class="text-muted fs-7 fst-italic">
+                                                Unassigned
+                                            </span>
                                         </td>
 
                                         <!-- Address -->
@@ -549,6 +569,19 @@
                                         <!-- Actions -->
                                         <td class="pe-4 text-end">
                                             <div class="d-inline-flex align-items-center gap-2">
+                                                <!-- View Branch Details Button -->
+                                                <button type="button"
+                                                    class="btn btn-outline-info branch-action-btn btn-view-branch shadow-xs"
+                                                    th:data-id="${branch.id}" th:data-name="${branch.branchName}"
+                                                    th:data-code="${branch.branchCode}"
+                                                    th:data-zone="${branch.zoneName != null ? branch.zoneName : ''}"
+                                                    th:data-address="${branch.address != null ? branch.address : ''}"
+                                                    th:data-status="${branch.status ? 'Active' : 'Inactive'}"
+                                                    data-bs-toggle="modal" data-bs-target="#viewBranchModal"
+                                                    title="View Branch Details & Assigned Users">
+                                                    <i class="bi bi-eye-fill"></i>
+                                                </button>
+
                                                 <!-- Edit Button -->
                                                 <button type="button"
                                                     class="btn btn-outline-primary branch-action-btn btn-edit-branch shadow-xs"
@@ -581,7 +614,7 @@
                                         </td>
                                     </tr>
                                     <tr id="noBranchResultsRow" class="d-none">
-                                        <td colspan="7" class="text-center py-5 text-muted fs-4">
+                                        <td colspan="8" class="text-center py-5 text-muted fs-4">
                                             <i class="bi bi-search fs-1 d-block mb-3 text-secondary"></i>
                                             No branches match your search and filter criteria.
                                         </td>
@@ -636,6 +669,15 @@
                                     class="text-danger">*</span></label>
                             <input type="text" th:field="*{branchName}" class="form-control"
                                 placeholder="e.g. Santinagar Branch" required>
+                        </div>
+
+                        <!-- Zone Selection -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Zone / Region</label>
+                            <select th:field="*{zoneId}" class="form-select rounded-3">
+                                <option value="">-- Select Zone (Optional) --</option>
+                                <option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.zoneName + ' (' + z.zoneCode + ')'}">Zone Name</option>
+                            </select>
                         </div>
 
                         <!-- Address -->
@@ -695,6 +737,15 @@
                             <input type="text" id="editBranchName" name="branchName" class="form-control" required>
                         </div>
 
+                        <!-- Zone Selection -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark">Zone / Region</label>
+                            <select id="editBranchZoneId" name="zoneId" class="form-select rounded-3">
+                                <option value="">-- Select Zone (Optional) --</option>
+                                <option th:each="z : ${zones}" th:value="${z.id}" th:text="${z.zoneName + ' (' + z.zoneCode + ')'}">Zone Name</option>
+                            </select>
+                        </div>
+
                         <!-- Address -->
                         <div class="mb-3">
                             <label class="form-label fw-bold text-dark">Address</label>
@@ -716,6 +767,91 @@
                             style="background-color: #004D3A;">Update Branch</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= VIEW BRANCH DETAILS & ASSIGNED USERS MODAL ================= -->
+    <div class="modal fade" id="viewBranchModal" tabindex="-1" aria-labelledby="viewBranchModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header text-white px-4 py-3" style="background: linear-gradient(135deg, #004D3A 0%, #006A4E 100%);">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 rounded-circle bg-white bg-opacity-10 text-white fs-3 d-flex align-items-center justify-content-center"
+                            style="width: 44px; height: 44px;">
+                            <i class="bi bi-building"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-header-title text-white fw-bold mb-0 fs-5" id="viewBranchModalLabel">
+                                Branch Overview & Assigned Users
+                            </h5>
+                            <span class="text-white-50 fs-7" id="viewBranchSubheader">Branch Code & Info</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <!-- Branch Details Info Grid -->
+                    <div class="card border rounded-3 p-3 mb-4 bg-light shadow-xs">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <div class="text-muted fs-8 text-uppercase fw-bold">Branch Code</div>
+                                <div class="fs-6 font-monospace fw-bold text-dark mt-1" id="viewModalBranchCode">-</div>
+                            </div>
+                            <div class="col-md-5">
+                                <div class="text-muted fs-8 text-uppercase fw-bold">Branch Name</div>
+                                <div class="fs-6 fw-bold text-dark mt-1" id="viewModalBranchName">-</div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-muted fs-8 text-uppercase fw-bold">Zone / Region</div>
+                                <div class="mt-1" id="viewModalBranchZone">-</div>
+                            </div>
+                            <div class="col-md-8">
+                                <div class="text-muted fs-8 text-uppercase fw-bold">Address</div>
+                                <div class="fs-7 text-secondary mt-1" id="viewModalBranchAddress">-</div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-muted fs-8 text-uppercase fw-bold">Status</div>
+                                <div class="mt-1" id="viewModalBranchStatus">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Assigned Users Section -->
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h6 class="fw-bold text-dark mb-0">
+                            <i class="bi bi-people-fill text-primary me-2"></i>Assigned Users (<span id="viewModalUserCount">0</span>)
+                        </h6>
+                        <span class="text-muted fs-8">Users linked to this branch</span>
+                    </div>
+
+                    <div id="viewBranchUsersLoading" class="text-center py-4 d-none">
+                        <div class="spinner-border spinner-border-sm text-success me-2" role="status"></div>
+                        <span class="text-muted fs-7">Loading assigned users...</span>
+                    </div>
+
+                    <div class="table-responsive border rounded-3 shadow-xs" style="max-height: 280px; overflow-y: auto;">
+                        <table class="table table-sm table-hover align-middle mb-0" id="viewBranchUsersTable">
+                            <thead class="bg-light sticky-top">
+                                <tr class="text-muted fs-8 text-uppercase">
+                                    <th class="ps-3 py-2">Employee ID</th>
+                                    <th class="py-2">Full Name</th>
+                                    <th class="py-2">Role</th>
+                                    <th class="text-center pe-3 py-2">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="viewBranchUsersTableBody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="viewBranchNoUsersAlert" class="alert alert-light border text-center text-muted py-3 mt-2 d-none fs-7">
+                        <i class="bi bi-info-circle me-1"></i>No users are currently assigned to this branch.
+                    </div>
+                </div>
+                <div class="modal-footer bg-light px-4 py-2.5">
+                    <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Close</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1127,10 +1263,89 @@
                             document.getElementById('editBranchId').value = branch.id;
                             document.getElementById('editBranchCode').value = branch.branchCode;
                             document.getElementById('editBranchName').value = branch.branchName;
-                            document.getElementById('editAddress').value = branch.address;
+                            document.getElementById('editAddress').value = branch.address || '';
+                            const editZoneSelect = document.getElementById('editBranchZoneId');
+                            if (editZoneSelect) {
+                                editZoneSelect.value = branch.zoneId || '';
+                            }
                             document.getElementById('editBranchStatusSwitch').checked = branch.status;
                         })
                         .catch(err => console.error("Error loading branch details:", err));
+                });
+            });
+
+            // ================= VIEW BRANCH DETAILS & ASSIGNED USERS MODAL =================
+            document.querySelectorAll('.btn-view-branch').forEach(button => {
+                button.addEventListener('click', function () {
+                    const branchId = this.getAttribute('data-id');
+                    const branchName = this.getAttribute('data-name');
+                    const branchCode = this.getAttribute('data-code');
+                    const branchZone = this.getAttribute('data-zone');
+                    const branchAddress = this.getAttribute('data-address');
+                    const branchStatus = this.getAttribute('data-status');
+
+                    const lblTitle = document.getElementById('viewBranchModalLabel');
+                    if (lblTitle) lblTitle.textContent = `${branchName} [${branchCode}]`;
+                    const subheader = document.getElementById('viewBranchSubheader');
+                    if (subheader) subheader.textContent = branchAddress || 'No postal address registered';
+
+                    const modalCode = document.getElementById('viewModalBranchCode');
+                    if (modalCode) modalCode.textContent = branchCode;
+                    const modalName = document.getElementById('viewModalBranchName');
+                    if (modalName) modalName.textContent = branchName;
+                    const modalZone = document.getElementById('viewModalBranchZone');
+                    if (modalZone) {
+                        modalZone.innerHTML = branchZone
+                            ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill fs-7 fw-bold"><i class="bi bi-geo-alt-fill me-1"></i>${branchZone}</span>`
+                            : '<span class="text-muted fs-7 fst-italic">Unassigned</span>';
+                    }
+                    const modalAddr = document.getElementById('viewModalBranchAddress');
+                    if (modalAddr) modalAddr.textContent = branchAddress || 'N/A';
+                    const modalStatus = document.getElementById('viewModalBranchStatus');
+                    if (modalStatus) {
+                        modalStatus.innerHTML = branchStatus === 'Active'
+                            ? '<span class="badge bg-success-subtle text-success border border-success px-2 py-0.5 rounded-pill fs-7 fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Active</span>'
+                            : '<span class="badge bg-danger-subtle text-danger border border-danger px-2 py-0.5 rounded-pill fs-7 fw-bold"><i class="bi bi-x-circle-fill me-1"></i>Deactivated</span>';
+                    }
+
+                    const tableBody = document.getElementById('viewBranchUsersTableBody');
+                    const loadingSpinner = document.getElementById('viewBranchUsersLoading');
+                    const noUsersAlert = document.getElementById('viewBranchNoUsersAlert');
+                    const userCountEl = document.getElementById('viewModalUserCount');
+
+                    if (tableBody) tableBody.innerHTML = '';
+                    if (loadingSpinner) loadingSpinner.classList.remove('d-none');
+                    if (noUsersAlert) noUsersAlert.classList.add('d-none');
+                    if (userCountEl) userCountEl.textContent = '0';
+
+                    fetch(`/branches/${branchId}/assigned-users`)
+                        .then(res => res.json())
+                        .then(users => {
+                            if (loadingSpinner) loadingSpinner.classList.add('d-none');
+                            if (userCountEl) userCountEl.textContent = users.length;
+                            if (!users || users.length === 0) {
+                                if (noUsersAlert) noUsersAlert.classList.remove('d-none');
+                                return;
+                            }
+                            users.forEach(u => {
+                                const tr = document.createElement('tr');
+                                tr.innerHTML = `
+                                    <td class="ps-3 py-2 font-monospace fw-bold text-dark fs-7">${u.employeeId}</td>
+                                    <td class="py-2 fw-semibold text-dark fs-7">${u.fullName}</td>
+                                    <td class="py-2"><span class="badge bg-light text-dark border fs-8">${u.roleName}</span></td>
+                                    <td class="text-center pe-3 py-2">
+                                        <span class="badge ${u.enabled ? 'bg-success-subtle text-success border-success-subtle' : 'bg-danger-subtle text-danger border-danger-subtle'} border fs-8">
+                                            ${u.enabled ? 'Active' : 'Inactive'}
+                                        </span>
+                                    </td>
+                                `;
+                                if (tableBody) tableBody.appendChild(tr);
+                            });
+                        })
+                        .catch(err => {
+                            if (loadingSpinner) loadingSpinner.classList.add('d-none');
+                            console.error('Error fetching assigned users:', err);
+                        });
                 });
             });
 
@@ -1173,6 +1388,7 @@
             const allTableRows = Array.from(document.querySelectorAll('#branchesTableBody tr.branch-table-row'));
             const noBranchResultsRow = document.getElementById('noBranchResultsRow');
             const branchSearchInput = document.getElementById('branchSearchInput');
+            const branchZoneFilter = document.getElementById('branchZoneFilter');
             const branchStatusFilter = document.getElementById('branchStatusFilter');
             const branchResetFilterBtn = document.getElementById('branchResetFilterBtn');
             const branchPageSizeSelect = document.getElementById('branchPageSizeSelect');
@@ -1299,15 +1515,18 @@
 
             function filterBranches() {
                 const searchTerm = (branchSearchInput ? branchSearchInput.value : '').toLowerCase().trim();
+                const selectedZone = (branchZoneFilter ? branchZoneFilter.value : '').toLowerCase().trim();
                 const selectedStatus = (branchStatusFilter ? branchStatusFilter.value : '').toLowerCase();
 
                 filteredRows = allTableRows.filter(row => {
                     const textContent = row.textContent.toLowerCase();
                     const statusAttr = (row.getAttribute('data-status') || '').toLowerCase();
+                    const zoneAttr = (row.getAttribute('data-zone') || '').toLowerCase().trim();
 
                     const matchesSearch = !searchTerm || textContent.includes(searchTerm);
+                    const matchesZone = !selectedZone || zoneAttr === selectedZone;
                     const matchesStatus = !selectedStatus || statusAttr === selectedStatus;
-                    return matchesSearch && matchesStatus;
+                    return matchesSearch && matchesZone && matchesStatus;
                 });
 
                 applySorting();
@@ -1316,10 +1535,12 @@
             }
 
             if (branchSearchInput) branchSearchInput.addEventListener('input', filterBranches);
+            if (branchZoneFilter) branchZoneFilter.addEventListener('change', filterBranches);
             if (branchStatusFilter) branchStatusFilter.addEventListener('change', filterBranches);
             if (branchResetFilterBtn) {
                 branchResetFilterBtn.addEventListener('click', function () {
                     if (branchSearchInput) branchSearchInput.value = '';
+                    if (branchZoneFilter) branchZoneFilter.value = '';
                     if (branchStatusFilter) branchStatusFilter.value = '';
                     currentSortColumn = null;
                     currentSortDirection = null;

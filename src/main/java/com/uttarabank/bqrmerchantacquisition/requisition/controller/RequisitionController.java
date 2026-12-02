@@ -37,7 +37,7 @@ public class RequisitionController {
     private final UserRepository userRepository;
 
     @GetMapping
-    @PreAuthorize("hasAuthority('REQUISITION_VIEW') or hasRole('BRANCH_MAKER') or hasRole('BRANCH_CHECKER') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('REQUISITION_VIEW', 'REQUISITION_CREATE', 'REQUISITION_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String index(
             @RequestParam(required = false) RequisitionStatus status,
             @RequestParam(required = false) String search,
@@ -45,16 +45,7 @@ public class RequisitionController {
             Principal principal,
             Model model) {
 
-        Long branchId = null;
-        if (principal != null) {
-            User user = userRepository.findByEmployeeId(principal.getName()).orElse(null);
-            if (user != null && user.getRole() != null) {
-                String roleName = user.getRole().getName();
-                if (roleName.contains("BRANCH") && user.getBranch() != null) {
-                    branchId = (long) user.getBranch().getId();
-                }
-            }
-        }
+        Long branchId = resolveBranchScope(principal);
 
         model.addAttribute("requisitions", requisitionService.searchRequisitions(
                 branchId, status, search, PageRequest.of(page, 15, Sort.by("id").descending())));
@@ -70,25 +61,17 @@ public class RequisitionController {
 
     @GetMapping("/api/merchant-suggestions")
     @ResponseBody
+    @PreAuthorize("hasAnyAuthority('REQUISITION_VIEW', 'REQUISITION_CREATE', 'REQUISITION_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public List<MerchantSuggestionDto> getMerchantSuggestions(
             @RequestParam("q") String query,
             Principal principal) {
 
-        Long branchId = null;
-        if (principal != null) {
-            User user = userRepository.findByEmployeeId(principal.getName()).orElse(null);
-            if (user != null && user.getRole() != null) {
-                String roleName = user.getRole().getName();
-                if (roleName.contains("BRANCH") && user.getBranch() != null) {
-                    branchId = (long) user.getBranch().getId();
-                }
-            }
-        }
+        Long branchId = resolveBranchScope(principal);
         return requisitionService.searchMerchantSuggestions(query, branchId);
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('REQUISITION_CREATE') or hasRole('BRANCH_MAKER') or hasRole('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('REQUISITION_CREATE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String submitRequisition(
             @Valid @ModelAttribute("requisitionForm") RequisitionFormDto formDto,
             BindingResult bindingResult,
@@ -115,7 +98,7 @@ public class RequisitionController {
     }
 
     @PostMapping("/{id}/approve")
-    @PreAuthorize("hasAuthority('REQUISITION_APPROVE') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('REQUISITION_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String approveRequisition(
             @PathVariable Long id,
             @RequestParam(required = false) Integer approvedQty,
@@ -135,7 +118,7 @@ public class RequisitionController {
     }
 
     @PostMapping("/{id}/dispatch")
-    @PreAuthorize("hasAuthority('REQUISITION_APPROVE') or hasRole('POS_ADMIN') or hasRole('CD_ADMIN') or hasRole('ADMIN')")
+    @PreAuthorize("hasAnyAuthority('REQUISITION_APPROVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String dispatchRequisition(
             @PathVariable Long id,
             Principal principal,
@@ -150,5 +133,47 @@ public class RequisitionController {
         }
 
         return "redirect:/requisitions";
+    }
+
+    @PostMapping("/{id}/receive")
+    @PreAuthorize("hasAnyAuthority('REQUISITION_RECEIVE', 'REQUISITION_CREATE', 'POS_RECEIVE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    public String receiveRequisition(
+            @PathVariable Long id,
+            @RequestParam(required = false) String returnUrl,
+            Principal principal,
+            RedirectAttributes redirectAttributes) {
+
+        try {
+            requisitionService.confirmDeliveryByBranch(id, principal != null ? principal.getName() : "SYSTEM");
+            redirectAttributes.addFlashAttribute("successMessage", "Roll paper receipt confirmed at branch.");
+        } catch (Exception e) {
+            log.error("Failed to confirm roll paper receipt", e);
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+
+        return "redirect:" + resolveSafeReturnUrl(returnUrl, "/requisitions");
+    }
+
+    private Long resolveBranchScope(Principal principal) {
+        if (principal == null) {
+            return null;
+        }
+        User user = userRepository.findByEmployeeId(principal.getName()).orElse(null);
+        if (user != null && user.isBranchScoped() && user.getBranch() != null) {
+            return (long) user.getBranch().getId();
+        }
+        return null;
+    }
+
+    private String resolveSafeReturnUrl(String returnUrl, String fallback) {
+        if (returnUrl == null) {
+            return fallback;
+        }
+        String trimmed = returnUrl.trim();
+        if ((trimmed.startsWith("/requisitions") || trimmed.startsWith("/pos-terminals"))
+                && !trimmed.startsWith("//")) {
+            return trimmed;
+        }
+        return fallback;
     }
 }

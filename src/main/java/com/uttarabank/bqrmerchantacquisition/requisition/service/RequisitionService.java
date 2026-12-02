@@ -93,6 +93,19 @@ public class RequisitionService {
         return requisitionRepository.save(req);
     }
 
+    public Page<RollPaperRequisition> searchBranchReceiveRequisitions(Long branchId, String search, Pageable pageable) {
+        String cleanSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+        return requisitionRepository.searchBranchReceiveRequisitions(
+                branchId,
+                java.util.List.of(RequisitionStatus.DISPATCHED, RequisitionStatus.DELIVERED),
+                cleanSearch,
+                pageable);
+    }
+
+    public long getDispatchedCount(Long branchId) {
+        return requisitionRepository.countByBranchAndStatus(branchId, RequisitionStatus.DISPATCHED);
+    }
+
     @Transactional
     public RollPaperRequisition dispatchRequisition(Long requisitionId, String username) {
         RollPaperRequisition req = requisitionRepository.findById(requisitionId)
@@ -103,6 +116,32 @@ public class RequisitionService {
         }
 
         req.setStatus(RequisitionStatus.DISPATCHED);
+        return requisitionRepository.save(req);
+    }
+
+    @Transactional
+    public RollPaperRequisition confirmDeliveryByBranch(Long requisitionId, String username) {
+        RollPaperRequisition req = requisitionRepository.findById(requisitionId)
+                .orElseThrow(() -> new IllegalArgumentException("Requisition not found: " + requisitionId));
+
+        User receiver = userRepository.findByEmployeeId(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        if (receiver.isBranchScoped()) {
+            if (receiver.getBranch() == null || req.getBranch() == null
+                    || receiver.getBranch().getId() != req.getBranch().getId()) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "You can only receive roll paper requisitions belonging to your assigned branch.");
+            }
+        }
+
+        if (req.getStatus() != RequisitionStatus.DISPATCHED) {
+            throw new IllegalStateException("Only dispatched requisitions can be confirmed as received");
+        }
+
+        req.setStatus(RequisitionStatus.DELIVERED);
+        req.setCheckerUser(receiver);
+        req.setCheckerActionAt(LocalDateTime.now());
         return requisitionRepository.save(req);
     }
 

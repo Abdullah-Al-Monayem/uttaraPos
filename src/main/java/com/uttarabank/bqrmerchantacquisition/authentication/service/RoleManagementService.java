@@ -231,10 +231,16 @@ public class RoleManagementService {
         return switch (module.toLowerCase()) {
             case "merchant applications" -> "bi-file-earmark-text";
             case "branch management" -> "bi-buildings";
+            case "zone management", "zones" -> "bi-geo-alt-fill";
             case "user management" -> "bi-people";
             case "role management" -> "bi-shield-lock";
             case "system configuration", "configurations", "configuration" -> "bi-sliders";
-            case "qr & terminals", "qr code & terminals" -> "bi-qr-code";
+            case "system security" -> "bi-shield-check";
+            case "pos inventory" -> "bi-cpu";
+            case "pos terminals", "qr & terminals", "qr code & terminals" -> "bi-display";
+            case "roll paper requisitions" -> "bi-receipt-cutoff";
+            case "operations & vendor" -> "bi-file-earmark-spreadsheet";
+            case "notice & instructions" -> "bi-megaphone";
             case "reports & export", "reports" -> "bi-bar-chart-line";
             case "audit trail", "audit logs" -> "bi-clock-history";
             default -> "bi-grid";
@@ -246,10 +252,16 @@ public class RoleManagementService {
         return switch (module.toLowerCase()) {
             case "merchant applications" -> "Manage POS merchant applications, drafting, verification, and approval workflow";
             case "branch management" -> "Configure bank branches, address information, and bulk branch uploads";
+            case "zone management", "zones" -> "Manage administrative network zones, regional jurisdictions, and mapped branch clusters";
             case "user management" -> "Control system officer accounts, employee IDs, and branch assignments";
             case "role management" -> "Define custom security roles and grant granular permission access";
             case "system configuration", "configurations", "configuration" -> "Manage system parameters, feature flags, and toggle operational capabilities";
-            case "qr & terminals", "qr code & terminals" -> "Generate, download, print merchant QR stands, and manage terminal IDs";
+            case "system security" -> "Configure login lockout policies, IP rate limiting, and session security controls";
+            case "pos inventory" -> "Manage central POS hardware stock, SIM cards, and hardware-to-SIM binding";
+            case "pos terminals", "qr & terminals", "qr code & terminals" -> "Manage POS terminal lifecycle, branch receiving, signed slips, and live activation";
+            case "roll paper requisitions" -> "Submit, approve, and dispatch branch POS roll paper requisitions";
+            case "operations & vendor" -> "Generate ITCL vendor batch export files and configuration sheets";
+            case "notice & instructions" -> "View, publish, update, and archive system circulars and notices";
             case "reports & export", "reports" -> "Executive MIS dashboard reports and spreadsheet export capabilities";
             case "audit trail", "audit logs" -> "Security audit logs, user actions, and system activity records";
             default -> "";

@@ -24,7 +24,7 @@ public class WorkflowConstraintInitializer {
             );
             jdbcTemplate.execute(
                 "ALTER TABLE bqr_applications ADD CONSTRAINT CK_BQR_APPS_STATUS CHECK (" +
-                "status IN ('DRAFT', 'SUBMITTED', 'AUTHORIZED_BY_BRANCH', 'REJECTED', 'APPROVED', 'SENT_TO_VENDOR', 'QR_CODE_UPLOADED', 'QR_CODE_DOWNLOADED')" +
+                "status IN ('DRAFT', 'SUBMITTED', 'AUTHORIZED_BY_BRANCH', 'REJECTED', 'APPROVED', 'SENT_TO_VENDOR', 'DISPATCHED', 'RECEIVED_BY_BRANCH', 'ACKNOWLEDGMENT_UPLOADED', 'QR_CODE_UPLOADED', 'QR_CODE_DOWNLOADED')" +
                 ")"
             );
 
@@ -34,7 +34,7 @@ public class WorkflowConstraintInitializer {
             );
             jdbcTemplate.execute(
                 "ALTER TABLE terminals ADD CONSTRAINT CK_TERMINALS_STATUS CHECK (" +
-                "terminal_status IN ('PENDING_APPROVAL', 'AUTHORIZED_BY_BRANCH', 'APPROVED', 'SENT_TO_VENDOR', 'QR_CODE_UPLOADED', 'QR_CODE_DOWNLOADED', 'REJECTED')" +
+                "terminal_status IN ('PENDING_APPROVAL', 'AUTHORIZED_BY_BRANCH', 'APPROVED', 'SENT_TO_VENDOR', 'DISPATCHED', 'RECEIVED_BY_BRANCH', 'ACKNOWLEDGMENT_UPLOADED', 'QR_CODE_UPLOADED', 'QR_CODE_DOWNLOADED', 'REJECTED')" +
                 ")"
             );
             log.info("SQL Server check constraints successfully verified and updated.");

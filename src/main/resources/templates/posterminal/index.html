@@ -11,6 +11,7 @@
     <link th:href="@{/vendor/tabler/css/tabler.min.css}" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
     <link th:href="@{/css/custom.css}" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/pos-theme.css(v='20261202.2')}">
     <style>
         .pos-stat-card {
             border: none;
@@ -47,6 +48,95 @@
             color: #92400e;
             border: 1px solid #fde68a;
         }
+        /* Zero-horizontal-scroll fixed-fit layout on desktop/laptop screens */
+        @media (min-width: 992px) {
+            .pos-terminals-table-wrap {
+                overflow-x: visible !important;
+            }
+            .pos-terminals-table {
+                width: 100%;
+                table-layout: fixed;
+            }
+            .pos-terminals-table th {
+                font-size: 0.72rem;
+                padding: 0.65rem 0.45rem !important;
+                white-space: normal;
+                line-height: 1.25;
+                vertical-align: middle;
+            }
+            .pos-terminals-table td {
+                padding: 0.65rem 0.45rem !important;
+                vertical-align: middle;
+                overflow-wrap: anywhere;
+            }
+            .pos-terminals-table td.pos-actions-col,
+            .pos-terminals-table th.pos-actions-col {
+                overflow: visible !important;
+            }
+            .pos-cell-truncate {
+                display: block;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .pos-badge-truncate {
+                display: inline-block;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                vertical-align: middle;
+            }
+        }
+        /* Step-by-step progress timeline styles */
+        .timeline-step {
+            position: relative;
+            padding-left: 2rem;
+            padding-bottom: 1.5rem;
+        }
+        .timeline-step:last-child {
+            padding-bottom: 0;
+        }
+        .timeline-step::before {
+            content: '';
+            position: absolute;
+            left: 0.75rem;
+            top: 1.75rem;
+            bottom: 0;
+            width: 2px;
+            background-color: #e2e8f0;
+        }
+        .timeline-step:last-child::before {
+            display: none;
+        }
+        .timeline-step.completed::before {
+            background-color: #10b981;
+        }
+        .timeline-icon-box {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1.6rem;
+            height: 1.6rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f1f5f9;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            z-index: 1;
+        }
+        .timeline-step.completed .timeline-icon-box {
+            background-color: #10b981;
+            color: #ffffff;
+        }
+        .timeline-step.active .timeline-icon-box {
+            background-color: #006A4E;
+            color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(0, 106, 78, 0.2);
+        }
     </style>
 </head>
 
@@ -63,12 +153,9 @@
                     <!-- Header -->
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
                         <div>
-                            <h2 class="fw-bold text-dark mb-1 fs-1">
+                            <h2 class="fw-bold text-dark mb-0 fs-1">
                                 <i class="bi bi-display me-2" style="color: #006A4E;"></i> Active POS Terminals &amp; Outlets
                             </h2>
-                            <p class="text-muted mb-0 fs-5">
-                                Real-time tracking of deployed POS terminals across merchants and branch networks.
-                            </p>
                         </div>
                         <div>
                             <span th:if="${isBranchUser}" class="badge bg-light text-dark border px-3 py-2 rounded-pill fs-5 shadow-sm">
@@ -176,6 +263,9 @@
                                     <select name="status" class="form-select">
                                         <option value="">All Statuses</option>
                                         <option value="QR_CODE_DOWNLOADED" th:selected="${selectedStatus != null and selectedStatus.name() == 'QR_CODE_DOWNLOADED'}">Delivered / Active</option>
+                                        <option value="ACKNOWLEDGMENT_UPLOADED" th:selected="${selectedStatus != null and selectedStatus.name() == 'ACKNOWLEDGMENT_UPLOADED'}">Acknowledgment Uploaded</option>
+                                        <option value="RECEIVED_BY_BRANCH" th:selected="${selectedStatus != null and selectedStatus.name() == 'RECEIVED_BY_BRANCH'}">Received by Branch</option>
+                                        <option value="DISPATCHED" th:selected="${selectedStatus != null and selectedStatus.name() == 'DISPATCHED'}">Dispatched to Branch</option>
                                         <option value="QR_CODE_UPLOADED" th:selected="${selectedStatus != null and selectedStatus.name() == 'QR_CODE_UPLOADED'}">Configured / In-Transit</option>
                                         <option value="APPROVED" th:selected="${selectedStatus != null and selectedStatus.name() == 'APPROVED'}">Approved</option>
                                         <option value="PENDING_APPROVAL" th:selected="${selectedStatus != null and selectedStatus.name() == 'PENDING_APPROVAL'}">Pending Authorize</option>
@@ -198,19 +288,19 @@
 
                             <!-- TAB 1: INDIVIDUAL POS TERMINALS -->
                             <div class="tab-pane fade" th:classappend="${activeTab != 'merchants' ? 'show active' : ''}" id="terminals-pane" role="tabpanel">
-                                <div class="table-responsive">
-                                    <table class="table table-vcenter table-hover card-table">
+                                <div class="table-responsive pos-terminals-table-wrap">
+                                    <table class="table table-vcenter table-hover card-table pos-terminals-table">
                                         <thead class="table-light">
                                             <tr>
-                                                <th style="width: 50px;">#</th>
-                                                <th>Merchant &amp; Location</th>
-                                                <th>Terminal / Outlet</th>
-                                                <th>Branch</th>
-                                                <th>POS Machine Details</th>
-                                                <th>SIM &amp; Connectivity</th>
-                                                <th>Status</th>
-                                                <th>Active?</th>
-                                                <th class="text-end">Actions</th>
+                                                <th style="width: 3%;">#</th>
+                                                <th style="width: 18%;">Merchant &amp; Location</th>
+                                                <th style="width: 15%;">Terminal / Outlet</th>
+                                                <th style="width: 10%;">Branch</th>
+                                                <th style="width: 14%;">POS Machine Details</th>
+                                                <th style="width: 12%;">SIM &amp; Connectivity</th>
+                                                <th style="width: 15%;">Status</th>
+                                                <th style="width: 8%;">Active?</th>
+                                                <th class="text-end pe-2 pos-actions-col" style="width: 5%;">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -222,62 +312,182 @@
                                             <tr th:each="t, stat : ${terminals}">
                                                 <td class="text-muted fw-bold" th:text="${stat.count + (terminals.number * terminals.size)}">1</td>
                                                 <td>
-                                                    <div class="fw-bold text-dark" th:text="${t.merchantName}">Apex Footwear</div>
+                                                    <div class="fw-bold text-dark pos-cell-truncate" th:text="${t.merchantName}" th:title="${t.merchantName}">Apex Footwear</div>
                                                     <div class="small text-muted d-flex align-items-center mt-0.5">
-                                                        <i class="bi bi-geo-alt me-1 text-danger"></i> <span th:text="${t.location}">Motijheel Outlet</span>
+                                                        <i class="bi bi-geo-alt me-1 text-danger flex-shrink-0"></i>
+                                                        <span class="pos-cell-truncate" th:text="${t.location}" th:title="${t.location}">Motijheel Outlet</span>
                                                     </div>
                                                 </td>
                                                 <td>
                                                     <div class="fw-semibold text-primary d-flex align-items-center gap-1">
-                                                        <i class="bi bi-display"></i> <span th:text="${t.terminalName}">Counter-01</span>
+                                                        <i class="bi bi-display flex-shrink-0"></i>
+                                                        <span class="pos-cell-truncate" th:text="${t.terminalName}" th:title="${t.terminalName}">Counter-01</span>
                                                     </div>
-                                                    <div class="small text-muted font-monospace" th:if="${t.terminalMobileNo}" th:text="${t.terminalMobileNo}">01711000000</div>
+                                                    <div class="small text-muted font-monospace pos-cell-truncate" th:if="${t.terminalMobileNo}" th:text="${t.terminalMobileNo}" th:title="${t.terminalMobileNo}">01711000000</div>
                                                 </td>
                                                 <td>
-                                                    <span class="badge bg-light text-dark border" th:text="${t.branchName}">Local Office</span>
+                                                    <span class="badge bg-light text-dark border pos-badge-truncate" th:text="${t.branchName}" th:title="${t.branchName}">Local Office</span>
                                                 </td>
                                                 <td>
                                                     <div th:if="${t.posSerialNumber}">
-                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace" th:text="${t.posSerialNumber}">POS-SN-001</span>
-                                                        <div class="small text-muted mt-0.5" th:text="${t.posModel != null ? t.posModel : 'Android POS'}">Pax A920 Pro</div>
+                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace pos-badge-truncate" th:text="${t.posSerialNumber}" th:title="${t.posSerialNumber}">POS-SN-001</span>
+                                                        <div class="small text-muted mt-0.5 pos-cell-truncate" th:text="${t.posModel != null ? t.posModel : 'Android POS'}" th:title="${t.posModel != null ? t.posModel : 'Android POS'}">Pax A920 Pro</div>
                                                     </div>
                                                     <div th:unless="${t.posSerialNumber}" class="text-muted small fst-italic">
-                                                        <i class="bi bi-clock me-1"></i> Stock pending allocation
+                                                        <i class="bi bi-clock me-1"></i> Stock pending
                                                     </div>
                                                 </td>
                                                 <td>
                                                     <div th:if="${t.simNumber}">
-                                                        <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace" th:text="${t.simNumber}">01711223344</span>
-                                                        <div class="small text-muted mt-0.5" th:text="${t.simOperator}">Grameenphone</div>
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle font-monospace pos-badge-truncate" th:text="${t.simNumber}" th:title="${t.simNumber}">01711223344</span>
+                                                        <div class="small text-muted mt-0.5 pos-cell-truncate" th:text="${t.simOperator}" th:title="${t.simOperator}">Grameenphone</div>
                                                     </div>
                                                     <div th:unless="${t.simNumber}" class="text-muted small fst-italic">
                                                         <i class="bi bi-dash"></i>
                                                     </div>
                                                 </td>
                                                 <td>
-                                                    <span class="badge" th:classappend="'bg-' + ${t.status.badgeClass} + '-subtle text-' + ${t.status.badgeClass}" th:text="${t.status.displayName}">Delivered</span>
+                                                    <div class="d-flex flex-column align-items-start gap-1">
+                                                        <div th:replace="~{fragments/status :: badge(${t.status})}"></div>
+                                                        <button th:if="${t.posSerialNumber != null}" type="button" 
+                                                                class="btn btn-link p-0 text-decoration-none text-muted d-inline-flex align-items-center gap-1"
+                                                                style="font-size: 0.72rem;"
+                                                                th:data-terminal-id="${t.terminalId}"
+                                                                th:data-terminal-name="${t.terminalName}"
+                                                                th:data-status="${t.status != null ? t.status.name() : ''}"
+                                                                th:data-status-label="${t.status != null ? t.status.displayName : ''}"
+                                                                th:data-dispatched-at="${t.dispatchedAt != null ? #temporals.format(t.dispatchedAt, 'dd MMM yyyy, hh:mm a') : ''}"
+                                                                th:data-dispatched-by="${t.dispatchedBy != null ? t.dispatchedBy : ''}"
+                                                                th:data-received-at="${t.branchReceivedAt != null ? #temporals.format(t.branchReceivedAt, 'dd MMM yyyy, hh:mm a') : ''}"
+                                                                th:data-received-by="${t.branchReceivedBy != null ? t.branchReceivedBy : ''}"
+                                                                th:data-ack-at="${t.acknowledgmentUploadedAt != null ? #temporals.format(t.acknowledgmentUploadedAt, 'dd MMM yyyy, hh:mm a') : ''}"
+                                                                th:data-ack-by="${t.acknowledgmentUploadedBy != null ? t.acknowledgmentUploadedBy : ''}"
+                                                                th:data-activated-at="${t.activatedAt != null ? #temporals.format(t.activatedAt, 'dd MMM yyyy, hh:mm a') : ''}"
+                                                                th:data-activated-by="${t.activatedBy != null ? t.activatedBy : ''}"
+                                                                onclick="openLifecycleTrackerModal(this)">
+                                                            <i class="bi bi-clock-history text-primary"></i> <span>Timeline</span>
+                                                        </button>
+                                                    </div>
                                                 </td>
                                                 <td>
-                                                    <span th:if="${t.active}" class="badge badge-active rounded-pill px-2.5 py-1 fw-bold">
+                                                    <span th:if="${t.active}" class="badge badge-active rounded-pill px-2 py-1 fw-bold">
                                                         <i class="bi bi-check-circle-fill me-1 text-success"></i> Active
                                                     </span>
-                                                    <span th:unless="${t.active}" class="badge bg-light text-secondary border rounded-pill px-2.5 py-1">
+                                                    <span th:unless="${t.active}" class="badge bg-light text-secondary border rounded-pill px-2 py-1">
                                                         <i class="bi bi-hourglass-split me-1"></i> Pending
                                                     </span>
                                                 </td>
-                                                <td class="text-end">
-                                                    <div class="d-inline-flex align-items-center gap-1">
-                                                        <th:block sec:authorize="hasAnyAuthority('POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'INVENTORY_MANAGE')">
-                                                            <button th:if="${t.posSerialNumber == null}" type="button" 
-                                                                    class="btn btn-sm btn-success rounded-pill px-2.5 py-1"
-                                                                    th:onclick="openAssignPosModal([[${t.terminalId}]], [[${t.terminalName}]])"
-                                                                    title="Assign POS Machine to this Terminal">
-                                                                <i class="bi bi-cpu-fill me-1"></i> Assign POS
-                                                            </button>
-                                                        </th:block>
-                                                        <a th:href="@{/applications/{id}(id=${t.applicationId})}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1" title="View Application Details">
-                                                            <i class="bi bi-eye me-1"></i> View App
-                                                        </a>
+                                                <td class="text-end pe-2 pos-actions-col">
+                                                    <div class="dropdown" style="position: relative; display: inline-block;">
+                                                        <button class="btn btn-sm table-action-btn"
+                                                                type="button"
+                                                                data-bs-toggle="dropdown"
+                                                                data-bs-display="static"
+                                                                aria-expanded="false"
+                                                                title="Actions">
+                                                            <i class="bi bi-three-dots-vertical fs-5"></i>
+                                                        </button>
+                                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 py-1 table-action-menu" style="right: 0 !important; left: auto !important;">
+                                                            <!-- 1. Assign POS (HO Admin / Inventory Mgr) -->
+                                                            <th:block sec:authorize="hasAnyAuthority('INVENTORY_MANAGE', 'TERMINAL_MANAGE', 'POS_ACTIVATE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                                <li th:if="${t.posSerialNumber == null}">
+                                                                    <button type="button" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2"
+                                                                            th:data-terminal-id="${t.terminalId}"
+                                                                            th:data-terminal-name="${t.terminalName}"
+                                                                            onclick="openAssignPosModalFromBtn(this)">
+                                                                        <i class="bi bi-cpu-fill text-success fs-6"></i>
+                                                                        <span>Assign POS</span>
+                                                                    </button>
+                                                                </li>
+                                                            </th:block>
+
+                                                            <!-- 2. Confirm Receipt (when DISPATCHED) -->
+                                                            <th:block sec:authorize="hasAnyAuthority('POS_RECEIVE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                                <li th:if="${t.status != null and t.status.name() == 'DISPATCHED'}">
+                                                                    <form th:action="@{/pos-terminals/{id}/confirm-receipt(id=${t.terminalId})}" method="post" class="m-0 p-0" onsubmit="return confirm('Confirm physical receipt of this POS machine at branch?')">
+                                                                        <input type="hidden" name="returnUrl" value="/pos-terminals">
+                                                                        <button type="submit" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2">
+                                                                            <i class="bi bi-box-seam text-success fs-6"></i>
+                                                                            <span>Confirm Branch Receipt</span>
+                                                                        </button>
+                                                                    </form>
+                                                                </li>
+                                                            </th:block>
+
+                                                            <!-- 3. Upload Signed Acknowledgment Slip (when RECEIVED_BY_BRANCH or ACKNOWLEDGMENT_UPLOADED) -->
+                                                            <th:block sec:authorize="hasAnyAuthority('POS_ACK_UPLOAD', 'POS_RECEIVE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                                <li th:if="${t.status != null and (t.status.name() == 'RECEIVED_BY_BRANCH' or t.status.name() == 'ACKNOWLEDGMENT_UPLOADED')}">
+                                                                    <button type="button" class="dropdown-item text-warning fw-medium py-2 d-flex align-items-center gap-2"
+                                                                            th:data-terminal-id="${t.terminalId}"
+                                                                            th:data-terminal-name="${t.terminalName}"
+                                                                            th:data-merchant-name="${t.merchantName}"
+                                                                            onclick="openUploadAckModal(this)">
+                                                                        <i class="bi bi-file-earmark-arrow-up text-warning fs-6"></i>
+                                                                        <span th:text="${t.acknowledgmentFilePath != null ? 'Re-upload Signed Slip' : 'Upload Signed Slip'}">Upload Signed Slip</span>
+                                                                    </button>
+                                                                </li>
+                                                            </th:block>
+
+                                                            <!-- 4. Verify & Activate POS (when ACKNOWLEDGMENT_UPLOADED) -->
+                                                            <th:block sec:authorize="hasAnyAuthority('POS_ACTIVATE', 'TERMINAL_MANAGE', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                                                <li th:if="${t.status != null and t.status.name() == 'ACKNOWLEDGMENT_UPLOADED'}">
+                                                                    <form th:action="@{/pos-terminals/{id}/activate(id=${t.terminalId})}" method="post" class="m-0 p-0" onsubmit="return confirm('Verify merchant acknowledgment and activate this POS terminal for live transactions?')">
+                                                                        <input type="hidden" name="returnUrl" value="/pos-terminals">
+                                                                        <button type="submit" class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2">
+                                                                            <i class="bi bi-check-circle-fill text-success fs-6"></i>
+                                                                            <span>Verify &amp; Activate POS</span>
+                                                                        </button>
+                                                                    </form>
+                                                                </li>
+                                                            </th:block>
+
+                                                            <!-- 5. View Signed Slip (Available to all authorized if uploaded) -->
+                                                            <li th:if="${t.acknowledgmentFilePath != null}">
+                                                                <a class="dropdown-item text-info fw-medium py-2 d-flex align-items-center gap-2"
+                                                                   th:href="@{/pos-terminals/{id}/acknowledgment-document(id=${t.terminalId})}" target="_blank">
+                                                                    <i class="bi bi-file-earmark-check text-info fs-6"></i>
+                                                                    <span>View Signed Slip</span>
+                                                                </a>
+                                                            </li>
+
+                                                            <!-- 6. View Tracking Timeline Modal -->
+                                                            <li th:if="${t.posSerialNumber != null}">
+                                                                <button type="button" class="dropdown-item text-secondary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                        th:data-terminal-id="${t.terminalId}"
+                                                                        th:data-terminal-name="${t.terminalName}"
+                                                                        th:data-status="${t.status != null ? t.status.name() : ''}"
+                                                                        th:data-status-label="${t.status != null ? t.status.displayName : ''}"
+                                                                        th:data-dispatched-at="${t.dispatchedAt != null ? #temporals.format(t.dispatchedAt, 'dd MMM yyyy, hh:mm a') : ''}"
+                                                                        th:data-dispatched-by="${t.dispatchedBy != null ? t.dispatchedBy : ''}"
+                                                                        th:data-received-at="${t.branchReceivedAt != null ? #temporals.format(t.branchReceivedAt, 'dd MMM yyyy, hh:mm a') : ''}"
+                                                                        th:data-received-by="${t.branchReceivedBy != null ? t.branchReceivedBy : ''}"
+                                                                        th:data-ack-at="${t.acknowledgmentUploadedAt != null ? #temporals.format(t.acknowledgmentUploadedAt, 'dd MMM yyyy, hh:mm a') : ''}"
+                                                                        th:data-ack-by="${t.acknowledgmentUploadedBy != null ? t.acknowledgmentUploadedBy : ''}"
+                                                                        th:data-activated-at="${t.activatedAt != null ? #temporals.format(t.activatedAt, 'dd MMM yyyy, hh:mm a') : ''}"
+                                                                        th:data-activated-by="${t.activatedBy != null ? t.activatedBy : ''}"
+                                                                        onclick="openLifecycleTrackerModal(this)">
+                                                                    <i class="bi bi-clock-history text-secondary fs-6"></i>
+                                                                    <span>Tracking Timeline</span>
+                                                                </button>
+                                                            </li>
+
+                                                            <li><hr class="dropdown-divider my-1"></li>
+
+                                                            <li>
+                                                                <a class="dropdown-item text-primary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                   th:href="@{/applications/{id}(id=${t.applicationId})}">
+                                                                    <i class="bi bi-eye text-primary fs-6"></i>
+                                                                    <span>View Application</span>
+                                                                </a>
+                                                            </li>
+                                                            <li th:if="${t.applicationId != null}">
+                                                                <a class="dropdown-item text-secondary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                   th:href="@{/applications/{id}/itcl-form(id=${t.applicationId})}" target="_blank">
+                                                                    <i class="bi bi-file-earmark-pdf text-danger fs-6"></i>
+                                                                    <span>ITCL Form PDF</span>
+                                                                </a>
+                                                            </li>
+                                                        </ul>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -306,20 +516,20 @@
 
                             <!-- TAB 2: MERCHANT-WISE POS SUMMARY -->
                             <div class="tab-pane fade" th:classappend="${activeTab == 'merchants' ? 'show active' : ''}" id="merchants-pane" role="tabpanel">
-                                <div class="table-responsive">
-                                    <table class="table table-vcenter table-hover card-table">
+                                <div class="table-responsive pos-terminals-table-wrap">
+                                    <table class="table table-vcenter table-hover card-table pos-terminals-table">
                                         <thead class="table-light">
                                             <tr>
-                                                <th style="width: 50px;">#</th>
-                                                <th>Merchant Name</th>
-                                                <th>Application No</th>
-                                                <th>Branch</th>
-                                                <th>Owner / Contact</th>
-                                                <th>Location / District</th>
-                                                <th class="text-center">Total POS</th>
-                                                <th class="text-center">Active POS</th>
-                                                <th class="text-center">Pending POS</th>
-                                                <th class="text-end">Actions</th>
+                                                <th style="width: 3%;">#</th>
+                                                <th style="width: 19%;">Merchant Name</th>
+                                                <th style="width: 13%;">Application No</th>
+                                                <th style="width: 11%;">Branch</th>
+                                                <th style="width: 14%;">Owner / Contact</th>
+                                                <th style="width: 11%;">Location / District</th>
+                                                <th class="text-center" style="width: 8%;">Total POS</th>
+                                                <th class="text-center" style="width: 8%;">Active POS</th>
+                                                <th class="text-center" style="width: 8%;">Pending POS</th>
+                                                <th class="text-end pe-2 pos-actions-col" style="width: 5%;">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -331,37 +541,64 @@
                                             <tr th:each="m, stat : ${merchantSummaries}">
                                                 <td class="text-muted fw-bold" th:text="${stat.count}">1</td>
                                                 <td>
-                                                    <div class="fw-bold text-dark fs-4" th:text="${m.merchantName}">Apex Footwear</div>
-                                                    <div class="small text-muted" th:text="${m.companyAddress}">Address</div>
+                                                    <div class="fw-bold text-dark pos-cell-truncate" th:text="${m.merchantName}" th:title="${m.merchantName}">Apex Footwear</div>
+                                                    <div class="small text-muted pos-cell-truncate" th:text="${m.companyAddress}" th:title="${m.companyAddress}">Address</div>
                                                 </td>
                                                 <td>
-                                                    <span class="badge bg-light text-secondary border font-monospace" th:text="${m.applicationNo}">UBPOS-261109-1</span>
+                                                    <span class="badge bg-light text-secondary border font-monospace pos-badge-truncate" th:text="${m.applicationNo}" th:title="${m.applicationNo}">UBPOS-261109-1</span>
                                                 </td>
                                                 <td>
-                                                    <span class="badge bg-light text-dark border" th:text="${m.branchName}">Local Office</span>
+                                                    <span class="badge bg-light text-dark border pos-badge-truncate" th:text="${m.branchName}" th:title="${m.branchName}">Local Office</span>
                                                 </td>
                                                 <td>
-                                                    <div class="fw-semibold text-dark" th:text="${m.ownerName}">Owner Name</div>
-                                                    <div class="small text-muted font-monospace" th:text="${m.contactNo}">01711000000</div>
+                                                    <div class="fw-semibold text-dark pos-cell-truncate" th:text="${m.ownerName}" th:title="${m.ownerName}">Owner Name</div>
+                                                    <div class="small text-muted font-monospace pos-cell-truncate" th:text="${m.contactNo}" th:title="${m.contactNo}">01711000000</div>
                                                 </td>
-                                                <td th:text="${m.district}">Dhaka</td>
-                                                <td class="text-center">
-                                                    <span class="badge bg-light text-dark border fs-5 px-3 py-1 rounded-pill fw-bold" th:text="${m.totalPosCount}">2</span>
-                                                </td>
-                                                <td class="text-center">
-                                                    <span class="badge badge-active fs-5 px-3 py-1 rounded-pill fw-bold" th:text="${m.activePosCount}">2</span>
+                                                <td>
+                                                    <span class="pos-cell-truncate" th:text="${m.district}" th:title="${m.district}">Dhaka</span>
                                                 </td>
                                                 <td class="text-center">
-                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle fs-5 px-3 py-1 rounded-pill fw-bold" th:text="${m.pendingPosCount}">0</span>
+                                                    <span class="badge bg-light text-dark border px-2 py-1 rounded-pill fw-bold" th:text="${m.totalPosCount}">2</span>
                                                 </td>
-                                                <td class="text-end">
-                                                    <div class="btn-group">
-                                                        <a th:href="@{/pos-terminals(search=${m.merchantName}, tab='terminals')}" class="btn btn-sm btn-outline-success rounded-pill px-2.5 py-1 me-1" title="View Terminals for this Merchant">
-                                                            <i class="bi bi-display me-1"></i> View POS
-                                                        </a>
-                                                        <a th:href="@{/applications/{id}(id=${m.applicationId})}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1" title="View Full Application">
-                                                            <i class="bi bi-file-text"></i>
-                                                        </a>
+                                                <td class="text-center">
+                                                    <span class="badge badge-active px-2 py-1 rounded-pill fw-bold" th:text="${m.activePosCount}">2</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1 rounded-pill fw-bold" th:text="${m.pendingPosCount}">0</span>
+                                                </td>
+                                                <td class="text-end pe-2 pos-actions-col">
+                                                    <div class="dropdown" style="position: relative; display: inline-block;">
+                                                        <button class="btn btn-sm table-action-btn"
+                                                                type="button"
+                                                                data-bs-toggle="dropdown"
+                                                                data-bs-display="static"
+                                                                aria-expanded="false"
+                                                                title="Actions">
+                                                            <i class="bi bi-three-dots-vertical fs-5"></i>
+                                                        </button>
+                                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm border rounded-3 py-1 table-action-menu" style="right: 0 !important; left: auto !important;">
+                                                            <li>
+                                                                <a class="dropdown-item text-success fw-medium py-2 d-flex align-items-center gap-2"
+                                                                   th:href="@{/pos-terminals(search=${m.merchantName}, tab='terminals')}">
+                                                                    <i class="bi bi-display text-success fs-6"></i>
+                                                                    <span>View POS</span>
+                                                                </a>
+                                                            </li>
+                                                            <li>
+                                                                <a class="dropdown-item text-primary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                   th:href="@{/applications/{id}(id=${m.applicationId})}">
+                                                                    <i class="bi bi-file-text text-primary fs-6"></i>
+                                                                    <span>View Full Application</span>
+                                                                </a>
+                                                            </li>
+                                                            <li th:if="${m.applicationId != null}">
+                                                                <a class="dropdown-item text-secondary fw-medium py-2 d-flex align-items-center gap-2"
+                                                                   th:href="@{/applications/{id}/itcl-form(id=${m.applicationId})}" target="_blank">
+                                                                    <i class="bi bi-file-earmark-pdf text-danger fs-6"></i>
+                                                                    <span>ITCL Form PDF</span>
+                                                                </a>
+                                                            </li>
+                                                        </ul>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -428,14 +665,236 @@
         </div>
     </div>
 
-    <!-- Tabler Core JS -->
+    <!-- Modal: Upload Signed Acknowledgment Slip (Branch Maker / Stage 3) -->
+    <div class="modal fade" id="uploadAckModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <form id="uploadAckForm" method="post" enctype="multipart/form-data">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <input type="hidden" name="returnUrl" value="/pos-terminals">
+                    <div class="modal-header bg-warning-subtle text-warning border-0 pb-0">
+                        <h5 class="modal-title fw-bold text-dark">
+                            <i class="bi bi-file-earmark-arrow-up text-warning me-2 fs-4"></i> Upload Signed Merchant Acknowledgment Slip
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="p-3 bg-light rounded-3 mb-3 border">
+                            <div class="small text-muted text-uppercase fw-semibold">Terminal & Merchant</div>
+                            <div class="fw-bold text-dark fs-4" id="uploadAckTerminalDisplay">Counter-01</div>
+                            <div class="text-secondary small" id="uploadAckMerchantDisplay">Apex Footwear</div>
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="form-label required fw-semibold">Signed Acknowledgment Document</label>
+                            <input type="file" name="acknowledgmentFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+                            <div class="form-text small text-muted">
+                                PDF, JPG, PNG (Max 10 MB)
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light px-4 py-3 border-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning rounded-pill px-4 fw-semibold text-dark">
+                            <i class="bi bi-cloud-arrow-up-fill me-1"></i> Upload Slip
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Visual Lifecycle Progress Tracker (Step-by-Step) -->
+    <div class="modal fade" id="lifecycleTrackerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark fs-3 mb-1">
+                            <i class="bi bi-truck text-primary me-2"></i> POS Distribution Timeline
+                        </h5>
+                        <div class="text-muted small" id="trackerTerminalNameHeader">Terminal</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="p-3 bg-light rounded-3 mb-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small text-uppercase fw-semibold">Current Stage</div>
+                            <div class="fw-bold text-dark fs-4" id="trackerCurrentStageDisplay">In Transit</div>
+                        </div>
+                        <div id="trackerStageBadgeContainer"></div>
+                    </div>
+
+                    <!-- 4-Step Vertical Timeline -->
+                    <div class="timeline-container ps-2">
+                        <!-- Step 1: Dispatched -->
+                        <div class="timeline-step" id="step1_dispatched">
+                            <div class="timeline-icon-box"><i class="bi bi-truck"></i></div>
+                            <div class="fw-bold text-dark">1. Dispatched from HO</div>
+                            <div class="small text-secondary mt-1 font-monospace" id="step1_meta">--</div>
+                        </div>
+
+                        <!-- Step 2: Received at Branch -->
+                        <div class="timeline-step" id="step2_received">
+                            <div class="timeline-icon-box"><i class="bi bi-box-seam"></i></div>
+                            <div class="fw-bold text-dark">2. Received at Branch</div>
+                            <div class="small text-secondary mt-1 font-monospace" id="step2_meta">Pending</div>
+                        </div>
+
+                        <!-- Step 3: Merchant Handover & Slip Upload -->
+                        <div class="timeline-step" id="step3_ack">
+                            <div class="timeline-icon-box"><i class="bi bi-file-earmark-check"></i></div>
+                            <div class="fw-bold text-dark">3. Signed Slip Uploaded</div>
+                            <div class="small text-secondary mt-1 font-monospace" id="step3_meta">Pending</div>
+                        </div>
+
+                        <!-- Step 4: Verification & Live Activation -->
+                        <div class="timeline-step" id="step4_activated">
+                            <div class="timeline-icon-box"><i class="bi bi-check2-all"></i></div>
+                            <div class="fw-bold text-dark">4. Activated / Live</div>
+                            <div class="small text-secondary mt-1 font-monospace" id="step4_meta">Pending</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4 w-100" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts: Bootstrap & Tabler -->
+    <script th:src="@{/vendor/bootstrap/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/vendor/tabler/js/tabler.min.js}"></script>
     <script>
         function openAssignPosModal(id, name) {
+            const modalEl = document.getElementById('assignPosModal');
             document.getElementById('assignModalTerminalId').value = id;
             document.getElementById('assignModalTerminalNameDisplay').innerText = name || ('Terminal #' + id);
-            const modal = new bootstrap.Modal(document.getElementById('assignPosModal'));
-            modal.show();
+            if (modalEl && window.bootstrap) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
+        }
+
+        function openAssignPosModalFromBtn(btn) {
+            const id = btn.getAttribute('data-terminal-id');
+            const name = btn.getAttribute('data-terminal-name');
+            openAssignPosModal(id, name);
+        }
+
+        function openUploadAckModal(btn) {
+            if (!btn) return;
+            const terminalId = btn.getAttribute('data-terminal-id');
+            const terminalName = btn.getAttribute('data-terminal-name') || ('Terminal #' + terminalId);
+            const merchantName = btn.getAttribute('data-merchant-name') || '';
+
+            const form = document.getElementById('uploadAckForm');
+            if (form) form.action = '/pos-terminals/' + terminalId + '/upload-acknowledgment';
+
+            const termEl = document.getElementById('uploadAckTerminalDisplay');
+            if (termEl) termEl.innerText = terminalName;
+
+            const merchEl = document.getElementById('uploadAckMerchantDisplay');
+            if (merchEl) merchEl.innerText = merchantName;
+
+            const modalEl = document.getElementById('uploadAckModal');
+            if (modalEl && window.bootstrap) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
+        }
+
+        function openLifecycleTrackerModal(btn) {
+            if (!btn) return;
+            const terminalName = btn.getAttribute('data-terminal-name') || 'Terminal';
+            const status = btn.getAttribute('data-status') || '';
+            const statusLabel = btn.getAttribute('data-status-label') || status;
+            const dispatchedAt = btn.getAttribute('data-dispatched-at') || '';
+            const dispatchedBy = btn.getAttribute('data-dispatched-by') || '';
+            const receivedAt = btn.getAttribute('data-received-at') || '';
+            const receivedBy = btn.getAttribute('data-received-by') || '';
+            const ackAt = btn.getAttribute('data-ack-at') || '';
+            const ackBy = btn.getAttribute('data-ack-by') || '';
+            const activatedAt = btn.getAttribute('data-activated-at') || '';
+            const activatedBy = btn.getAttribute('data-activated-by') || '';
+
+            const headerEl = document.getElementById('trackerTerminalNameHeader');
+            if (headerEl) headerEl.innerText = 'Tracking for: ' + terminalName;
+
+            const stageDisplay = document.getElementById('trackerCurrentStageDisplay');
+            if (stageDisplay) stageDisplay.innerText = statusLabel;
+
+            // Reset steps
+            ['step1_dispatched', 'step2_received', 'step3_ack', 'step4_activated'].forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el) el.className = 'timeline-step';
+            });
+
+            const s1 = document.getElementById('step1_dispatched');
+            const s2 = document.getElementById('step2_received');
+            const s3 = document.getElementById('step3_ack');
+            const s4 = document.getElementById('step4_activated');
+
+            const m1 = document.getElementById('step1_meta');
+            const m2 = document.getElementById('step2_meta');
+            const m3 = document.getElementById('step3_meta');
+            const m4 = document.getElementById('step4_meta');
+
+            if (dispatchedAt) {
+                m1.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> ' + dispatchedAt + (dispatchedBy ? ' &bull; by <strong>' + dispatchedBy + '</strong>' : '');
+                s1.classList.add('completed');
+            } else {
+                m1.innerText = 'Pending dispatch';
+            }
+
+            if (receivedAt) {
+                m2.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> ' + receivedAt + (receivedBy ? ' &bull; by <strong>' + receivedBy + '</strong>' : '');
+                s2.classList.add('completed');
+            } else {
+                m2.innerText = 'Pending branch receipt confirmation';
+            }
+
+            if (ackAt) {
+                m3.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> ' + ackAt + (ackBy ? ' &bull; by <strong>' + ackBy + '</strong>' : '');
+                s3.classList.add('completed');
+            } else {
+                m3.innerText = 'Pending signed merchant acknowledgment slip';
+            }
+
+            if (activatedAt) {
+                m4.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> ' + activatedAt + (activatedBy ? ' &bull; by <strong>' + activatedBy + '</strong>' : '');
+                s4.classList.add('completed');
+            } else {
+                m4.innerText = 'Pending Head Office verification & activation';
+            }
+
+            // Set current active stage indicator
+            if (status === 'DISPATCHED') {
+                s1.classList.add('completed');
+                s2.classList.add('active');
+            } else if (status === 'RECEIVED_BY_BRANCH') {
+                s1.classList.add('completed');
+                s2.classList.add('completed');
+                s3.classList.add('active');
+            } else if (status === 'ACKNOWLEDGMENT_UPLOADED') {
+                s1.classList.add('completed');
+                s2.classList.add('completed');
+                s3.classList.add('completed');
+                s4.classList.add('active');
+            } else if (status === 'QR_CODE_DOWNLOADED') {
+                s1.classList.add('completed');
+                s2.classList.add('completed');
+                s3.classList.add('completed');
+                s4.classList.add('completed');
+            }
+
+            const modalEl = document.getElementById('lifecycleTrackerModal');
+            if (modalEl && window.bootstrap) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                modal.show();
+            }
         }
 
         document.addEventListener('DOMContentLoaded', function() {

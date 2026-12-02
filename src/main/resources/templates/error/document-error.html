@@ -4,8 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title th:text="${errorTitle != null ? errorTitle : 'Access Denied - Document Restricted'}">Unauthorized Document
-        Access - POS Management System</title>
+    <title th:text="${(errorTitle != null ? errorTitle : 'Document Access Error') + ' | Uttara Bank PLC'}">Document Not Found | Uttara Bank PLC</title>
     <!-- Favicon -->
     <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
     <link rel="shortcut icon" type="image/png" th:href="@{/images/favicon.png}">
@@ -15,117 +14,273 @@
     <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/font/bootstrap-icons.min.css}">
     <style>
         :root {
-            --tblr-primary: #006A4E;
+            --brand-primary: #006A4E;
             --brand-dark: #004D3A;
-            --brand-accent: #C9A227;
         }
 
-        body {
-            background: linear-gradient(135deg, #F0F4F8 0%, #E2E8F0 100%);
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            min-height: 100%;
+            margin: 0;
+            padding: 0;
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #F4F7FB;
+            background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .page-container {
             min-height: 100vh;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            margin: 0;
-            padding: 1.5rem;
+            padding: 2rem 1rem;
         }
 
         .error-card {
             background: #ffffff;
-            border-radius: 24px;
-            box-shadow: 0 20px 45px -15px rgba(0, 77, 58, 0.14), 0 0 1px 1px rgba(0, 0, 0, 0.05);
-            max-width: 520px;
+            border-radius: 20px;
+            box-shadow: 0 20px 45px -15px rgba(0, 77, 58, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
+            max-width: 500px;
             width: 100%;
-            padding: 3rem 2.5rem;
+            overflow: hidden;
             text-align: center;
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            position: relative;
         }
 
-        .icon-wrapper {
-            width: 92px;
-            height: 92px;
+        .card-accent-bar {
+            height: 5px;
+            background: linear-gradient(90deg, #006A4E 0%, #0D9488 100%);
+        }
+
+        .card-body-inner {
+            padding: 2.25rem 2rem 2rem;
+        }
+
+        .brand-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0.9rem;
+            border-radius: 12px;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            margin-bottom: 1.75rem;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #0F172A;
+            line-height: 1.2;
+        }
+
+        .brand-sub {
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #006A4E;
+            margin-top: 2px;
+        }
+
+        .icon-circle {
+            width: 78px;
+            height: 78px;
             border-radius: 50%;
-            background: #FEF2F2;
-            border: 2px solid #FEE2E2;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 1.75rem;
-            box-shadow: 0 10px 20px -4px rgba(220, 38, 38, 0.16);
+            margin-bottom: 1.25rem;
+        }
+
+        .icon-circle-404 {
+            background: #FFFBEB;
+            border: 2px solid #FDE68A;
+            color: #D97706;
+            box-shadow: 0 10px 20px -6px rgba(217, 119, 6, 0.22);
+        }
+
+        .icon-circle-403 {
+            background: #FEF2F2;
+            border: 2px solid #FECACA;
+            color: #DC2626;
+            box-shadow: 0 10px 20px -6px rgba(220, 38, 38, 0.2);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            margin-bottom: 1rem;
+        }
+
+        .status-pill-404 {
+            background: #FEF3C7;
+            color: #B45309;
+            border: 1px solid #FDE68A;
+        }
+
+        .status-pill-403 {
+            background: #FEE2E2;
+            color: #B91C1C;
+            border: 1px solid #FECACA;
+        }
+
+        .error-title {
+            color: #0F172A;
+            font-size: 1.55rem;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+            margin: 0 0 0.6rem;
+        }
+
+        .error-desc {
+            color: #475569;
+            font-size: 0.96rem;
+            line-height: 1.6;
+            margin: 0 0 1.75rem;
         }
 
         .btn-brand-primary {
-            background-color: #006A4E;
-            border-color: #006A4E;
+            background-color: var(--brand-primary);
+            border: 1px solid var(--brand-primary);
             color: #ffffff;
+            font-weight: 600;
+            font-size: 0.92rem;
+            border-radius: 999px;
+            padding: 0.6rem 1.35rem;
+            text-decoration: none;
             transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
         }
 
         .btn-brand-primary:hover {
-            background-color: #004D3A;
-            border-color: #004D3A;
+            background-color: var(--brand-dark);
+            border-color: var(--brand-dark);
             color: #ffffff;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 18px rgba(0, 106, 78, 0.28);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(0, 106, 78, 0.25);
+        }
+
+        .btn-outline-custom {
+            background-color: #ffffff;
+            border: 1px solid #CBD5E1;
+            color: #334155;
+            font-weight: 600;
+            font-size: 0.92rem;
+            border-radius: 999px;
+            padding: 0.6rem 1.35rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+        }
+
+        .btn-outline-custom:hover {
+            background-color: #F8FAFC;
+            border-color: #94A3B8;
+            color: #0F172A;
+        }
+
+        .card-footer-note {
+            margin-top: 1.75rem;
+            padding-top: 1.1rem;
+            border-top: 1px solid #F1F5F9;
+            color: #94A3B8;
+            font-size: 0.78rem;
         }
     </style>
 </head>
 
 <body>
-    <div class="error-card">
-        <!-- Brand Header -->
-        <div class="d-flex align-items-center justify-content-center gap-2 mb-4">
-            <img th:src="@{/images/logo-dashboard.png}" src="/images/logo-dashboard.png" alt="Uttara Bank PLC"
-                style="height: 42px; width: 42px; object-fit: contain;" class="rounded p-1 bg-light border">
-            <div class="text-start">
-                <div class="fw-bold text-dark lh-1" style="font-size: 1.05rem; letter-spacing: 0.3px;">POS</div>
-                    Management</div>
-                <div class="text-uppercase"
-                    style="font-size: 0.72rem; font-weight: 800; letter-spacing: 0.9px; color: #006A4E;">UTTARA BANK PLC
+    <div class="page-container">
+        <div class="error-card">
+            <div class="card-accent-bar"></div>
+            <div class="card-body-inner">
+                <!-- Brand Header -->
+                <div class="brand-lockup">
+                    <img th:src="@{/images/logo-dashboard.png}" src="/images/logo-dashboard.png"
+                         alt="Uttara Bank PLC" class="brand-logo">
+                    <div class="text-start">
+                        <div class="brand-title">POS Management</div>
+                        <div class="brand-sub">Uttara Bank PLC</div>
+                    </div>
+                </div>
+
+                <!-- Icon -->
+                <div>
+                    <div class="icon-circle"
+                         th:classappend="${errorCode == '404' ? 'icon-circle-404' : 'icon-circle-403'}">
+                        <i class="bi" style="font-size: 36px;"
+                           th:classappend="${errorCode == '404' ? 'bi-file-earmark-x-fill' : 'bi-shield-lock-fill'}"></i>
+                    </div>
+                </div>
+
+                <!-- Status Badge -->
+                <div>
+                    <span class="status-pill"
+                          th:classappend="${errorCode == '404' ? 'status-pill-404' : 'status-pill-403'}">
+                        <i class="bi"
+                           th:classappend="${errorCode == '404' ? 'bi-search' : 'bi-exclamation-octagon-fill'}"></i>
+                        <span th:text="${errorCode != null ? (errorCode == '404' ? '404 Not Found' : errorCode + ' Forbidden') : '403 Forbidden'}">404 Not Found</span>
+                    </span>
+                </div>
+
+                <!-- Title -->
+                <h1 class="error-title"
+                    th:text="${errorTitle != null ? errorTitle : 'Unauthorized Document Access'}">
+                    Document Not Found
+                </h1>
+
+                <!-- Message -->
+                <p class="error-desc"
+                   th:text="${errorMessage != null ? errorMessage : 'Access Denied: You are not authorized to view or access documents belonging to another branch.'}">
+                    The requested application or attached document file does not exist.
+                </p>
+
+                <!-- Action Buttons -->
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a th:if="${applicationId != null}" th:href="@{/applications/{id}(id=${applicationId})}"
+                       class="btn-brand-primary">
+                        <i class="bi bi-arrow-left"></i> Back to Application
+                    </a>
+                    <a th:href="@{/applications}"
+                       class="btn-brand-primary"
+                       th:class="${applicationId != null ? 'btn-outline-custom' : 'btn-brand-primary'}">
+                        <i class="bi bi-card-checklist"></i> Applications
+                    </a>
+                    <a th:href="@{/dashboard}" class="btn-outline-custom">
+                        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                    </a>
+                </div>
+
+                <!-- Footer -->
+                <div class="card-footer-note">
+                    Uttara Bank PLC &bull; POS Management System
                 </div>
             </div>
-        </div>
-
-        <!-- Security Lock Icon -->
-        <div class="icon-wrapper">
-            <i class="bi bi-shield-lock-fill text-danger" style="font-size: 44px;"></i>
-        </div>
-
-        <!-- Badge -->
-        <div class="mb-3">
-            <span
-                class="badge bg-danger-lt border border-danger-subtle text-danger px-3 py-2 rounded-pill fw-bold text-uppercase"
-                style="font-size: 0.88rem; letter-spacing: 0.6px;">
-                <i class="bi bi-exclamation-octagon-fill me-1"></i> <span
-                    th:text="${errorCode != null ? (errorCode == '404' ? '404 NOT FOUND' : errorCode + ' FORBIDDEN') : '403 FORBIDDEN'}">403
-                    FORBIDDEN</span>
-            </span>
-        </div>
-
-        <!-- Title -->
-        <h2 class="fw-bold text-dark mb-3" style="font-size: 1.85rem; letter-spacing: -0.5px;"
-            th:text="${errorTitle != null ? errorTitle : 'Unauthorized Document Access'}">
-            Unauthorized Document Access.
-        </h2>
-
-        <!-- Message -->
-        <p class="text-secondary mb-4 px-1" style="font-size: 1.15rem; line-height: 1.65; color: #475569;"
-            th:text="${errorMessage != null ? errorMessage : 'Access Denied: You are not authorized to view or access documents belonging to another branch.'}">
-            Access Denied: You are not authorized to view or access documents belonging to another branch.
-        </p>
-
-        <!-- Action Buttons -->
-        <div class="d-flex flex-column flex-sm-row justify-content-center gap-3 pt-2">
-            <a th:href="@{/applications}" class="btn btn-brand-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm"
-                style="font-size: 1.05rem;">
-                <i class="bi bi-card-checklist me-2"></i> Return to Applications
-            </a>
-            <a th:href="@{/dashboard}" class="btn btn-outline-secondary rounded-pill px-4 py-2.5 fw-bold shadow-sm"
-                style="font-size: 1.05rem;">
-                <i class="bi bi-grid-1x2-fill me-2"></i> Dashboard
-            </a>
         </div>
     </div>
 </body>

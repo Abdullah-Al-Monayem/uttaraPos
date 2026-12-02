@@ -1,0 +1,103 @@
+/**
+ * Uttara Bank PLC - POS Management System
+ * Custom Stylesheet & Distinctive Status Badges
+ */
+
+/* ==========================================================================
+   1. STATUS BADGES (Completely Distinct Visual Identity for Each Status)
+   ========================================================================== */
+.badge-status-submitted    { background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important; }
+.badge-status-authorized   { background-color: #F3E8FF !important; color: #7E22CE !important; border: 1px solid #D8B4FE !important; font-size: 0.78rem !important; }
+.badge-status-approved     { background-color: #E0F2FE !important; color: #0369A1 !important; border: 1px solid #7DD3FC !important; font-size: 0.78rem !important; }
+.badge-status-rejected     { background-color: #FEE2E2 !important; color: #991B1B !important; border: 1px solid #FCA5A5 !important; font-size: 0.78rem !important; }
+.badge-status-processing   { background-color: #F0FDFA !important; color: #0F766E !important; border: 1px solid #99F6E4 !important; font-size: 0.78rem !important; }
+.badge-status-dispatched   { background-color: #DBEAFE !important; color: #1E40AF !important; border: 1px solid #93C5FD !important; font-size: 0.78rem !important; }
+.badge-status-received     { background-color: #CCFBF1 !important; color: #0F766E !important; border: 1px solid #5EEAD4 !important; font-size: 0.78rem !important; }
+.badge-status-ack          { background-color: #FFEDD5 !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; font-size: 0.78rem !important; }
+.badge-status-configured   { background-color: #FEF3C7 !important; color: #B45309 !important; border: 1px solid #FDE68A !important; font-size: 0.78rem !important; }
+.badge-status-delivered    { background-color: #006A4E !important; color: #FFFFFF !important; border: 1px solid #004D3A !important; font-size: 0.78rem !important; font-weight: 700 !important; }
+.badge-status-neutral      { background-color: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; font-size: 0.78rem !important; }
+
+/* Backward compatibility */
+.badge-status-indigo  { background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important; }
+.badge-status-cyan    { background-color: #F3E8FF !important; color: #7E22CE !important; border: 1px solid #D8B4FE !important; font-size: 0.78rem !important; }
+.badge-status-emerald { background-color: #E0F2FE !important; color: #0369A1 !important; border: 1px solid #7DD3FC !important; font-size: 0.78rem !important; }
+.badge-status-rose    { background-color: #FEE2E2 !important; color: #991B1B !important; border: 1px solid #FCA5A5 !important; font-size: 0.78rem !important; }
+.badge-status-teal    { background-color: #F0FDFA !important; color: #0F766E !important; border: 1px solid #99F6E4 !important; font-size: 0.78rem !important; }
+.badge-status-azure   { background-color: #DBEAFE !important; color: #1E40AF !important; border: 1px solid #93C5FD !important; font-size: 0.78rem !important; }
+.badge-status-green   { background-color: #CCFBF1 !important; color: #0F766E !important; border: 1px solid #5EEAD4 !important; font-size: 0.78rem !important; }
+.badge-status-orange  { background-color: #FFEDD5 !important; color: #C2410C !important; border: 1px solid #FDBA74 !important; font-size: 0.78rem !important; }
+.badge-status-amber   { background-color: #FEF3C7 !important; color: #B45309 !important; border: 1px solid #FDE68A !important; font-size: 0.78rem !important; }
+.badge-status-forest  { background-color: #006A4E !important; color: #FFFFFF !important; border: 1px solid #004D3A !important; font-size: 0.78rem !important; font-weight: 700 !important; }
+
+/* Active / Configured badges in tables */
+.badge-active {
+    background-color: #ECFDF5 !important;
+    color: #065F46 !important;
+    border: 1px solid #A7F3D0 !important;
+}
+.badge-configured {
+    background-color: #FFFBEB !important;
+    color: #B45309 !important;
+    border: 1px solid #FDE68A !important;
+}
+
+/* ==========================================================================
+   2. ACTION MENU & TABLE DROPDOWNS (Align strictly inwards to prevent overflow)
+   ========================================================================== */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+td .dropdown,
+.table td .dropdown {
+    position: relative !important;
+    display: inline-block !important;
+}
+
+.table-action-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    color: #64748B;
+    background: transparent;
+    border: 1px solid transparent;
+    transition: all 0.15s ease;
+}
+
+.table-action-btn:hover,
+.table-action-btn:focus,
+.table-action-btn[aria-expanded="true"] {
+    background-color: #F1F5F9;
+    color: #006A4E;
+    border-color: #CBD5E1;
+}
+
+.table-action-menu,
+.dropdown-menu.table-action-menu,
+.dropdown-menu-end.table-action-menu {
+    min-width: 200px !important;
+    max-width: 260px !important;
+    z-index: 1060 !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 8px !important;
+}
+
+.table-action-menu .dropdown-item {
+    font-size: 0.85rem;
+    padding: 0.5rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: background-color 0.12s ease;
+}
+
+.table-action-menu .dropdown-item:hover {
+    background-color: #F8FAFC;
+}

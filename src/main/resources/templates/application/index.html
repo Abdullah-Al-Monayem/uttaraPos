@@ -166,100 +166,120 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
 
-                    <!-- Status Filter Cards (Item 07: 5 Cards Row matching Screenshot 07) -->
-                    <div class="mb-4" th:if="${statistics != null}">
-                        <div class="row g-3 row-cols-2 row-cols-sm-3 row-cols-md-5">
+                    <!-- Status Filter Cards (6 Main Lifecycle Statuses) -->
+                    <div class="mb-4" th:if="${statistics != null}"
+                         th:with="activeMainStatus=${filter != null ? filter.resolveMainStatus() : null}">
+                        <div class="row g-2.5 row-cols-2 row-cols-sm-3 row-cols-lg-6">
 
-                            <!-- 1. SUBMITTED -->
+                            <!-- 1. DRAFT -->
                             <div class="col">
-                                <a th:href="@{/applications(status='SUBMITTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                <a th:href="@{/applications(status='DRAFT', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'SUBMITTED' ? 'border: 2px solid #1E88E5 !important; box-shadow: 0 4px 16px rgba(30,136,229,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'DRAFT' ? 'border: 2px solid #475569 !important; box-shadow: 0 4px 16px rgba(71,85,105,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="status-icon-wrap text-white" style="background-color: #1E88E5;">
-                                                <i class="bi bi-folder-fill" style="font-size: 13px;"></i>
+                                            <span class="status-icon-wrap text-white" style="background-color: #64748B;">
+                                                <i class="bi bi-pencil-square" style="font-size: 13px;"></i>
                                             </span>
-                                            <span class="status-title text-secondary text-truncate">SUBMITTED</span>
+                                            <span class="status-title text-secondary text-truncate">DRAFT</span>
                                         </div>
-                                        <div class="status-count text-primary" th:text="${statistics['submitted'] != null ? statistics['submitted'] : 0}">0</div>
+                                        <div class="status-count text-secondary" th:text="${statistics['draft'] != null ? statistics['draft'] : 0}">0</div>
                                         <div class="status-watermark">
-                                            <i class="bi bi-folder-fill" style="color: #1E88E5;"></i>
+                                            <i class="bi bi-pencil-square" style="color: #64748B;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 2. APPROVED -->
+                            <!-- 2. PENDING AUTHORIZATION -->
                             <div class="col">
-                                <a th:href="@{/applications(status='APPROVED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                <a th:href="@{/applications(status='PENDING_AUTHORIZATION', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'APPROVED' ? 'border: 2px solid #2E7D32 !important; box-shadow: 0 4px 16px rgba(46,125,50,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'PENDING_AUTHORIZATION' ? 'border: 2px solid #4338CA !important; box-shadow: 0 4px 16px rgba(67,56,202,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="status-icon-wrap text-white" style="background-color: #2E7D32;">
-                                                <i class="bi bi-check-lg" style="font-size: 16px;"></i>
+                                            <span class="status-icon-wrap text-white" style="background-color: #4338CA;">
+                                                <i class="bi bi-hourglass-split" style="font-size: 13px;"></i>
+                                            </span>
+                                            <span class="status-title text-secondary text-truncate">PENDING AUTH</span>
+                                        </div>
+                                        <div class="status-count" style="color: #4338CA;" th:text="${statistics['pendingAuthorization'] != null ? statistics['pendingAuthorization'] : 0}">0</div>
+                                        <div class="status-watermark">
+                                            <i class="bi bi-hourglass-split" style="color: #4338CA;"></i>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- 3. APPROVED -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='APPROVED', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'APPROVED' ? 'border: 2px solid #0284C7 !important; box-shadow: 0 4px 16px rgba(2,132,199,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="status-icon-wrap text-white" style="background-color: #0284C7;">
+                                                <i class="bi bi-check-lg" style="font-size: 15px;"></i>
                                             </span>
                                             <span class="status-title text-secondary text-truncate">APPROVED</span>
                                         </div>
-                                        <div class="status-count" style="color: #2E7D32;" th:text="${statistics['approved'] != null ? statistics['approved'] : 0}">0</div>
+                                        <div class="status-count" style="color: #0369A1;" th:text="${statistics['approved'] != null ? statistics['approved'] : 0}">0</div>
                                         <div class="status-watermark">
-                                            <i class="bi bi-check-circle-fill" style="color: #2E7D32;"></i>
+                                            <i class="bi bi-check-circle-fill" style="color: #0284C7;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 3. PENDING (AUTHORIZED_BY_BRANCH) -->
+                            <!-- 4. DECLINED -->
                             <div class="col">
-                                <a th:href="@{/applications(status='AUTHORIZED_BY_BRANCH', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                <a th:href="@{/applications(status='DECLINED', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'AUTHORIZED_BY_BRANCH' ? 'border: 2px solid #0891B2 !important; box-shadow: 0 4px 16px rgba(8,145,178,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'DECLINED' ? 'border: 2px solid #DC2626 !important; box-shadow: 0 4px 16px rgba(220,38,38,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="status-icon-wrap text-white" style="background-color: #0891B2;">
-                                                <i class="bi bi-hourglass-split" style="font-size: 13px;"></i>
+                                            <span class="status-icon-wrap text-white" style="background-color: #DC2626;">
+                                                <i class="bi bi-x-lg" style="font-size: 13px;"></i>
                                             </span>
-                                            <span class="status-title text-secondary text-truncate">PENDING</span>
+                                            <span class="status-title text-secondary text-truncate">DECLINED</span>
                                         </div>
-                                        <div class="status-count" style="color: #0891B2;" th:text="${statistics['authorizedByBranch'] != null ? statistics['authorizedByBranch'] : 0}">0</div>
+                                        <div class="status-count text-danger" th:text="${statistics['declined'] != null ? statistics['declined'] : 0}">0</div>
                                         <div class="status-watermark">
-                                            <i class="bi bi-hourglass-split" style="color: #0891B2;"></i>
+                                            <i class="bi bi-x-circle-fill" style="color: #DC2626;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 4. FIX NEEDED (REJECTED) -->
+                            <!-- 5. PROCESSING -->
                             <div class="col">
-                                <a th:href="@{/applications(status='REJECTED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                <a th:href="@{/applications(status='PROCESSING', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'REJECTED' ? 'border: 2px solid #D32F2F !important; box-shadow: 0 4px 16px rgba(211,47,47,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'PROCESSING' ? 'border: 2px solid #0D9488 !important; box-shadow: 0 4px 16px rgba(13,148,136,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
-                                            <span class="status-icon-wrap text-white" style="background-color: #D32F2F;">
-                                                <i class="bi bi-exclamation-octagon-fill" style="font-size: 14px;"></i>
+                                            <span class="status-icon-wrap text-white" style="background-color: #0D9488;">
+                                                <i class="bi bi-gear-wide-connected" style="font-size: 13px;"></i>
                                             </span>
-                                            <span class="status-title text-secondary text-truncate">FIX NEEDED</span>
+                                            <span class="status-title text-secondary text-truncate">PROCESSING</span>
                                         </div>
-                                        <div class="status-count" style="color: #D32F2F;" th:text="${statistics['rejected'] != null ? statistics['rejected'] : 0}">0</div>
+                                        <div class="status-count" style="color: #0F766E;" th:text="${statistics['processing'] != null ? statistics['processing'] : 0}">0</div>
                                         <div class="status-watermark">
-                                            <i class="bi bi-exclamation-octagon-fill" style="color: #D32F2F;"></i>
+                                            <i class="bi bi-gear-wide-connected" style="color: #0D9488;"></i>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 5. POS DELIVERED (Solid Deep Green Card with White Text & White Icon) -->
+                            <!-- 6. COMPLETED (Solid Deep Green Card with White Text & White Icon) -->
                             <div class="col">
-                                <a th:href="@{/applications(status='QR_CODE_DOWNLOADED', size=${pageSize}, search=${filter != null ? filter.search : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                <a th:href="@{/applications(status='COMPLETED', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all text-white"
-                                         th:style="${filter != null and filter.status != null and filter.status.name() == 'QR_CODE_DOWNLOADED' ? 'background: #005C42 !important; border: 2px solid #22c55e !important; box-shadow: 0 4px 16px rgba(0,92,66,0.35) !important;' : 'background: #005C42 !important; border: 1px solid #004D36 !important;'}">
+                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'COMPLETED' ? 'background: #005C42 !important; border: 2px solid #22c55e !important; box-shadow: 0 4px 16px rgba(0,92,66,0.35) !important;' : 'background: #005C42 !important; border: 1px solid #004D36 !important;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
                                             <span class="status-icon-wrap" style="background-color: #ffffff; color: #005C42;">
-                                                <i class="bi bi-display" style="font-size: 13px;"></i>
+                                                <i class="bi bi-check2-all" style="font-size: 14px;"></i>
                                             </span>
-                                            <span class="status-title text-white-50 text-truncate">POS DELIVERED</span>
+                                            <span class="status-title text-white-50 text-truncate">COMPLETED</span>
                                         </div>
-                                        <div class="status-count text-white" th:text="${statistics['qrDownloaded'] != null ? statistics['qrDownloaded'] : 0}">0</div>
+                                        <div class="status-count text-white" th:text="${statistics['completed'] != null ? statistics['completed'] : 0}">0</div>
                                         <div class="status-watermark">
-                                            <i class="bi bi-display" style="color: #ffffff; opacity: 0.15;"></i>
+                                            <i class="bi bi-check2-all" style="color: #ffffff; opacity: 0.15;"></i>
                                         </div>
                                     </div>
                                 </a>
@@ -327,8 +347,8 @@
                                     <select name="status" class="form-select form-select-lg rounded-pill fs-5">
                                         <option value="">All Statuses</option>
                                         <option th:each="st : ${statuses}"
-                                            th:value="${st}" th:text="${st.displayName}"
-                                            th:selected="${filter != null and filter.status == st}"></option>
+                                            th:value="${st.name()}" th:text="${st.displayName}"
+                                            th:selected="${filter != null and filter.resolveMainStatus() == st}"></option>
                                     </select>
                                 </div>
                                 <div class="col-12 col-md-auto filter-date-col">
@@ -442,9 +462,12 @@
                                         </td>
 
                                         <!-- Status -->
-                                        <td class="py-2.5 text-center text-nowrap">
+                                        <td class="py-2.5 text-center">
                                             <div class="d-flex flex-column align-items-center gap-1">
-                                                <div th:replace="~{fragments/status :: badge(${app.status})}"></div>
+                                                <div th:replace="~{fragments/status :: mainBadge(${app.resolvedMainStatus})}"></div>
+                                                <div th:if="${app.subStatusDisplayName != null and !app.subStatusDisplayName.isBlank() and (app.resolvedMainStatus.name() == 'PENDING_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PROCESSING')}"
+                                                     class="text-muted fw-medium text-wrap" style="font-size: 0.71rem; max-width: 190px; line-height: 1.2;"
+                                                     th:text="${app.subStatusDisplayName}">Step 1/6 · ITCL Form Generated</div>
                                                 <span th:if="${app.additionalTerminalRequest}" class="badge bg-azure-lt text-azure border border-azure-subtle rounded-pill px-2 py-0.5 fw-bold d-inline-flex align-items-center" style="font-size: 0.70rem;" th:title="${app.newTerminalBadgeText + ' waiting for authorization'}">
                                                     <i class="bi bi-plus-circle-fill me-1"></i><span th:text="${app.newTerminalBadgeText}">+1 New Terminal</span>
                                                 </span>
@@ -498,7 +521,7 @@
                                                     </li>
 
                                                     <!-- 5. Download Official ITCL PDF Form -->
-                                                    <li th:if="${app.status != null and (app.status.name() == 'APPROVED' or app.status.name() == 'SENT_TO_VENDOR' or app.status.name() == 'QR_CODE_UPLOADED' or app.status.name() == 'QR_CODE_DOWNLOADED')}">
+                                                    <li th:if="${app.resolvedMainStatus != null and (app.resolvedMainStatus.name() == 'APPROVED' or app.resolvedMainStatus.name() == 'PROCESSING' or app.resolvedMainStatus.name() == 'COMPLETED')}">
                                                         <a class="dropdown-item py-2" th:href="@{/export/applications/{id}/itcl-form(id=${app.id})}" target="_blank">
                                                             <i class="bi bi-file-earmark-pdf me-2 text-danger"></i> Download ITCL Form
                                                         </a>
@@ -534,7 +557,7 @@
                                     <!-- Previous Page -->
                                     <li class="page-item" th:classappend="${currentPage <= 0 ? 'disabled' : ''}">
                                         <a class="page-link rounded-pill px-3 fw-semibold fs-5"
-                                           th:href="@{/applications(page=${currentPage - 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">
+                                           th:href="@{/applications(page=${currentPage - 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status : ''}, zoneName=${filter != null ? filter.zoneName : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">
                                             <i class="bi bi-chevron-left me-1"></i> Prev
                                         </a>
                                     </li>
@@ -543,7 +566,7 @@
                                     <li class="page-item" th:if="${(currentPage / 4) * 4 > 0}">
                                         <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
                                            style="width: 38px; height: 38px;"
-                                           th:href="@{/applications(page=0, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">1</a>
+                                           th:href="@{/applications(page=0, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status : ''}, zoneName=${filter != null ? filter.zoneName : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">1</a>
                                     </li>
 
                                     <!-- Left Ellipsis -->
@@ -558,7 +581,7 @@
                                             <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
                                                style="width: 38px; height: 38px;"
                                                th:styleappend="${currentPage == i ? 'background-color: #006A4E; border-color: #006A4E; color: #ffffff;' : ''}"
-                                               th:href="@{/applications(page=${i}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}"
+                                               th:href="@{/applications(page=${i}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status : ''}, zoneName=${filter != null ? filter.zoneName : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}"
                                                th:text="${i + 1}">1</a>
                                         </li>
                                     </th:block>
@@ -573,14 +596,14 @@
                                     <li class="page-item" th:if="${((currentPage / 4) * 4) + 4 < totalPages - 1}">
                                         <a class="page-link rounded-circle d-inline-flex align-items-center justify-content-center fw-bold fs-5"
                                            style="width: 38px; height: 38px;"
-                                           th:href="@{/applications(page=${totalPages - 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}"
+                                           th:href="@{/applications(page=${totalPages - 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status : ''}, zoneName=${filter != null ? filter.zoneName : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}"
                                            th:text="${totalPages}">10</a>
                                     </li>
 
                                     <!-- Next Page -->
                                     <li class="page-item" th:classappend="${currentPage >= totalPages - 1 ? 'disabled' : ''}">
                                         <a class="page-link rounded-pill px-3 fw-semibold fs-5"
-                                           th:href="@{/applications(page=${currentPage + 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status.name() : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">
+                                           th:href="@{/applications(page=${currentPage + 1}, size=${pageSize}, search=${filter != null ? filter.search : ''}, status=${filter != null and filter.status != null ? filter.status : ''}, zoneName=${filter != null ? filter.zoneName : ''}, branchId=${filter != null ? filter.branchId : ''}, date=${filter != null ? filter.date : ''}, sortOrder=${filter != null ? filter.sortOrder : ''})}">
                                             Next <i class="bi bi-chevron-right ms-1"></i>
                                         </a>
                                     </li>

@@ -13,6 +13,8 @@ import com.uttarabank.bqrmerchantacquisition.dashboard.service.DashboardService;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
 import com.uttarabank.bqrmerchantacquisition.domain.reference.MccCodeRepository;
 import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatus;
+import com.uttarabank.bqrmerchantacquisition.domain.application.MainApplicationStatus;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.user.User;
 import com.uttarabank.bqrmerchantacquisition.exception.ErrorMessageUtil;
 import com.uttarabank.bqrmerchantacquisition.validation.groups.SubmitGroup;
@@ -314,9 +316,7 @@ public class ApplicationController {
                 || currentUser.hasCentralOperationalPermission() || currentUser.canSelectAcquiringBranch());
         boolean isBranchUser = currentUser != null && !isSuperAdmin && !isCdAdmin && currentUser.isBranchScoped();
 
-        List<ApplicationStatus> availableStatuses = java.util.Arrays.stream(ApplicationStatus.values())
-                .filter(st -> st != ApplicationStatus.QR_CODE_UPLOADED)
-                .collect(java.util.stream.Collectors.toList());
+        List<MainApplicationStatus> availableStatuses = java.util.Arrays.asList(MainApplicationStatus.values());
 
         model.addAttribute("currentUser", currentUser);
         model.addAttribute("isSuperAdmin", isSuperAdmin);
@@ -1102,6 +1102,43 @@ public class ApplicationController {
                 .body(resource);
     }
 
+    @PostMapping("/{id}/processing-step")
+    @PreAuthorize("hasAnyAuthority('APP_APPROVE', 'ITCL_EXPORT', 'TERMINAL_MANAGE', 'INVENTORY_MANAGE', 'POS_ACTIVATE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    public String recordProcessingStep(
+            @PathVariable("id") Long id,
+            @RequestParam("step") ProcessingSubStatus step,
+            @RequestParam(value = "remarks", required = false) String remarks,
+            RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = dashboardService.getCurrentUser();
+            applicationService.recordProcessingStep(id, step, remarks, currentUser);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Processing activity updated: " + step.getDisplayName());
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
+        }
+        return "redirect:/applications/" + id;
+    }
+
+    @PostMapping("/{id}/machine-received")
+    @PreAuthorize("hasAnyAuthority('APP_APPROVE', 'ITCL_EXPORT', 'TERMINAL_MANAGE', 'INVENTORY_MANAGE', 'POS_ACTIVATE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'APP_CREATE', 'APP_EDIT', 'APP_CHECK', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
+    public String toggleMachineReceived(
+            @PathVariable("id") Long id,
+            @RequestParam("received") boolean received,
+            @RequestParam(value = "remarks", required = false) String remarks,
+            RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = dashboardService.getCurrentUser();
+            applicationService.toggleMachineReceivedFromItcl(id, received, remarks, currentUser);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    received ? "Marked 'Machine Received from ITCL' as Done."
+                             : "Marked 'Machine Received from ITCL' as Undone.");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
+        }
+        return "redirect:/applications/" + id;
+    }
+
     @GetMapping("/{id}/itcl-form")
     @PreAuthorize("hasAnyAuthority('ITCL_EXPORT', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public ResponseEntity<Resource> downloadItclConfigurationForm(@PathVariable("id") Long id) {
@@ -1110,6 +1147,11 @@ public class ApplicationController {
         ApplicationResponseDto appDto = applicationService.getApplicationById(id, currentUser);
 
         java.io.ByteArrayInputStream stream = itclExportService.generateItclConfigurationFormPdf(id);
+        applicationService.recordProcessingStepIfEligible(
+                id,
+                ProcessingSubStatus.ITCL_FORM_GENERATED,
+                "ITCL POS Configuration Form PDF generated",
+                currentUser);
         String filename = "ITCL_POS_Configuration_Form_" + appDto.getApplicationNo() + ".pdf";
 
         return ResponseEntity.ok()
@@ -1127,6 +1169,11 @@ public class ApplicationController {
             User currentUser = dashboardService.getCurrentUser();
             java.io.ByteArrayInputStream stream = posAcknowledgementSlipPdfService
                     .generateAcknowledgementSlipPdf(id, terminalId, currentUser);
+            applicationService.recordProcessingStepIfEligible(
+                    id,
+                    ProcessingSubStatus.FORWARDING_LETTER_GENERATED,
+                    "Forwarding / Acknowledgement Slip PDF generated",
+                    currentUser);
             String filename = "POS_Acknowledgement_Slip_App" + id + "_T" + terminalId + ".pdf";
             return ResponseEntity.ok()
                     .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + filename + "\"")

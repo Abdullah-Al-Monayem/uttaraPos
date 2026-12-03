@@ -146,6 +146,12 @@ public class InventoryService {
         Application application = terminal.getApplication();
         if (application != null) {
             workflowService.recomputeApplicationStatus(application);
+            workflowService.advanceProcessingSubStatusByUsername(
+                    application,
+                    com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus.MACHINE_DISPATCHED_TO_BRANCH,
+                    "POS Machine " + machine.getSerialNumber() + " dispatched to branch for terminal " + terminal.getTerminalName(),
+                    username
+            );
             applicationRepository.save(application);
         }
 

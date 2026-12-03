@@ -283,6 +283,25 @@ public class Application {
     @Builder.Default
     private ApplicationStatus status = ApplicationStatus.SUBMITTED;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "processing_sub_status", length = 50)
+    private ProcessingSubStatus processingSubStatus;
+
+    @Column(name = "processing_sub_status_at")
+    private LocalDateTime processingSubStatusAt;
+
+    @Column(name = "processing_sub_status_by", length = 100)
+    private String processingSubStatusBy;
+
+    @Column(name = "machine_received_from_itcl")
+    private Boolean machineReceivedFromItcl;
+
+    @Column(name = "machine_received_from_itcl_at")
+    private LocalDateTime machineReceivedFromItclAt;
+
+    @Column(name = "machine_received_from_itcl_by", length = 100)
+    private String machineReceivedFromItclBy;
+
     @Column(name = "remarks", length = 500)
     private String remarks;
 
@@ -295,6 +314,20 @@ public class Application {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    public MainApplicationStatus getMainStatus() {
+        return MainApplicationStatus.resolve(this.status, this.processingSubStatus);
+    }
+
+    public ProcessingSubStatus getEffectiveProcessingSubStatus() {
+        return ProcessingSubStatus.resolveEffective(this.status, this.processingSubStatus);
+    }
+
+    public boolean isMachineReceivedFromItclConfirmed() {
+        return Boolean.TRUE.equals(this.machineReceivedFromItcl)
+                || (this.machineReceivedFromItcl == null
+                    && this.processingSubStatus == ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL);
+    }
 
     public long getApprovedTerminalsCount() {
         if (terminals == null || terminals.isEmpty()) {

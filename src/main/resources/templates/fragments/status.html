@@ -104,6 +104,58 @@
             <span th:text="${status != null ? status.displayName : 'Draft'}">Draft</span>
         </span>
     </th:block>
+
+    <!-- Simplified 6-Status Main Application Badge Fragment -->
+    <th:block th:fragment="mainBadge(mainStatus)" th:switch="${mainStatus != null ? mainStatus.name() : ''}">
+        <!-- 1. DRAFT -->
+        <span th:case="'DRAFT'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
+              style="background-color: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-pencil-square me-1.5" style="font-size: 0.88em; color: #475569;"></i>
+            <span>Draft</span>
+        </span>
+
+        <!-- 2. PENDING_AUTHORIZATION -->
+        <span th:case="'PENDING_AUTHORIZATION'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
+              style="background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important;">
+            <i class="bi bi-hourglass-split me-1.5" style="font-size: 0.88em; color: #4338CA;"></i>
+            <span>Pending Authorization</span>
+        </span>
+
+        <!-- 3. APPROVED -->
+        <span th:case="'APPROVED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
+              style="background-color: #E0F2FE !important; color: #0369A1 !important; border: 1px solid #7DD3FC !important; font-size: 0.78rem !important;">
+            <i class="bi bi-check-circle-fill me-1.5" style="font-size: 0.88em; color: #0284C7;"></i>
+            <span>Approved</span>
+        </span>
+
+        <!-- 4. DECLINED -->
+        <span th:case="'DECLINED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
+              style="background-color: #FEE2E2 !important; color: #991B1B !important; border: 1px solid #FCA5A5 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-x-circle-fill me-1.5" style="font-size: 0.88em; color: #DC2626;"></i>
+            <span>Declined</span>
+        </span>
+
+        <!-- 5. PROCESSING -->
+        <span th:case="'PROCESSING'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
+              style="background-color: #F0FDFA !important; color: #0F766E !important; border: 1px solid #5EEAD4 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-gear-wide-connected me-1.5" style="font-size: 0.88em; color: #0D9488;"></i>
+            <span>Processing</span>
+        </span>
+
+        <!-- 6. COMPLETED -->
+        <span th:case="'COMPLETED'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-sm d-inline-flex align-items-center text-nowrap"
+              style="background-color: #006A4E !important; color: #FFFFFF !important; border: 1px solid #004D3A !important; font-size: 0.78rem !important; font-weight: 700 !important;">
+            <i class="bi bi-check2-all me-1.5 text-white" style="font-size: 0.95em;"></i>
+            <span>Completed</span>
+        </span>
+
+        <!-- Fallback -->
+        <span th:case="*" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
+              style="background-color: #F1F5F9 !important; color: #475569 !important; border: 1px solid #CBD5E1 !important; font-size: 0.78rem !important;">
+            <i class="bi bi-circle me-1.5" style="font-size: 0.88em;"></i>
+            <span th:text="${mainStatus != null ? mainStatus.displayName : 'Draft'}">Draft</span>
+        </span>
+    </th:block>
 </body>
 
 </html>

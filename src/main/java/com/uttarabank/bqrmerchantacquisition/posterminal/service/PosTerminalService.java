@@ -158,6 +158,12 @@ public class PosTerminalService {
         Application application = terminal.getApplication();
         if (application != null) {
             workflowService.recomputeApplicationStatus(application);
+            workflowService.advanceProcessingSubStatusByUsername(
+                    application,
+                    com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus.AWAITING_BRANCH_ACKNOWLEDGEMENT,
+                    "Branch confirmed POS receipt for terminal " + terminal.getTerminalName() + "; awaiting signed acknowledgement",
+                    username
+            );
             applicationRepository.save(application);
         }
 

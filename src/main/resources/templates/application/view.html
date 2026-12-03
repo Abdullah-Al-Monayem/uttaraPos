@@ -386,6 +386,138 @@
             min-width: 0;
         }
 
+        /* Simplified 6-Status Application Lifecycle & Processing Tracker */
+        .lifecycle-track-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+        }
+
+        .lifecycle-stepper {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .lifecycle-node {
+            position: relative;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .lifecycle-node.is-done {
+            background: #F0FDF4;
+            border-color: #86EFAC;
+        }
+
+        .lifecycle-node.is-current {
+            background: #EFF6FF;
+            border-color: #3B82F6;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.12);
+        }
+
+        .lifecycle-node.is-current-processing {
+            background: #F0FDFA;
+            border-color: #0D9488;
+            box-shadow: 0 2px 8px rgba(13, 148, 136, 0.14);
+        }
+
+        .lifecycle-node.is-current-completed {
+            background: #ECFDF5;
+            border-color: #006A4E;
+            box-shadow: 0 2px 8px rgba(0, 106, 78, 0.14);
+        }
+
+        .lifecycle-node.is-declined {
+            background: #FEF2F2;
+            border-color: #FCA5A5;
+            box-shadow: 0 2px 8px rgba(220, 38, 38, 0.12);
+        }
+
+        .lifecycle-node-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 0.85rem;
+        }
+
+        .processing-steps-grid {
+            display: grid;
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        @media (min-width: 768px) {
+            .processing-steps-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .processing-steps-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        .processing-step-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .processing-step-card.is-completed {
+            border-color: #86EFAC;
+            background: #F0FDF4;
+        }
+
+        .processing-step-card.is-current {
+            border-color: #0D9488;
+            background: #F0FDFA;
+            box-shadow: 0 2px 8px rgba(13, 148, 136, 0.12);
+        }
+
+        .activity-timeline-item {
+            border-left: 2px solid #CBD5E1;
+            padding-left: 14px;
+            padding-bottom: 12px;
+            position: relative;
+        }
+
+        .activity-timeline-item:last-child {
+            padding-bottom: 0;
+            border-left-color: transparent;
+        }
+
+        .activity-timeline-item::before {
+            content: "";
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #006A4E;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 0 0 1px #006A4E;
+            position: absolute;
+            left: -6px;
+            top: 4px;
+        }
+
         /* Searchable MCC in Modal */
         .mcc-search-wrap {
             position: relative;
@@ -516,11 +648,11 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
 
-                    <!-- Rejection Alert Banner (if rejected) -->
+                    <!-- Rejection Alert Banner (if declined/rejected) -->
                     <div th:if="${app.status.name() == 'REJECTED'}" class="alert alert-danger rounded-3 shadow-sm p-4 mb-3 border-danger">
                         <div class="d-flex align-items-start gap-3">
                             <div class="flex-grow-1">
-                                <h4 class="fw-bold text-danger mb-1">Application Returned / Rejected</h4>
+                                <h4 class="fw-bold text-danger mb-1">Application Declined / Returned</h4>
                                 <p class="mb-2 text-dark fs-5" th:text="${app.rejectionReason != null and !app.rejectionReason.isBlank() ? app.rejectionReason : (app.remarks != null ? app.remarks : 'Reason not specified.')}">Reason not specified.</p>
                                 <div class="d-flex align-items-center gap-2 mt-2">
                                     <a th:href="@{/applications/{id}/edit(id=${app.id})}"
@@ -562,7 +694,10 @@
                                         <button type="button" class="btn-copy-chip" onclick="copyAppNo(this)" title="Copy Application No">
                                             <i class="bi bi-clipboard"></i> <span>Copy</span>
                                         </button>
-                                        <div th:replace="~{fragments/status :: badge(${app.status})}"></div>
+                                        <div th:replace="~{fragments/status :: mainBadge(${app.resolvedMainStatus})}"></div>
+                                        <span th:if="${app.subStatusDisplayName != null and !app.subStatusDisplayName.isBlank() and (app.resolvedMainStatus.name() == 'PENDING_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PROCESSING')}"
+                                              class="badge bg-light text-dark border rounded-pill px-2.5 py-1 fw-semibold" style="font-size: 0.78rem;"
+                                              th:text="${app.subStatusDisplayName}">Awaiting Branch Checker</span>
                                         <span th:if="${app.additionalTerminalRequest}" class="badge bg-azure-lt text-azure border border-azure-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.8rem;" th:text="${app.newTerminalBadgeText}">+1 New Terminal</span>
                                         <span th:if="${app.hasPartialQrReady}" class="badge bg-success-lt text-success border border-success-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.8rem;" th:text="${app.qrReadyBadgeText}">QR Ready: 1/2</span>
                                         <span th:if="${app.hasRejectedTerminals and app.status.name() != 'REJECTED'}" class="badge bg-danger-lt text-danger border border-danger-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.8rem;" th:text="${app.rejectedTerminalBadgeText}">1 Terminal Rejected</span>
@@ -635,6 +770,188 @@
                                     <div class="meta-item">
                                         <span class="meta-label">Agreement Date:</span>
                                         <strong class="meta-val text-dark" th:text="${app.agreementDate != null ? #temporals.format(app.agreementDate, 'dd MMM yyyy') : 'N/A'}">26 Aug 2026</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Application Status Lifecycle (6-Status Business Flow + Processing Activities) -->
+                            <div class="lifecycle-track-card"
+                                 th:with="mainSt=${app.resolvedMainStatus != null ? app.resolvedMainStatus.name() : 'DRAFT'},
+                                          isDraft=${mainSt == 'DRAFT'},
+                                          isPending=${mainSt == 'PENDING_AUTHORIZATION'},
+                                          isApproved=${mainSt == 'APPROVED'},
+                                          isDeclined=${mainSt == 'DECLINED'},
+                                          isProcessing=${mainSt == 'PROCESSING'},
+                                          isCompleted=${mainSt == 'COMPLETED'}">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="bi bi-diagram-3-fill fs-5" style="color: #006A4E;"></i>
+                                        <span class="fw-bold text-dark" style="font-size: 0.95rem;">Application Status Lifecycle</span>
+                                    </div>
+                                    <span class="small text-muted fw-medium" th:if="${app.resolvedMainStatus != null}" th:text="${app.resolvedMainStatus.description}">Status description</span>
+                                </div>
+
+                                <div class="lifecycle-stepper">
+                                    <!-- Stage 1: Draft -->
+                                    <div class="lifecycle-node"
+                                         th:classappend="${isDraft ? 'is-current' : 'is-done'}">
+                                        <span class="lifecycle-node-icon"
+                                              th:classappend="${isDraft ? 'bg-primary text-white' : 'bg-success text-white'}">
+                                            <i class="bi" th:classappend="${isDraft ? 'bi-pencil-square' : 'bi-check2'}"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold text-dark small">1. Draft</div>
+                                            <div class="text-muted" style="font-size: 0.74rem;">Action: Maker</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Stage 2: Pending Authorization -->
+                                    <div class="lifecycle-node"
+                                         th:classappend="${isPending ? 'is-current' : (!isDraft ? 'is-done' : '')}">
+                                        <span class="lifecycle-node-icon"
+                                              th:classappend="${isPending ? 'bg-primary text-white' : (!isDraft ? 'bg-success text-white' : 'bg-light text-muted border')}">
+                                            <i class="bi" th:classappend="${isPending ? 'bi-hourglass-split' : (!isDraft ? 'bi-check2' : 'bi-shield-check')}"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold text-dark small">2. Pending Authorization</div>
+                                            <div class="text-muted text-wrap" style="font-size: 0.74rem;"
+                                                 th:text="${isPending and app.subStatusDisplayName != null ? app.subStatusDisplayName : 'Checker → POS Admin'}">Checker → POS Admin</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Stage 3: Approved OR Declined -->
+                                    <div th:if="${!isDeclined}" class="lifecycle-node"
+                                         th:classappend="${isApproved ? 'is-current' : ((isProcessing or isCompleted) ? 'is-done' : '')}">
+                                        <span class="lifecycle-node-icon"
+                                              th:classappend="${isApproved ? 'bg-primary text-white' : ((isProcessing or isCompleted) ? 'bg-success text-white' : 'bg-light text-muted border')}">
+                                            <i class="bi" th:classappend="${(isProcessing or isCompleted) ? 'bi-check2' : 'bi-check-circle'}"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold text-dark small">3. Approved</div>
+                                            <div class="text-muted" style="font-size: 0.74rem;">Action: POS Admin (HO)</div>
+                                        </div>
+                                    </div>
+                                    <div th:if="${isDeclined}" class="lifecycle-node is-declined">
+                                        <span class="lifecycle-node-icon bg-danger text-white">
+                                            <i class="bi bi-x-lg"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold text-danger small">3. Declined</div>
+                                            <div class="text-danger" style="font-size: 0.74rem;">Needs correction &amp; resubmit</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Stage 4: Processing -->
+                                    <div class="lifecycle-node"
+                                         th:classappend="${isProcessing ? 'is-current-processing' : (isCompleted ? 'is-done' : '')}">
+                                        <span class="lifecycle-node-icon"
+                                              th:style="${isProcessing ? 'background-color: #0D9488; color: #FFFFFF;' : ''}"
+                                              th:classappend="${isCompleted ? 'bg-success text-white' : (!isProcessing ? 'bg-light text-muted border' : '')}">
+                                            <i class="bi" th:classappend="${isCompleted ? 'bi-check2' : 'bi-gear-wide-connected'}"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold text-dark small">4. Processing</div>
+                                            <div class="text-muted text-wrap" style="font-size: 0.74rem;"
+                                                 th:text="${isProcessing and app.subStatusDisplayName != null ? app.subStatusDisplayName : 'POS Team / ITCL (6 steps)'}">POS Team / ITCL (6 steps)</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Stage 5: Completed -->
+                                    <div class="lifecycle-node"
+                                         th:classappend="${isCompleted ? 'is-current-completed' : ''}">
+                                        <span class="lifecycle-node-icon"
+                                              th:style="${isCompleted ? 'background-color: #006A4E; color: #FFFFFF;' : ''}"
+                                              th:classappend="${!isCompleted ? 'bg-light text-muted border' : ''}">
+                                            <i class="bi bi-check2-all"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold small" th:classappend="${isCompleted ? 'text-success' : 'text-dark'}">5. Completed</div>
+                                            <div class="text-muted" style="font-size: 0.74rem;">Signed Acknowledgement</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Internal Processing Sub-Statuses Panel (Visible from Approved -> Processing -> Completed) -->
+                                <div th:if="${(isApproved or isProcessing or isCompleted) and app.processingSteps != null and !app.processingSteps.isEmpty()}"
+                                     class="mt-3 pt-3 border-top">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2.5">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="fw-bold text-dark small text-uppercase" style="letter-spacing: 0.4px; color: #0F766E !important;">
+                                                <i class="bi bi-list-check me-1"></i> Processing Internal Activities
+                                            </span>
+                                            <span class="badge rounded-pill px-2.5 py-0.5 fw-bold"
+                                                  th:style="${isCompleted and app.processingStepIndex == 6 ? 'background-color: #006A4E; color: #FFFFFF;' : 'background-color: #CCFBF1; color: #0F766E;'}"
+                                                  th:text="${(app.processingStepIndex != null ? app.processingStepIndex : 0) + ' / 6 Completed'}">0 / 6 Completed</span>
+                                        </div>
+
+                                        <!-- HO Controls to Record Next / Manual Processing Activity -->
+                                        <div class="d-flex align-items-center gap-2 flex-wrap"
+                                             th:if="${isApproved or isProcessing}"
+                                             sec:authorize="hasAnyAuthority('APP_APPROVE', 'ITCL_EXPORT', 'TERMINAL_MANAGE', 'INVENTORY_MANAGE', 'POS_ACTIVATE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                                            <form th:if="${app.nextProcessingStep != null}"
+                                                  th:action="@{/applications/{id}/processing-step(id=${app.id})}"
+                                                  method="post" class="d-inline">
+                                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                <input type="hidden" name="step" th:value="${app.nextProcessingStep.name()}" />
+                                                <button type="submit" class="btn btn-sm rounded-pill px-3 fw-semibold shadow-sm text-white"
+                                                        style="background-color: #0D9488; border-color: #0D9488;">
+                                                    <i class="bi bi-check2-circle me-1"></i>
+                                                    <span th:text="${'Mark: ' + app.nextProcessingStep.displayName}">Mark Next Step</span>
+                                                </button>
+                                            </form>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold"
+                                                    data-bs-toggle="modal" data-bs-target="#updateProcessingStepModal">
+                                                <i class="bi bi-sliders me-1"></i> Update Activity Step
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="processing-steps-grid">
+                                        <div th:each="stepItem : ${app.processingSteps}"
+                                             class="processing-step-card"
+                                             th:classappend="${stepItem.completed ? ((stepItem.current and !stepItem.manualToggleable) ? 'is-current' : 'is-completed') : (stepItem.current ? 'is-current' : '')}">
+                                            <span class="avatar avatar-xs rounded-circle flex-shrink-0 mt-0.5"
+                                                  th:style="${stepItem.completed ? 'background-color: #16A34A; color: #FFFFFF;' : (stepItem.current ? 'background-color: #0D9488; color: #FFFFFF;' : '')}"
+                                                  th:classappend="${!stepItem.completed and !stepItem.current ? 'bg-light text-muted border' : ''}">
+                                                <i class="bi" th:classappend="${stepItem.completed ? 'bi-check2' : stepItem.iconClass}"></i>
+                                            </span>
+                                            <div class="min-w-0 flex-grow-1">
+                                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                                    <span class="fw-bold small text-dark" th:text="${stepItem.stepNumber + '. ' + stepItem.displayName}">1. ITCL Form Generated</span>
+                                                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                        <span th:if="${stepItem.completed and (stepItem.manualToggleable or !stepItem.current)}"
+                                                              class="badge bg-success-lt text-success" style="font-size: 0.66rem;">Done</span>
+                                                        <span th:if="${stepItem.current and (!stepItem.completed or !stepItem.manualToggleable)}"
+                                                              class="badge bg-teal-lt text-teal border border-teal-subtle" style="font-size: 0.66rem;">Current</span>
+                                                        <span th:if="${stepItem.manualToggleable and !stepItem.completed and !stepItem.current}"
+                                                              class="badge bg-warning-lt text-warning border border-warning-subtle" style="font-size: 0.66rem;">Pending</span>
+                                                    </div>
+                                                </div>
+                                                <div th:if="${stepItem.completedAt != null or stepItem.completedBy != null}"
+                                                     class="text-muted font-monospace mt-1" style="font-size: 0.69rem;">
+                                                    <span th:if="${stepItem.completedAt != null}" th:text="${#temporals.format(stepItem.completedAt, 'dd MMM yy, hh:mm a')}">Date</span>
+                                                    <span th:if="${stepItem.completedBy != null}" th:text="${' · ' + stepItem.completedBy}"> · User</span>
+                                                </div>
+                                                <div th:if="${stepItem.manualToggleable}"
+                                                     sec:authorize="hasAnyAuthority('APP_APPROVE', 'ITCL_EXPORT', 'TERMINAL_MANAGE', 'INVENTORY_MANAGE', 'POS_ACTIVATE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN', 'APP_CREATE', 'APP_EDIT', 'APP_CHECK', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')"
+                                                     class="mt-2">
+                                                    <form th:action="@{/applications/{id}/machine-received(id=${app.id})}" method="post" class="d-inline">
+                                                        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                                        <input type="hidden" name="received" th:value="${!stepItem.completed}" />
+                                                        <button th:if="${!stepItem.completed}" type="submit"
+                                                                class="btn btn-sm rounded-pill px-2.5 py-0.5 fw-semibold text-white"
+                                                                style="font-size: 0.71rem; background-color: #0D9488; border-color: #0D9488;">
+                                                            <i class="bi bi-check2-circle me-1"></i> Mark Done
+                                                        </button>
+                                                        <button th:if="${stepItem.completed}" type="submit"
+                                                                class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 py-0.5 fw-semibold"
+                                                                style="font-size: 0.71rem;">
+                                                            <i class="bi bi-arrow-counterclockwise me-1"></i> Undo
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1337,8 +1654,8 @@
                                                 <div class="min-w-0">
                                                     <div class="fw-bold text-dark">ITCL Configuration Form (PDF)</div>
                                                     <div class="mt-1">
-                                                        <span th:if="${app.status.name() == 'APPROVED' or app.status.name() == 'SENT_TO_VENDOR' or app.status.name() == 'QR_CODE_UPLOADED' or app.status.name() == 'QR_CODE_DOWNLOADED'}" class="badge bg-success-lt text-success">Generated / Approved</span>
-                                                        <span th:unless="${app.status.name() == 'APPROVED' or app.status.name() == 'SENT_TO_VENDOR' or app.status.name() == 'QR_CODE_UPLOADED' or app.status.name() == 'QR_CODE_DOWNLOADED'}" class="badge bg-info-lt text-info">Ready for Preview</span>
+                                                        <span th:if="${app.resolvedMainStatus != null and (app.resolvedMainStatus.name() == 'APPROVED' or app.resolvedMainStatus.name() == 'PROCESSING' or app.resolvedMainStatus.name() == 'COMPLETED')}" class="badge bg-success-lt text-success">Generated / Approved</span>
+                                                        <span th:unless="${app.resolvedMainStatus != null and (app.resolvedMainStatus.name() == 'APPROVED' or app.resolvedMainStatus.name() == 'PROCESSING' or app.resolvedMainStatus.name() == 'COMPLETED')}" class="badge bg-info-lt text-info">Ready for Preview</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1629,7 +1946,7 @@
                             </div>
 
                             <!-- 9. Remarks / Notes -->
-                            <div class="section-box mt-3 mb-0" th:if="${app.remarks != null and !app.remarks.isBlank()}">
+                            <div class="section-box mt-3" th:if="${app.remarks != null and !app.remarks.isBlank()}">
                                 <div class="section-title">
                                     <i class="bi bi-chat-left-text me-2"></i> Remarks
                                 </div>
@@ -1637,6 +1954,36 @@
                                     <div class="col-12">
                                         <label class="f-label">Remarks</label>
                                         <div class="f-input f-input-multiline" th:text="${app.remarks}">Remarks text</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 10. Activity & Status History Log -->
+                            <div class="section-box mt-3 mb-0" th:if="${app.activityLogs != null and !app.activityLogs.isEmpty()}">
+                                <div class="section-title justify-content-between">
+                                    <span><i class="bi bi-clock-history me-2"></i> Activity &amp; Status History Log</span>
+                                    <span class="badge bg-white text-dark fw-bold px-2.5 py-1" style="font-size: 0.76rem;"
+                                          th:text="${#lists.size(app.activityLogs) + ' Event' + (#lists.size(app.activityLogs) != 1 ? 's' : '')}">1 Event</span>
+                                </div>
+                                <div class="bg-white border rounded-3 p-3">
+                                    <div th:each="log : ${app.activityLogs}" class="activity-timeline-item">
+                                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                            <div>
+                                                <div class="fw-bold text-dark small" th:text="${log.title}">Activity Title</div>
+                                                <div th:if="${log.remarks != null and !log.remarks.isBlank()}"
+                                                     class="text-secondary mt-0.5" style="font-size: 0.82rem;"
+                                                     th:text="${log.remarks}">Activity details</div>
+                                            </div>
+                                            <div class="text-end">
+                                                <div th:if="${log.toStatus != null and !log.toStatus.isBlank()}"
+                                                     class="badge bg-light text-dark border mb-1" style="font-size: 0.71rem;"
+                                                     th:text="${log.fromStatus != null and !log.fromStatus.isBlank() ? (log.fromStatus + ' → ' + log.toStatus) : log.toStatus}">Transition</div>
+                                                <div class="text-muted font-monospace" style="font-size: 0.72rem;">
+                                                    <span th:text="${log.changedBy != null ? log.changedBy : 'SYSTEM'}">user</span>
+                                                    <span th:if="${log.changedAt != null}" th:text="${' · ' + #temporals.format(log.changedAt, 'dd MMM yy, hh:mm a')}"> · Date</span>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -2542,6 +2889,49 @@
                         <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" class="btn btn-warning rounded-pill px-4 fw-semibold text-dark">
                             <i class="bi bi-cloud-arrow-up-fill me-1"></i> Upload &amp; Submit Slip
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Update Processing Activity Step (HO POS Admin / Operations) -->
+    <div class="modal fade" id="updateProcessingStepModal" tabindex="-1" aria-hidden="true"
+         th:if="${app.resolvedMainStatus != null and (app.resolvedMainStatus.name() == 'APPROVED' or app.resolvedMainStatus.name() == 'PROCESSING')}"
+         sec:authorize="hasAnyAuthority('APP_APPROVE', 'ITCL_EXPORT', 'TERMINAL_MANAGE', 'INVENTORY_MANAGE', 'POS_ACTIVATE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <form th:action="@{/applications/{id}/processing-step(id=${app.id})}" method="post">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                    <div class="modal-header text-white border-0 rounded-top-4" style="background-color: #0F766E;">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-gear-wide-connected me-2"></i> Update Processing Activity
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label required fw-semibold">Processing Activity Step</label>
+                            <select name="step" class="form-select rounded-3" required>
+                                <option th:each="ps : ${T(com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus).values()}"
+                                        th:value="${ps.name()}"
+                                        th:text="${ps.stepNumber + '. ' + ps.displayName}"
+                                        th:selected="${app.nextProcessingStep != null ? app.nextProcessingStep == ps : (app.resolvedProcessingSubStatus == ps)}">
+                                    1. ITCL Form Generated
+                                </option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold">Remarks / Reference Note (Optional)</label>
+                            <textarea name="remarks" class="form-control rounded-3" rows="3"
+                                      placeholder="e.g. Received machine serials from ITCL, Forwarding letter signed, Courier reference..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light px-4 py-3 border-0 rounded-bottom-4">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn text-white rounded-pill px-4 fw-semibold" style="background-color: #0F766E;">
+                            <i class="bi bi-check2-circle me-1"></i> Save Processing Activity
                         </button>
                     </div>
                 </form>

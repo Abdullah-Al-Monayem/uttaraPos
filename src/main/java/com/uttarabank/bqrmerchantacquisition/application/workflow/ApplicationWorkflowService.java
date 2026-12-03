@@ -5,6 +5,7 @@ import com.uttarabank.bqrmerchantacquisition.audit.service.AuditService;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
 import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Terminal;
 import com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.user.User;
@@ -27,6 +28,16 @@ public class ApplicationWorkflowService {
     // export step.
     private static final Set<TerminalStatus> QR_UPLOAD_ELIGIBLE_STATUSES = EnumSet.of(
             TerminalStatus.SENT_TO_VENDOR, TerminalStatus.QR_CODE_UPLOADED, TerminalStatus.QR_CODE_DOWNLOADED);
+
+    private static final Set<ApplicationStatus> PROCESSING_ELIGIBLE_STATUSES = EnumSet.of(
+            ApplicationStatus.APPROVED,
+            ApplicationStatus.SENT_TO_VENDOR,
+            ApplicationStatus.DISPATCHED,
+            ApplicationStatus.RECEIVED_BY_BRANCH,
+            ApplicationStatus.QR_CODE_UPLOADED,
+            ApplicationStatus.ACKNOWLEDGMENT_UPLOADED,
+            ApplicationStatus.QR_CODE_DOWNLOADED
+    );
 
     private final BqrApplicationStatusHistoryRepository historyRepository;
     private final AuditService auditService;
@@ -153,6 +164,12 @@ public class ApplicationWorkflowService {
         }
         ApplicationStatus fromStatus = application.getStatus();
         application.setStatus(ApplicationStatus.SUBMITTED);
+        application.setProcessingSubStatus(null);
+        application.setProcessingSubStatusAt(null);
+        application.setProcessingSubStatusBy(null);
+        application.setMachineReceivedFromItcl(null);
+        application.setMachineReceivedFromItclAt(null);
+        application.setMachineReceivedFromItclBy(null);
         application.setUpdatedBy(maker);
 
         // Reset terminal statuses back to PENDING_APPROVAL so the branch checker can re-verify
@@ -165,7 +182,7 @@ public class ApplicationWorkflowService {
             }
         }
 
-        logHistory(application, fromStatus.name(), ApplicationStatus.SUBMITTED.name(), "RESUBMIT", "Application resubmitted by maker for branch authorization", maker);
+        logHistory(application, fromStatus.name(), application.getStatus().name(), "RESUBMIT", "Application resubmitted by maker for branch authorization", maker);
     }
 
     // Sends only the given (already-approved, not-yet-exported) terminals to the
@@ -182,8 +199,147 @@ public class ApplicationWorkflowService {
         application.setUpdatedBy(cdAdmin);
         recomputeApplicationStatus(application);
 
+        ProcessingSubStatus effective = application.getEffectiveProcessingSubStatus();
+        if (effective == null || effective.isBefore(ProcessingSubStatus.REQUEST_SENT_TO_ITCL)) {
+            application.setProcessingSubStatus(ProcessingSubStatus.REQUEST_SENT_TO_ITCL);
+            application.setProcessingSubStatusAt(LocalDateTime.now());
+            application.setProcessingSubStatusBy(cdAdmin != null ? cdAdmin.getFullName() : "SYSTEM");
+        }
+
         logHistory(application, fromStatus.name(), application.getStatus().name(), "SENT_TO_VENDOR",
-                "Exported " + terminalsToExport.size() + " terminal(s) to vendor format", cdAdmin);
+                "Exported " + terminalsToExport.size() + " terminal(s) to ITCL vendor batch", cdAdmin);
+    }
+
+    public boolean advanceProcessingSubStatusIfEligible(Application application, ProcessingSubStatus targetStep, String remarks, User actor) {
+        if (application == null || targetStep == null || !PROCESSING_ELIGIBLE_STATUSES.contains(application.getStatus())) {
+            return false;
+        }
+        ProcessingSubStatus effective = application.getEffectiveProcessingSubStatus();
+        ProcessingSubStatus recorded = application.getProcessingSubStatus();
+        if (effective != null && targetStep.isBefore(effective)) {
+            return false;
+        }
+        if (recorded != null && !recorded.isBefore(targetStep)) {
+            return false;
+        }
+        application.setProcessingSubStatus(targetStep);
+        application.setProcessingSubStatusAt(LocalDateTime.now());
+        application.setProcessingSubStatusBy(actor != null ? actor.getFullName() : "SYSTEM");
+        if (actor != null) {
+            application.setUpdatedBy(actor);
+            String note = (remarks != null && !remarks.isBlank()) ? remarks.trim() : targetStep.getDisplayName();
+            logHistory(application, application.getStatus().name(), application.getStatus().name(),
+                    "PROCESSING_STEP_" + targetStep.name(), note, actor);
+        }
+        return true;
+    }
+
+    public void advanceProcessingSubStatusByUsername(Application application, ProcessingSubStatus targetStep, String remarks, String username) {
+        if (application == null || targetStep == null || !PROCESSING_ELIGIBLE_STATUSES.contains(application.getStatus())) {
+            return;
+        }
+        ProcessingSubStatus effective = application.getEffectiveProcessingSubStatus();
+        ProcessingSubStatus recorded = application.getProcessingSubStatus();
+        if (effective != null && targetStep.isBefore(effective)) {
+            return;
+        }
+        if (recorded != null && !recorded.isBefore(targetStep)) {
+            return;
+        }
+        application.setProcessingSubStatus(targetStep);
+        application.setProcessingSubStatusAt(LocalDateTime.now());
+        application.setProcessingSubStatusBy((username != null && !username.isBlank()) ? username : "SYSTEM");
+        String appNo = application.getApplicationNo() != null ? application.getApplicationNo() : "UNKNOWN";
+        String detail = (remarks != null && !remarks.isBlank()) ? remarks.trim() : targetStep.getDisplayName();
+        auditService.log((username != null && !username.isBlank()) ? username : "SYSTEM",
+                "PROCESSING_STEP_" + targetStep.name(), "Application", appNo, detail);
+    }
+
+    public void setProcessingSubStatusManual(Application application, ProcessingSubStatus targetStep, String remarks, User actor) {
+        if (application == null || targetStep == null) {
+            throw new BusinessException("Processing step is required.");
+        }
+        if (!PROCESSING_ELIGIBLE_STATUSES.contains(application.getStatus())) {
+            throw new BusinessException("Processing activities can only be updated after an application is approved by POS Admin.");
+        }
+        if (targetStep == ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL) {
+            setMachineReceivedFromItcl(application, true, remarks, actor);
+            return;
+        }
+        application.setProcessingSubStatus(targetStep);
+        application.setProcessingSubStatusAt(LocalDateTime.now());
+        application.setProcessingSubStatusBy(actor != null ? actor.getFullName() : "SYSTEM");
+        if (actor != null) {
+            application.setUpdatedBy(actor);
+        }
+        String note = (remarks != null && !remarks.isBlank())
+                ? targetStep.getDisplayName() + " — " + remarks.trim()
+                : "Updated processing activity to: " + targetStep.getDisplayName();
+        logHistory(application, application.getStatus().name(), application.getStatus().name(),
+                "PROCESSING_STEP_" + targetStep.name(), note, actor);
+    }
+
+    public void setMachineReceivedFromItcl(Application application, boolean received, String remarks, User actor) {
+        if (application == null) {
+            throw new BusinessException("Application is required.");
+        }
+        if (!PROCESSING_ELIGIBLE_STATUSES.contains(application.getStatus())) {
+            throw new BusinessException("Machine receipt from ITCL can only be updated after an application is approved by POS Admin.");
+        }
+        String actorName = actor != null ? actor.getFullName() : "SYSTEM";
+        if (received) {
+            application.setMachineReceivedFromItcl(Boolean.TRUE);
+            application.setMachineReceivedFromItclAt(LocalDateTime.now());
+            application.setMachineReceivedFromItclBy(actorName);
+
+            ProcessingSubStatus effective = application.getEffectiveProcessingSubStatus();
+            if (effective == null || effective.isBefore(ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL)) {
+                application.setProcessingSubStatus(ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL);
+                application.setProcessingSubStatusAt(LocalDateTime.now());
+                application.setProcessingSubStatusBy(actorName);
+            }
+            if (actor != null) {
+                application.setUpdatedBy(actor);
+            }
+            String note = (remarks != null && !remarks.isBlank())
+                    ? ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL.getDisplayName() + " — " + remarks.trim()
+                    : "Marked 'Machine Received from ITCL' as done";
+            logHistory(application, application.getStatus().name(), application.getStatus().name(),
+                    "PROCESSING_STEP_" + ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL.name(), note, actor);
+        } else {
+            application.setMachineReceivedFromItcl(Boolean.FALSE);
+            application.setMachineReceivedFromItclAt(null);
+            application.setMachineReceivedFromItclBy(null);
+
+            if (application.getProcessingSubStatus() == ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL) {
+                ProcessingSubStatus fallback = ProcessingSubStatus.impliedFromStatus(application.getStatus());
+                if (fallback == null && application.getId() != null) {
+                    BqrApplicationStatusHistory formHistory = historyRepository
+                            .findFirstByApplicationIdAndActionOrderByChangedAtDesc(
+                                    application.getId(),
+                                    "PROCESSING_STEP_" + ProcessingSubStatus.ITCL_FORM_GENERATED.name());
+                    if (formHistory != null) {
+                        fallback = ProcessingSubStatus.ITCL_FORM_GENERATED;
+                    }
+                }
+                application.setProcessingSubStatus(fallback);
+                if (fallback == null) {
+                    application.setProcessingSubStatusAt(null);
+                    application.setProcessingSubStatusBy(null);
+                } else {
+                    application.setProcessingSubStatusAt(LocalDateTime.now());
+                    application.setProcessingSubStatusBy(actorName);
+                }
+            }
+            if (actor != null) {
+                application.setUpdatedBy(actor);
+            }
+            String note = (remarks != null && !remarks.isBlank())
+                    ? "Marked 'Machine Received from ITCL' as undone — " + remarks.trim()
+                    : "Marked 'Machine Received from ITCL' as undone";
+            logHistory(application, application.getStatus().name(), application.getStatus().name(),
+                    "PROCESSING_STEP_MACHINE_RECEIVED_FROM_ITCL_UNDONE", note, actor);
+        }
     }
 
     public void markQrUploaded(Terminal terminal, User uploader) {

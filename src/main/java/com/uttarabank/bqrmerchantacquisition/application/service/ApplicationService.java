@@ -5,6 +5,7 @@ import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationFormDto;
 import com.uttarabank.bqrmerchantacquisition.application.dto.ApplicationResponseDto;
 import com.uttarabank.bqrmerchantacquisition.application.dto.TerminalFormDto;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.user.User;
 
 import org.springframework.core.io.Resource;
@@ -60,6 +61,12 @@ public interface ApplicationService {
     void rejectApplication(Long id, String reason, User currentUser);
 
     void resubmitApplication(Long id, ApplicationFormDto formDto, User currentUser);
+
+    void recordProcessingStep(Long id, ProcessingSubStatus step, String remarks, User currentUser);
+
+    void recordProcessingStepIfEligible(Long id, ProcessingSubStatus step, String remarks, User currentUser);
+
+    void toggleMachineReceivedFromItcl(Long id, boolean received, String remarks, User currentUser);
 
     Map<String, Long> getStatistics(User currentUser);
 

@@ -592,6 +592,35 @@ public class DatabaseSchemaFixer {
                 log.warn("POS terminal distribution lifecycle columns verification warning: {}", e.getMessage());
             }
 
+            // 12. Ensure processing_sub_status columns (V10) exist on dbo.bqr_applications
+            try {
+                stmt.execute("""
+                    IF OBJECT_ID('dbo.bqr_applications', 'U') IS NOT NULL
+                    BEGIN
+                        IF COL_LENGTH('dbo.bqr_applications', 'processing_sub_status') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD processing_sub_status VARCHAR(50) NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'processing_sub_status_at') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD processing_sub_status_at DATETIME2 NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'processing_sub_status_by') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD processing_sub_status_by VARCHAR(100) NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'machine_received_from_itcl') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD machine_received_from_itcl BIT NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'machine_received_from_itcl_at') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD machine_received_from_itcl_at DATETIME2 NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'machine_received_from_itcl_by') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD machine_received_from_itcl_by VARCHAR(100) NULL;
+                    END;
+                """);
+                log.info("SUCCESS: verified processing_sub_status columns on dbo.bqr_applications.");
+            } catch (Exception e) {
+                log.warn("processing_sub_status columns verification warning: {}", e.getMessage());
+            }
+
             log.info("========== DATABASE SCHEMA REPAIR COMPLETED SUCCESSFULLY ==========");
         } catch (Exception e) {
             log.error("Failed to execute database schema repair: {}", e.getMessage(), e);

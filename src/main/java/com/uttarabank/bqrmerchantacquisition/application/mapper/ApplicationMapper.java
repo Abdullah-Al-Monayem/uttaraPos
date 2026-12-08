@@ -172,6 +172,18 @@ public class ApplicationMapper {
                 .feesType(entity.getFeesType())
                 // 8. Workflow
                 .status(entity.getStatus())
+                .mainStatus(com.uttarabank.bqrmerchantacquisition.domain.application.MainApplicationStatus.resolve(
+                        entity.getStatus(), entity.getEffectiveProcessingSubStatus()))
+                .mainStatusDisplayName(com.uttarabank.bqrmerchantacquisition.domain.application.MainApplicationStatus.resolve(
+                        entity.getStatus(), entity.getEffectiveProcessingSubStatus()).getDisplayName())
+                .processingSubStatus(entity.getEffectiveProcessingSubStatus())
+                .subStatusDisplayName(com.uttarabank.bqrmerchantacquisition.domain.application.MainApplicationStatus.resolveSubStatusLabel(
+                        entity.getStatus(), entity.getEffectiveProcessingSubStatus()))
+                .processingStepIndex(entity.getEffectiveProcessingSubStatus() != null
+                        ? entity.getEffectiveProcessingSubStatus().getStepNumber() : 0)
+                .processingSubStatusAt(entity.getProcessingSubStatusAt())
+                .processingSubStatusBy(entity.getProcessingSubStatusBy())
+                .machineReceivedFromItcl(entity.isMachineReceivedFromItclConfirmed())
                 .remarks(entity.getRemarks())
                 .rejectionReason(entity.getRejectionReason())
                 .createdAt(entity.getCreatedAt())

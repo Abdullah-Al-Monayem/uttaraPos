@@ -21,6 +21,8 @@ import com.uttarabank.bqrmerchantacquisition.branch.repository.BranchRepository;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
 import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationFormDocument;
 import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatus;
+import com.uttarabank.bqrmerchantacquisition.domain.application.MainApplicationStatus;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Terminal;
 import com.uttarabank.bqrmerchantacquisition.domain.application.TerminalStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.branch.Branch;
@@ -978,7 +980,251 @@ public class ApplicationServiceImpl implements ApplicationService {
             dto.setApprovedByFullName(approval.getChangedBy().getFullName());
         }
 
+        List<com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory> historyList =
+                statusHistoryRepository.findByApplicationIdOrderByChangedAtDesc(id);
+        if (historyList == null) {
+            historyList = List.of();
+        }
+        List<ApplicationResponseDto.ProcessingStepDto> builtSteps = buildProcessingSteps(application, historyList);
+        dto.setProcessingSteps(builtSteps);
+        dto.setProcessingStepIndex((int) builtSteps.stream().filter(ApplicationResponseDto.ProcessingStepDto::isCompleted).count());
+        dto.setActivityLogs(buildActivityLogs(application, historyList));
+
+        applicationFormRepository.findByApplicationId(application.getId()).ifPresent(doc -> {
+            if (doc.getFilePath() != null && !doc.getFilePath().isBlank()) {
+                Path file = Paths.get(doc.getFilePath()).toAbsolutePath().normalize();
+                if (Files.exists(file) && Files.isReadable(file)) {
+                    dto.setApplicationFormFileName(file.getFileName().toString());
+                }
+            }
+        });
+
         return dto;
+    }
+
+    private List<ApplicationResponseDto.ProcessingStepDto> buildProcessingSteps(
+            Application application,
+            List<com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory> historyList) {
+        MainApplicationStatus mainStatus = application.getMainStatus();
+        ProcessingSubStatus effectiveSub = application.getEffectiveProcessingSubStatus();
+        int effectiveIdx = mainStatus == MainApplicationStatus.COMPLETED
+                ? ProcessingSubStatus.values().length + 1
+                : (effectiveSub != null ? effectiveSub.getStepNumber() : 0);
+        boolean machineReceivedConfirmed = application.isMachineReceivedFromItclConfirmed();
+
+        Map<String, com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory> historyByAction = new HashMap<>();
+        for (var h : historyList) {
+            if (h.getAction() != null) {
+                historyByAction.putIfAbsent(h.getAction(), h);
+            }
+        }
+
+        LocalDateTime firstDispatchedAt = null;
+        String firstDispatchedBy = null;
+        LocalDateTime firstReceivedAt = null;
+        String firstReceivedBy = null;
+        LocalDateTime firstAckAt = null;
+        String firstAckBy = null;
+        if (application.getTerminals() != null) {
+            for (Terminal t : application.getTerminals()) {
+                if (t.getDispatchedAt() != null && (firstDispatchedAt == null || t.getDispatchedAt().isBefore(firstDispatchedAt))) {
+                    firstDispatchedAt = t.getDispatchedAt();
+                    firstDispatchedBy = t.getDispatchedBy();
+                }
+                if (t.getBranchReceivedAt() != null && (firstReceivedAt == null || t.getBranchReceivedAt().isBefore(firstReceivedAt))) {
+                    firstReceivedAt = t.getBranchReceivedAt();
+                    firstReceivedBy = t.getBranchReceivedBy();
+                }
+                if (t.getAcknowledgmentUploadedAt() != null && (firstAckAt == null || t.getAcknowledgmentUploadedAt().isBefore(firstAckAt))) {
+                    firstAckAt = t.getAcknowledgmentUploadedAt();
+                    firstAckBy = t.getAcknowledgmentUploadedBy();
+                }
+            }
+        }
+
+        List<ApplicationResponseDto.ProcessingStepDto> steps = new java.util.ArrayList<>();
+        for (ProcessingSubStatus step : ProcessingSubStatus.values()) {
+            boolean completed = false;
+            boolean current = false;
+            boolean manualToggleable = (step == ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL);
+
+            if (step == ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL) {
+                completed = machineReceivedConfirmed;
+                current = !completed
+                        && mainStatus == MainApplicationStatus.PROCESSING
+                        && effectiveIdx == ProcessingSubStatus.REQUEST_SENT_TO_ITCL.getStepNumber();
+            } else if (mainStatus == MainApplicationStatus.COMPLETED) {
+                completed = true;
+            } else if (mainStatus == MainApplicationStatus.PROCESSING) {
+                if (step == ProcessingSubStatus.AWAITING_BRANCH_ACKNOWLEDGEMENT && effectiveIdx >= step.getStepNumber()) {
+                    // Step 6 remains current/awaiting until branch uploads signed acknowledgement (Completed)
+                    current = true;
+                } else if (step.getStepNumber() <= effectiveIdx) {
+                    completed = true;
+                } else if (step.getStepNumber() == effectiveIdx + 1) {
+                    current = true;
+                }
+            } else if (mainStatus == MainApplicationStatus.APPROVED && step.getStepNumber() == 1) {
+                current = true;
+            }
+
+            LocalDateTime completedAt = null;
+            String completedBy = null;
+
+            if (step == ProcessingSubStatus.MACHINE_RECEIVED_FROM_ITCL) {
+                if (completed) {
+                    completedAt = application.getMachineReceivedFromItclAt();
+                    completedBy = application.getMachineReceivedFromItclBy();
+                    if (completedAt == null) {
+                        var stepHistory = historyByAction.get("PROCESSING_STEP_" + step.name());
+                        if (stepHistory != null) {
+                            completedAt = stepHistory.getChangedAt();
+                            completedBy = stepHistory.getChangedBy() != null ? stepHistory.getChangedBy().getFullName() : null;
+                        }
+                    }
+                    if (completedAt == null && effectiveSub == step) {
+                        completedAt = application.getProcessingSubStatusAt();
+                        completedBy = application.getProcessingSubStatusBy();
+                    }
+                }
+            } else {
+                String actionKey = "PROCESSING_STEP_" + step.name();
+                var stepHistory = historyByAction.get(actionKey);
+                if (stepHistory != null) {
+                    completedAt = stepHistory.getChangedAt();
+                    completedBy = stepHistory.getChangedBy() != null ? stepHistory.getChangedBy().getFullName() : null;
+                }
+                if (step == ProcessingSubStatus.REQUEST_SENT_TO_ITCL && completedAt == null) {
+                    var batchHist = historyByAction.get("SENT_TO_VENDOR");
+                    if (batchHist != null) {
+                        completedAt = batchHist.getChangedAt();
+                        completedBy = batchHist.getChangedBy() != null ? batchHist.getChangedBy().getFullName() : null;
+                    }
+                } else if (step == ProcessingSubStatus.MACHINE_DISPATCHED_TO_BRANCH && completedAt == null) {
+                    completedAt = firstDispatchedAt;
+                    completedBy = firstDispatchedBy;
+                } else if (step == ProcessingSubStatus.AWAITING_BRANCH_ACKNOWLEDGEMENT) {
+                    if (mainStatus == MainApplicationStatus.COMPLETED && firstAckAt != null) {
+                        completedAt = firstAckAt;
+                        completedBy = firstAckBy;
+                    } else if (completedAt == null && firstReceivedAt != null) {
+                        completedAt = firstReceivedAt;
+                        completedBy = firstReceivedBy;
+                    }
+                }
+                if (completedAt == null && effectiveSub == step) {
+                    completedAt = application.getProcessingSubStatusAt();
+                    completedBy = application.getProcessingSubStatusBy();
+                }
+            }
+
+            steps.add(ApplicationResponseDto.ProcessingStepDto.builder()
+                    .step(step)
+                    .stepNumber(step.getStepNumber())
+                    .displayName(step.getDisplayName())
+                    .description(step.getDescription())
+                    .iconClass(step.getIconClass())
+                    .completed(completed)
+                    .current(current)
+                    .manualToggleable(manualToggleable)
+                    .completedAt(completedAt)
+                    .completedBy(completedBy)
+                    .build());
+        }
+        return steps;
+    }
+
+    private List<ApplicationResponseDto.ActivityLogItem> buildActivityLogs(
+            Application application,
+            List<com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory> historyList) {
+        List<ApplicationResponseDto.ActivityLogItem> logs = new java.util.ArrayList<>();
+        for (var h : historyList) {
+            logs.add(ApplicationResponseDto.ActivityLogItem.builder()
+                    .action(h.getAction())
+                    .title(formatHistoryTitle(h.getAction()))
+                    .remarks(h.getRemarks())
+                    .fromStatus(h.getFromStatus())
+                    .toStatus(h.getToStatus())
+                    .changedBy(h.getChangedBy() != null ? h.getChangedBy().getFullName() : "System")
+                    .changedAt(h.getChangedAt())
+                    .build());
+        }
+        if (application.getTerminals() != null) {
+            for (Terminal t : application.getTerminals()) {
+                if (t.getDispatchedAt() != null) {
+                    logs.add(ApplicationResponseDto.ActivityLogItem.builder()
+                            .action("POS_DISPATCHED")
+                            .title("Machine Dispatched to Branch")
+                            .remarks("Terminal " + t.getTerminalName() + " dispatched"
+                                    + (t.getPosMachine() != null ? " (S/N: " + t.getPosMachine().getSerialNumber() + ")" : ""))
+                            .changedBy(t.getDispatchedBy() != null ? t.getDispatchedBy() : "HO Operations")
+                            .changedAt(t.getDispatchedAt())
+                            .build());
+                }
+                if (t.getBranchReceivedAt() != null) {
+                    logs.add(ApplicationResponseDto.ActivityLogItem.builder()
+                            .action("POS_RECEIVED_AT_BRANCH")
+                            .title("Machine Received at Branch")
+                            .remarks("Branch confirmed receipt for terminal " + t.getTerminalName() + " (awaiting signed acknowledgement)")
+                            .changedBy(t.getBranchReceivedBy() != null ? t.getBranchReceivedBy() : "Branch")
+                            .changedAt(t.getBranchReceivedAt())
+                            .build());
+                }
+                if (t.getAcknowledgmentUploadedAt() != null) {
+                    logs.add(ApplicationResponseDto.ActivityLogItem.builder()
+                            .action("ACKNOWLEDGMENT_UPLOADED")
+                            .title("Signed Acknowledgement Uploaded")
+                            .remarks("Branch uploaded signed acknowledgement slip for terminal " + t.getTerminalName())
+                            .changedBy(t.getAcknowledgmentUploadedBy() != null ? t.getAcknowledgmentUploadedBy() : "Branch")
+                            .changedAt(t.getAcknowledgmentUploadedAt())
+                            .build());
+                }
+                if (t.getActivatedAt() != null) {
+                    logs.add(ApplicationResponseDto.ActivityLogItem.builder()
+                            .action("POS_ACTIVATED")
+                            .title("POS Terminal Verified & Activated")
+                            .remarks("Terminal " + t.getTerminalName() + " verified and activated")
+                            .changedBy(t.getActivatedBy() != null ? t.getActivatedBy() : "POS Admin")
+                            .changedAt(t.getActivatedAt())
+                            .build());
+                }
+            }
+        }
+        logs.sort((a, b) -> {
+            if (a.getChangedAt() == null && b.getChangedAt() == null) return 0;
+            if (a.getChangedAt() == null) return 1;
+            if (b.getChangedAt() == null) return -1;
+            return b.getChangedAt().compareTo(a.getChangedAt());
+        });
+        return logs;
+    }
+
+    private String formatHistoryTitle(String action) {
+        if (action == null) {
+            return "Status Update";
+        }
+        if ("PROCESSING_STEP_MACHINE_RECEIVED_FROM_ITCL_UNDONE".equals(action)) {
+            return "Processing · Machine Received from ITCL (Undone)";
+        }
+        if (action.startsWith("PROCESSING_STEP_")) {
+            try {
+                ProcessingSubStatus sub = ProcessingSubStatus.valueOf(action.substring("PROCESSING_STEP_".length()));
+                return "Processing · " + sub.getDisplayName();
+            } catch (IllegalArgumentException ignored) {}
+        }
+        return switch (action) {
+            case "CREATE_APPLICATION", "SUBMIT" -> "Submitted by Maker";
+            case "CREATE_DRAFT", "SAVE_DRAFT" -> "Saved as Draft";
+            case "SUBMIT_DRAFT" -> "Draft Submitted for Authorization";
+            case "AUTHORIZE_BRANCH" -> "Authorized by Branch Checker";
+            case "APPROVE" -> "Approved by POS Admin";
+            case "REJECT" -> "Declined / Returned";
+            case "RESUBMIT" -> "Resubmitted by Maker";
+            case "SENT_TO_VENDOR" -> "Request Sent to ITCL (Batch Export)";
+            case "QR_CODE_UPLOADED" -> "Terminal Configured";
+            case "QR_CODE_DOWNLOADED" -> "Completed & Activated";
+            default -> action.replace("_", " ");
+        };
     }
 
     @Override
@@ -1046,6 +1292,9 @@ public class ApplicationServiceImpl implements ApplicationService {
                         ApplicationStatus.AUTHORIZED_BY_BRANCH,
                         ApplicationStatus.APPROVED,
                         ApplicationStatus.SENT_TO_VENDOR,
+                        ApplicationStatus.DISPATCHED,
+                        ApplicationStatus.RECEIVED_BY_BRANCH,
+                        ApplicationStatus.ACKNOWLEDGMENT_UPLOADED,
                         ApplicationStatus.QR_CODE_UPLOADED,
                         ApplicationStatus.QR_CODE_DOWNLOADED,
                         ApplicationStatus.REJECTED));
@@ -1055,8 +1304,34 @@ public class ApplicationServiceImpl implements ApplicationService {
                 return cb.and(predicates.toArray(new jakarta.persistence.criteria.Predicate[0]));
             }
 
-            if (filter.getStatus() != null) {
-                predicates.add(cb.equal(root.get("status"), filter.getStatus()));
+            MainApplicationStatus mainStatus = filter.resolveMainStatus();
+            if (mainStatus != null) {
+                switch (mainStatus) {
+                    case DRAFT -> predicates.add(cb.equal(root.get("status"), ApplicationStatus.DRAFT));
+                    case PENDING_AUTHORIZATION -> predicates.add(root.get("status").in(
+                            ApplicationStatus.SUBMITTED, ApplicationStatus.AUTHORIZED_BY_BRANCH));
+                    case APPROVED -> predicates.add(cb.and(
+                            cb.equal(root.get("status"), ApplicationStatus.APPROVED),
+                            cb.isNull(root.get("processingSubStatus"))));
+                    case DECLINED -> predicates.add(cb.equal(root.get("status"), ApplicationStatus.REJECTED));
+                    case PROCESSING -> predicates.add(cb.or(
+                            root.get("status").in(
+                                    ApplicationStatus.SENT_TO_VENDOR,
+                                    ApplicationStatus.DISPATCHED,
+                                    ApplicationStatus.RECEIVED_BY_BRANCH,
+                                    ApplicationStatus.QR_CODE_UPLOADED),
+                            cb.and(
+                                    cb.equal(root.get("status"), ApplicationStatus.APPROVED),
+                                    cb.isNotNull(root.get("processingSubStatus")))));
+                    case COMPLETED -> predicates.add(root.get("status").in(
+                            ApplicationStatus.ACKNOWLEDGMENT_UPLOADED,
+                            ApplicationStatus.QR_CODE_DOWNLOADED));
+                }
+            } else {
+                ApplicationStatus legacyStatus = filter.resolveLegacyStatus();
+                if (legacyStatus != null) {
+                    predicates.add(cb.equal(root.get("status"), legacyStatus));
+                }
             }
 
             if (filter.getZoneName() != null && !filter.getZoneName().trim().isBlank()) {
@@ -1191,15 +1466,43 @@ public class ApplicationServiceImpl implements ApplicationService {
                 updated.getApplicationNo(), "Application edited and resubmitted by maker");
     }
 
-    private static final Map<ApplicationStatus, String> STATUS_STAT_KEYS = Map.of(
-            ApplicationStatus.DRAFT, "draft",
-            ApplicationStatus.SUBMITTED, "submitted",
-            ApplicationStatus.AUTHORIZED_BY_BRANCH, "authorizedByBranch",
-            ApplicationStatus.APPROVED, "approved",
-            ApplicationStatus.REJECTED, "rejected",
-            ApplicationStatus.SENT_TO_VENDOR, "sentToVendor",
-            ApplicationStatus.QR_CODE_UPLOADED, "qrUploaded",
-            ApplicationStatus.QR_CODE_DOWNLOADED, "qrDownloaded"
+    @Override
+    @Transactional
+    public void recordProcessingStep(Long id, ProcessingSubStatus step, String remarks, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+        workflowService.setProcessingSubStatusManual(application, step, remarks, currentUser);
+        applicationRepository.save(application);
+    }
+
+    @Override
+    @Transactional
+    public void recordProcessingStepIfEligible(Long id, ProcessingSubStatus step, String remarks, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+        if (workflowService.advanceProcessingSubStatusIfEligible(application, step, remarks, currentUser)) {
+            applicationRepository.save(application);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void toggleMachineReceivedFromItcl(Long id, boolean received, String remarks, User currentUser) {
+        Application application = getApplicationEntity(id, currentUser);
+        workflowService.setMachineReceivedFromItcl(application, received, remarks, currentUser);
+        applicationRepository.save(application);
+    }
+
+    private static final Map<ApplicationStatus, String> STATUS_STAT_KEYS = Map.ofEntries(
+            Map.entry(ApplicationStatus.DRAFT, "draft"),
+            Map.entry(ApplicationStatus.SUBMITTED, "submitted"),
+            Map.entry(ApplicationStatus.AUTHORIZED_BY_BRANCH, "authorizedByBranch"),
+            Map.entry(ApplicationStatus.APPROVED, "approved"),
+            Map.entry(ApplicationStatus.REJECTED, "rejected"),
+            Map.entry(ApplicationStatus.SENT_TO_VENDOR, "sentToVendor"),
+            Map.entry(ApplicationStatus.DISPATCHED, "dispatched"),
+            Map.entry(ApplicationStatus.RECEIVED_BY_BRANCH, "receivedByBranch"),
+            Map.entry(ApplicationStatus.ACKNOWLEDGMENT_UPLOADED, "acknowledgmentUploaded"),
+            Map.entry(ApplicationStatus.QR_CODE_UPLOADED, "qrUploaded"),
+            Map.entry(ApplicationStatus.QR_CODE_DOWNLOADED, "qrDownloaded")
     );
 
     @Override
@@ -1209,38 +1512,68 @@ public class ApplicationServiceImpl implements ApplicationService {
                 ? currentUser.getBranch().getId()
                 : null;
 
-        // One GROUP BY query replaces what used to be 8 separate COUNT(*)...WHERE status=?
-        // queries here (one per status value, on every single page load of the applications list).
         List<Object[]> grouped = branchId != null
-                ? applicationRepository.countGroupedByStatusAndBranchId(branchId)
-                : applicationRepository.countGroupedByStatus();
+                ? applicationRepository.countGroupedByMainStatusComponentsAndBranchId(branchId)
+                : applicationRepository.countGroupedByMainStatusComponents();
 
         Map<String, Long> stats = new HashMap<>();
         STATUS_STAT_KEYS.values().forEach(key -> stats.put(key, 0L));
-        long total = 0;
-        for (Object[] row : grouped) {
-            ApplicationStatus status = (ApplicationStatus) row[0];
-            long count = (Long) row[1];
-            total += count;
-            String key = STATUS_STAT_KEYS.get(status);
-            if (key != null) {
-                stats.put(key, count);
-            }
-        }
+        stats.put("pendingAuthorization", 0L);
+        stats.put("declined", 0L);
+        stats.put("processing", 0L);
+        stats.put("completed", 0L);
+        stats.put("awaitingChecker", 0L);
+        stats.put("awaitingPosAdmin", 0L);
 
         boolean isCentralOperations = branchId == null && currentUser != null
                 && !currentUser.isAdmin();
+
+        long approvedPure = 0L;
+        long approvedProcessing = 0L;
+        for (Object[] row : grouped) {
+            ApplicationStatus status = (ApplicationStatus) row[0];
+            boolean hasSubStatus = Boolean.TRUE.equals(row[1]);
+            long count = ((Number) row[2]).longValue();
+
+            String key = STATUS_STAT_KEYS.get(status);
+            if (key != null) {
+                stats.put(key, stats.getOrDefault(key, 0L) + count);
+            }
+            if (status == ApplicationStatus.APPROVED) {
+                if (hasSubStatus) {
+                    approvedProcessing += count;
+                } else {
+                    approvedPure += count;
+                }
+            }
+        }
+
         if (isCentralOperations) {
-            // Card Division / Central Operations: drafts and branch-pending submissions aren't
-            // their concern yet, so "total" excludes those two statuses and they're zeroed out
-            // rather than shown - same behavior as before, just computed from the one grouped
-            // query instead of two more separate COUNT queries.
-            total -= stats.getOrDefault("draft", 0L) + stats.getOrDefault("submitted", 0L);
             stats.put("draft", 0L);
             stats.put("submitted", 0L);
         }
 
-        stats.put("total", total);
+        long draftCount = stats.getOrDefault("draft", 0L);
+        long submittedCount = stats.getOrDefault("submitted", 0L);
+        long authorizedCount = stats.getOrDefault("authorizedByBranch", 0L);
+        long pendingAuthCount = submittedCount + authorizedCount;
+        long declinedCount = stats.getOrDefault("rejected", 0L);
+        long processingCount = approvedProcessing
+                + stats.getOrDefault("sentToVendor", 0L)
+                + stats.getOrDefault("dispatched", 0L)
+                + stats.getOrDefault("receivedByBranch", 0L)
+                + stats.getOrDefault("qrUploaded", 0L);
+        long completedCount = stats.getOrDefault("acknowledgmentUploaded", 0L)
+                + stats.getOrDefault("qrDownloaded", 0L);
+
+        stats.put("approved", approvedPure);
+        stats.put("pendingAuthorization", pendingAuthCount);
+        stats.put("awaitingChecker", submittedCount);
+        stats.put("awaitingPosAdmin", authorizedCount);
+        stats.put("declined", declinedCount);
+        stats.put("processing", processingCount);
+        stats.put("completed", completedCount);
+        stats.put("total", draftCount + pendingAuthCount + approvedPure + declinedCount + processingCount + completedCount);
         return stats;
     }
 
@@ -1483,7 +1816,15 @@ public class ApplicationServiceImpl implements ApplicationService {
                 c5.setCellStyle(dataStyle);
 
                 org.apache.poi.xssf.usermodel.XSSFCell c6 = row.createCell(6);
-                c6.setCellValue(app.getStatus() != null ? app.getStatus().name() : "");
+                String exportStatus = app.getMainStatusDisplayName() != null
+                        ? app.getMainStatusDisplayName()
+                        : (app.getResolvedMainStatus() != null ? app.getResolvedMainStatus().getDisplayName() : "");
+                if (app.getSubStatusDisplayName() != null && !app.getSubStatusDisplayName().isBlank()
+                        && (app.getResolvedMainStatus() == MainApplicationStatus.PENDING_AUTHORIZATION
+                            || app.getResolvedMainStatus() == MainApplicationStatus.PROCESSING)) {
+                    exportStatus = exportStatus + " (" + app.getSubStatusDisplayName() + ")";
+                }
+                c6.setCellValue(exportStatus);
                 c6.setCellStyle(dataStyle);
 
                 org.apache.poi.xssf.usermodel.XSSFCell c7 = row.createCell(7);

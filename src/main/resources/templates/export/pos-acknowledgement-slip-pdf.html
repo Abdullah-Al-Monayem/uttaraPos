@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <title th:text="'POS Delivery Acknowledgement Slip - ' + ${applicationNo}">POS Delivery Acknowledgement Slip</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 14mm 15mm 14mm 15mm;
+            @bottom-left {
+                content: "Uttara Bank PLC - POS Merchant Acquisition";
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 8pt;
+                color: #555555;
+            }
+            @bottom-right {
+                content: "Acknowledgement Slip | Page " counter(page) " of " counter(pages);
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 8pt;
+                color: #555555;
+            }
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 9.5pt;
+            color: #1f2937;
+            line-height: 1.4;
+            margin: 0;
+            padding: 0;
+        }
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+            border-bottom: 2px solid #006A4E;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .header-title {
+            font-size: 14pt;
+            font-weight: bold;
+            color: #006A4E;
+            margin: 0;
+        }
+        .header-subtitle {
+            font-size: 10.5pt;
+            font-weight: bold;
+            color: #111827;
+            margin: 2px 0 0 0;
+        }
+        .meta-bar {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+            background-color: #f3f7f5;
+            border: 1px solid #cbd5e1;
+        }
+        .meta-bar td {
+            padding: 6px 8px;
+            font-size: 9pt;
+            border-right: 1px solid #cbd5e1;
+        }
+        .meta-bar td:last-child {
+            border-right: none;
+        }
+        .section-heading {
+            background-color: #006A4E;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 9.5pt;
+            padding: 5px 8px;
+            margin-top: 10px;
+            margin-bottom: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        .info-table td {
+            border: 1px solid #cbd5e1;
+            padding: 5px 8px;
+            vertical-align: top;
+            font-size: 9pt;
+        }
+        .info-table td.label {
+            width: 22%;
+            background-color: #f8fafc;
+            font-weight: bold;
+            color: #334155;
+        }
+        .info-table td.value {
+            width: 28%;
+            color: #0f172a;
+        }
+        .checklist-box {
+            border: 1px solid #cbd5e1;
+            padding: 8px 10px;
+            background-color: #fcfdfd;
+            margin-bottom: 12px;
+            font-size: 9pt;
+        }
+        .declaration-box {
+            border: 1px solid #94a3b8;
+            background-color: #f8fafc;
+            padding: 10px 12px;
+            margin-top: 10px;
+            margin-bottom: 18px;
+            font-size: 9pt;
+            text-align: justify;
+        }
+        .sig-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+        .sig-table td {
+            width: 50%;
+            vertical-align: top;
+            border: 1px solid #cbd5e1;
+            padding: 10px 12px;
+        }
+        .sig-title {
+            font-weight: bold;
+            color: #006A4E;
+            font-size: 9.5pt;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 4px;
+            margin-bottom: 10px;
+        }
+        .sig-space {
+            height: 48px;
+            border-bottom: 1px dashed #64748b;
+            margin-bottom: 6px;
+        }
+        .sig-line {
+            margin: 5px 0;
+            font-size: 8.8pt;
+        }
+        .note-footer {
+            margin-top: 12px;
+            font-size: 8.2pt;
+            color: #475569;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <table class="header-table">
+        <tr>
+            <td style="width: 65%; vertical-align: middle;">
+                <p class="header-title">UTTARA BANK PLC.</p>
+                <p class="header-subtitle">POS TERMINAL DELIVERY &amp; MERCHANT ACKNOWLEDGEMENT SLIP</p>
+            </td>
+            <td style="width: 35%; text-align: right; vertical-align: middle;">
+                <img th:if="${bankLogoUri != null}" th:src="${bankLogoUri}" style="max-height: 42px;" alt="Uttara Bank Logo" />
+            </td>
+        </tr>
+    </table>
+
+    <table class="meta-bar">
+        <tr>
+            <td><strong>Application No:</strong> <span th:text="${applicationNo}">UBPOS-001</span></td>
+            <td><strong>Branch:</strong> <span th:text="${branchName + ' (' + branchCode + ')'}">Branch (1271)</span></td>
+            <td><strong>Slip Date:</strong> <span th:text="${generatedDate}">02-Dec-2026</span></td>
+        </tr>
+    </table>
+
+    <div class="section-heading">1. Merchant &amp; Outlet Information</div>
+    <table class="info-table">
+        <tr>
+            <td class="label">Legal Name</td>
+            <td class="value" th:text="${merchantName}">Merchant Name</td>
+            <td class="label">Outlet Name</td>
+            <td class="value" th:text="${outletName}">Outlet Name</td>
+        </tr>
+        <tr>
+            <td class="label">Owner / Proprietor</td>
+            <td class="value" th:text="${ownerName}">Owner Name</td>
+            <td class="label">Merchant Phone</td>
+            <td class="value" th:text="${contactNo}">01700000000</td>
+        </tr>
+        <tr>
+            <td class="label">Settlement Account</td>
+            <td class="value" th:text="${settlementAccount}">127112100000001</td>
+            <td class="label">Outlet Address</td>
+            <td class="value" th:text="${outletAddress}">Dhaka</td>
+        </tr>
+    </table>
+
+    <div class="section-heading">2. Terminal &amp; Allocated POS Hardware Details</div>
+    <table class="info-table">
+        <tr>
+            <td class="label">Terminal / Outlet</td>
+            <td class="value" th:text="${terminalName}">COUNTER-01</td>
+            <td class="label">Terminal Location</td>
+            <td class="value" th:text="${terminalLocation}">MAIN DESK</td>
+        </tr>
+        <tr>
+            <td class="label">Terminal Mobile</td>
+            <td class="value" th:text="${terminalMobileNo}">01711000000</td>
+            <td class="label">MCC Code</td>
+            <td class="value" th:text="${mcc}">5411</td>
+        </tr>
+        <tr>
+            <td class="label">POS Serial No.</td>
+            <td class="value"><strong th:text="${posSerialNumber}">SN-001</strong></td>
+            <td class="label">POS Brand / Model</td>
+            <td class="value" th:text="${posBrand + ' / ' + posModel + ' (' + posType + ')'}">PAX / A920</td>
+        </tr>
+        <tr>
+            <td class="label">SIM Mobile No.</td>
+            <td class="value" th:text="${simNumber}">01711223344</td>
+            <td class="label">SIM Operator / ICCID</td>
+            <td class="value" th:text="${simOperator + ' / ' + simIccid}">GP / 8988...</td>
+        </tr>
+    </table>
+
+    <div class="section-heading">3. Handover Checklist</div>
+    <div class="checklist-box">
+        [ &#160; ] POS Terminal Device (Verified Serial No. above) &#160;&#160;&#160;
+        [ &#160; ] Power Adapter &amp; Charging Cable &#160;&#160;&#160;
+        [ &#160; ] Pre-installed SIM &amp; Connectivity Tested &#160;&#160;&#160;
+        [ &#160; ] Thermal Paper Roll(s) &amp; Test Transaction Verified
+    </div>
+
+    <div class="declaration-box">
+        <strong>Merchant / Applicant Acknowledgement Declaration:</strong><br />
+        I/We hereby acknowledge physical receipt of the above-mentioned Uttara Bank PLC POS terminal machine along with its allocated SIM card, power adapter, and standard accessories in good working condition. I/We confirm that the POS machine serial number matches the device handed over to us, that basic operation has been demonstrated, and that we remain responsible for safe custody and proper operation in accordance with the signed Merchant Agreement.
+    </div>
+
+    <table class="sig-table">
+        <tr>
+            <td>
+                <div class="sig-title">Received By (Merchant / Applicant)</div>
+                <div class="sig-space"></div>
+                <div class="sig-line"><strong>Signature &amp; Business Seal</strong></div>
+                <div class="sig-line">Recipient Name: ________________________________</div>
+                <div class="sig-line">Designation / NID: ______________________________</div>
+                <div class="sig-line">Mobile No.: _____________________________________</div>
+                <div class="sig-line">Date of Receipt: _________________________________</div>
+            </td>
+            <td>
+                <div class="sig-title">Handed Over By (Uttara Bank Branch Official)</div>
+                <div class="sig-space"></div>
+                <div class="sig-line"><strong>Authorized Branch Signature &amp; Seal</strong></div>
+                <div class="sig-line">Officer Name: __________________________________</div>
+                <div class="sig-line">Employee ID: ___________________________________</div>
+                <div class="sig-line">Branch Name: <span th:text="${branchName}">Branch</span></div>
+                <div class="sig-line">Handover Date: __________________________________</div>
+            </td>
+        </tr>
+    </table>
+
+    <div class="note-footer">
+        Note: After obtaining the merchant's signature on this slip, the Branch Maker must scan and upload this signed copy into the POS Management System to confirm delivery and activate the terminal record.
+    </div>
+
+</body>
+</html>

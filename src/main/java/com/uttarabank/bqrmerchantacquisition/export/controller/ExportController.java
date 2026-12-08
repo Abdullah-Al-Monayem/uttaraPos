@@ -1,7 +1,9 @@
 package com.uttarabank.bqrmerchantacquisition.export.controller;
 
+import com.uttarabank.bqrmerchantacquisition.application.service.ApplicationService;
 import com.uttarabank.bqrmerchantacquisition.dashboard.service.DashboardService;
 import com.uttarabank.bqrmerchantacquisition.domain.application.Application;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.user.User;
 import com.uttarabank.bqrmerchantacquisition.exception.ErrorMessageUtil;
 import com.uttarabank.bqrmerchantacquisition.export.domain.ItclExportBatch;
@@ -27,10 +29,14 @@ public class ExportController {
 
     private final ItclExportService itclExportService;
     private final DashboardService dashboardService;
+    private final ApplicationService applicationService;
 
-    public ExportController(ItclExportService itclExportService, DashboardService dashboardService) {
+    public ExportController(ItclExportService itclExportService,
+                            DashboardService dashboardService,
+                            ApplicationService applicationService) {
         this.itclExportService = itclExportService;
         this.dashboardService = dashboardService;
+        this.applicationService = applicationService;
     }
 
     @GetMapping({"", "/batches"})
@@ -80,6 +86,11 @@ public class ExportController {
     public ResponseEntity<InputStreamResource> downloadItclFormForExport(@PathVariable("id") Long id) {
         var form = itclExportService.getItclConfigurationFormData(id);
         ByteArrayInputStream stream = itclExportService.generateItclConfigurationFormPdf(id);
+        applicationService.recordProcessingStepIfEligible(
+                id,
+                ProcessingSubStatus.ITCL_FORM_GENERATED,
+                "ITCL POS Configuration Form PDF generated",
+                dashboardService.getCurrentUser());
         String filename = "ITCL_POS_Configuration_Form_" + form.getApplicationNo() + ".pdf";
 
         return ResponseEntity.ok()

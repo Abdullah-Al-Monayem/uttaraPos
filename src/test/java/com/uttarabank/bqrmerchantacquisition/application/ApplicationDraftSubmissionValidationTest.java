@@ -226,4 +226,41 @@ class ApplicationDraftSubmissionValidationTest {
         verify(workflowService).submitDraft(draft, maker);
         verify(applicationRepository).save(draft);
     }
+
+    @Test
+    @DisplayName("getApplicationById sets documentAvailable=true when application form PDF exists on disk")
+    void testGetApplicationByIdSetsDocumentAvailableWhenFileExists(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        java.nio.file.Path pdfFile = tempDir.resolve("UBPOS-261201-1.pdf");
+        java.nio.file.Files.writeString(pdfFile, "%PDF-1.4\n");
+
+        Application app = buildCompleteDraftApplication();
+        app.setApplicationNo("UBPOS-261201-1");
+        app.setStatus(ApplicationStatus.SUBMITTED);
+        ApplicationFormDocument doc = ApplicationFormDocument.builder()
+                .id(1L)
+                .application(app)
+                .filePath(pdfFile.toString())
+                .build();
+
+        when(applicationRepository.findById(101L)).thenReturn(Optional.of(app));
+        when(applicationFormRepository.findByApplicationId(101L)).thenReturn(Optional.of(doc));
+
+        var dto = applicationService.getApplicationById(101L, maker);
+
+        assertTrue(dto.isDocumentAvailable());
+        org.junit.jupiter.api.Assertions.assertEquals("UBPOS-261201-1.pdf", dto.getApplicationFormFileName());
+    }
+
+    @Test
+    @DisplayName("getApplicationById keeps documentAvailable=false when application form PDF is missing")
+    void testGetApplicationByIdDocumentNotAvailableWhenMissing() {
+        Application app = buildCompleteDraftApplication();
+
+        when(applicationRepository.findById(101L)).thenReturn(Optional.of(app));
+        when(applicationFormRepository.findByApplicationId(101L)).thenReturn(Optional.empty());
+
+        var dto = applicationService.getApplicationById(101L, maker);
+
+        org.junit.jupiter.api.Assertions.assertFalse(dto.isDocumentAvailable());
+    }
 }

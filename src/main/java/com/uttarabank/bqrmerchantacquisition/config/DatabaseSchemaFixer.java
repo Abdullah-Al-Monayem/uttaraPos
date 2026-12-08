@@ -554,6 +554,73 @@ public class DatabaseSchemaFixer {
                 log.warn("File Upload Size configuration keys seeding warning: {}", e.getMessage());
             }
 
+            // 11. Ensure POS terminal distribution lifecycle columns (V7) exist on dbo.terminals
+            try {
+                stmt.execute("""
+                    IF OBJECT_ID('dbo.terminals', 'U') IS NOT NULL
+                    BEGIN
+                        IF COL_LENGTH('dbo.terminals', 'dispatched_at') IS NULL
+                            ALTER TABLE dbo.terminals ADD dispatched_at DATETIME2 NULL;
+
+                        IF COL_LENGTH('dbo.terminals', 'dispatched_by') IS NULL
+                            ALTER TABLE dbo.terminals ADD dispatched_by VARCHAR(100) NULL;
+
+                        IF COL_LENGTH('dbo.terminals', 'branch_received_at') IS NULL
+                            ALTER TABLE dbo.terminals ADD branch_received_at DATETIME2 NULL;
+
+                        IF COL_LENGTH('dbo.terminals', 'branch_received_by') IS NULL
+                            ALTER TABLE dbo.terminals ADD branch_received_by VARCHAR(100) NULL;
+
+                        IF COL_LENGTH('dbo.terminals', 'acknowledgment_file_path') IS NULL
+                            ALTER TABLE dbo.terminals ADD acknowledgment_file_path VARCHAR(500) NULL;
+
+                        IF COL_LENGTH('dbo.terminals', 'acknowledgment_uploaded_at') IS NULL
+                            ALTER TABLE dbo.terminals ADD acknowledgment_uploaded_at DATETIME2 NULL;
+
+                        IF COL_LENGTH('dbo.terminals', 'acknowledgment_uploaded_by') IS NULL
+                            ALTER TABLE dbo.terminals ADD acknowledgment_uploaded_by VARCHAR(100) NULL;
+
+                        IF COL_LENGTH('dbo.terminals', 'activated_at') IS NULL
+                            ALTER TABLE dbo.terminals ADD activated_at DATETIME2 NULL;
+
+                        IF COL_LENGTH('dbo.terminals', 'activated_by') IS NULL
+                            ALTER TABLE dbo.terminals ADD activated_by VARCHAR(100) NULL;
+                    END;
+                """);
+                log.info("SUCCESS: verified POS terminal distribution lifecycle columns on dbo.terminals.");
+            } catch (Exception e) {
+                log.warn("POS terminal distribution lifecycle columns verification warning: {}", e.getMessage());
+            }
+
+            // 12. Ensure processing_sub_status columns (V10) exist on dbo.bqr_applications
+            try {
+                stmt.execute("""
+                    IF OBJECT_ID('dbo.bqr_applications', 'U') IS NOT NULL
+                    BEGIN
+                        IF COL_LENGTH('dbo.bqr_applications', 'processing_sub_status') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD processing_sub_status VARCHAR(50) NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'processing_sub_status_at') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD processing_sub_status_at DATETIME2 NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'processing_sub_status_by') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD processing_sub_status_by VARCHAR(100) NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'machine_received_from_itcl') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD machine_received_from_itcl BIT NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'machine_received_from_itcl_at') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD machine_received_from_itcl_at DATETIME2 NULL;
+
+                        IF COL_LENGTH('dbo.bqr_applications', 'machine_received_from_itcl_by') IS NULL
+                            ALTER TABLE dbo.bqr_applications ADD machine_received_from_itcl_by VARCHAR(100) NULL;
+                    END;
+                """);
+                log.info("SUCCESS: verified processing_sub_status columns on dbo.bqr_applications.");
+            } catch (Exception e) {
+                log.warn("processing_sub_status columns verification warning: {}", e.getMessage());
+            }
+
             log.info("========== DATABASE SCHEMA REPAIR COMPLETED SUCCESSFULLY ==========");
         } catch (Exception e) {
             log.error("Failed to execute database schema repair: {}", e.getMessage(), e);

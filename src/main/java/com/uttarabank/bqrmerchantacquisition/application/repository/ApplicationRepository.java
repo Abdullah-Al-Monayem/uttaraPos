@@ -83,6 +83,15 @@ public interface ApplicationRepository extends JpaRepository<Application, Long>,
         @Query("SELECT a.status, COUNT(a) FROM Application a WHERE a.branch.id = :branchId GROUP BY a.status")
         List<Object[]> countGroupedByStatusAndBranchId(@Param("branchId") Long branchId);
 
+        @Query("SELECT a.status, CASE WHEN a.processingSubStatus IS NOT NULL THEN true ELSE false END, COUNT(a) " +
+               "FROM Application a GROUP BY a.status, CASE WHEN a.processingSubStatus IS NOT NULL THEN true ELSE false END")
+        List<Object[]> countGroupedByMainStatusComponents();
+
+        @Query("SELECT a.status, CASE WHEN a.processingSubStatus IS NOT NULL THEN true ELSE false END, COUNT(a) " +
+               "FROM Application a WHERE a.branch.id = :branchId " +
+               "GROUP BY a.status, CASE WHEN a.processingSubStatus IS NOT NULL THEN true ELSE false END")
+        List<Object[]> countGroupedByMainStatusComponentsAndBranchId(@Param("branchId") Long branchId);
+
         @Query("SELECT COUNT(a) FROM Application a WHERE a.createdBy.id = :userId OR a.updatedBy.id = :userId")
         long countByUserId(@Param("userId") Long userId);
 

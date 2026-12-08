@@ -2,6 +2,8 @@ package com.uttarabank.bqrmerchantacquisition.application.dto;
 
 import com.uttarabank.bqrmerchantacquisition.domain.application.ApplicationStatus;
 import com.uttarabank.bqrmerchantacquisition.domain.application.FeesType;
+import com.uttarabank.bqrmerchantacquisition.domain.application.MainApplicationStatus;
+import com.uttarabank.bqrmerchantacquisition.domain.application.ProcessingSubStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -112,6 +114,16 @@ public class ApplicationResponseDto {
 
     // 8. Workflow & Audit
     private ApplicationStatus status;
+    private MainApplicationStatus mainStatus;
+    private String mainStatusDisplayName;
+    private ProcessingSubStatus processingSubStatus;
+    private String subStatusDisplayName;
+    private Integer processingStepIndex;
+    private LocalDateTime processingSubStatusAt;
+    private String processingSubStatusBy;
+    private boolean machineReceivedFromItcl;
+    private List<ProcessingStepDto> processingSteps;
+    private List<ActivityLogItem> activityLogs;
     private String remarks;
     private String rejectionReason;
     private String applicationFormFileName;
@@ -119,6 +131,63 @@ public class ApplicationResponseDto {
     // Timestamps
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    public MainApplicationStatus getResolvedMainStatus() {
+        return mainStatus != null ? mainStatus : MainApplicationStatus.resolve(status, processingSubStatus);
+    }
+
+    public ProcessingSubStatus getResolvedProcessingSubStatus() {
+        return processingSubStatus != null ? processingSubStatus : ProcessingSubStatus.resolveEffective(status, null);
+    }
+
+    public ProcessingSubStatus getNextProcessingStep() {
+        MainApplicationStatus resolvedMain = getResolvedMainStatus();
+        if (resolvedMain != MainApplicationStatus.APPROVED && resolvedMain != MainApplicationStatus.PROCESSING) {
+            return null;
+        }
+        ProcessingSubStatus eff = getResolvedProcessingSubStatus();
+        if (eff == null) {
+            return ProcessingSubStatus.ITCL_FORM_GENERATED;
+        }
+        int nextStep = eff.getStepNumber() + 1;
+        for (ProcessingSubStatus sub : ProcessingSubStatus.values()) {
+            if (sub.getStepNumber() == nextStep) {
+                return sub;
+            }
+        }
+        return null;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ProcessingStepDto {
+        private ProcessingSubStatus step;
+        private int stepNumber;
+        private String displayName;
+        private String description;
+        private String iconClass;
+        private boolean completed;
+        private boolean current;
+        private boolean manualToggleable;
+        private LocalDateTime completedAt;
+        private String completedBy;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ActivityLogItem {
+        private String action;
+        private String title;
+        private String remarks;
+        private String fromStatus;
+        private String toStatus;
+        private String changedBy;
+        private LocalDateTime changedAt;
+    }
 
     // =========================================================================
     // Dynamic Helper Getters for Templates (Dashboard, List, View, Print)

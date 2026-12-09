@@ -985,6 +985,28 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (historyList == null) {
             historyList = List.of();
         }
+        if (application.getStatus() == ApplicationStatus.REJECTED) {
+            com.uttarabank.bqrmerchantacquisition.domain.application.BqrApplicationStatusHistory latestReject =
+                    statusHistoryRepository.findFirstByApplicationIdAndActionOrderByChangedAtDesc(id, "REJECT");
+            if (latestReject == null) {
+                latestReject = historyList.stream()
+                        .filter(h -> "REJECT".equals(h.getAction()))
+                        .findFirst()
+                        .orElse(null);
+            }
+            if (latestReject != null) {
+                if (latestReject.getChangedBy() != null) {
+                    dto.setRejectedByFullName(latestReject.getChangedBy().getFullName());
+                }
+                if (ApplicationStatus.AUTHORIZED_BY_BRANCH.name().equals(latestReject.getFromStatus())) {
+                    dto.setRejectedByStage("POS Admin");
+                } else if (ApplicationStatus.SUBMITTED.name().equals(latestReject.getFromStatus())) {
+                    dto.setRejectedByStage("Branch Checker");
+                } else {
+                    dto.setRejectedByStage("Reviewer");
+                }
+            }
+        }
         List<ApplicationResponseDto.ProcessingStepDto> builtSteps = buildProcessingSteps(application, historyList);
         dto.setProcessingSteps(builtSteps);
         dto.setProcessingStepIndex((int) builtSteps.stream().filter(ApplicationResponseDto.ProcessingStepDto::isCompleted).count());
@@ -1141,7 +1163,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         for (var h : historyList) {
             logs.add(ApplicationResponseDto.ActivityLogItem.builder()
                     .action(h.getAction())
-                    .title(formatHistoryTitle(h.getAction()))
+                    .title(formatHistoryTitle(h.getAction(), h.getFromStatus()))
                     .remarks(h.getRemarks())
                     .fromStatus(h.getFromStatus())
                     .toStatus(h.getToStatus())
@@ -1199,9 +1221,18 @@ public class ApplicationServiceImpl implements ApplicationService {
         return logs;
     }
 
-    private String formatHistoryTitle(String action) {
+    private String formatHistoryTitle(String action, String fromStatus) {
         if (action == null) {
             return "Status Update";
+        }
+        if ("REJECT".equals(action)) {
+            if (ApplicationStatus.AUTHORIZED_BY_BRANCH.name().equals(fromStatus)) {
+                return "Rejected by POS Admin (Returned to Maker)";
+            }
+            if (ApplicationStatus.SUBMITTED.name().equals(fromStatus)) {
+                return "Rejected by Branch Checker (Returned to Maker)";
+            }
+            return "Declined / Returned to Maker";
         }
         if ("PROCESSING_STEP_MACHINE_RECEIVED_FROM_ITCL_UNDONE".equals(action)) {
             return "Processing · Machine Received from ITCL (Undone)";
@@ -1218,7 +1249,6 @@ public class ApplicationServiceImpl implements ApplicationService {
             case "SUBMIT_DRAFT" -> "Draft Submitted for Authorization";
             case "AUTHORIZE_BRANCH" -> "Authorized by Branch Checker";
             case "APPROVE" -> "Approved by POS Admin";
-            case "REJECT" -> "Declined / Returned";
             case "RESUBMIT" -> "Resubmitted by Maker";
             case "SENT_TO_VENDOR" -> "Request Sent to ITCL (Batch Export)";
             case "QR_CODE_UPLOADED" -> "Terminal Configured";
@@ -1308,8 +1338,8 @@ public class ApplicationServiceImpl implements ApplicationService {
             if (mainStatus != null) {
                 switch (mainStatus) {
                     case DRAFT -> predicates.add(cb.equal(root.get("status"), ApplicationStatus.DRAFT));
-                    case PENDING_AUTHORIZATION -> predicates.add(root.get("status").in(
-                            ApplicationStatus.SUBMITTED, ApplicationStatus.AUTHORIZED_BY_BRANCH));
+                    case PENDING_BRANCH_AUTHORIZATION -> predicates.add(cb.equal(root.get("status"), ApplicationStatus.SUBMITTED));
+                    case PENDING_ADMIN_AUTHORIZATION -> predicates.add(cb.equal(root.get("status"), ApplicationStatus.AUTHORIZED_BY_BRANCH));
                     case APPROVED -> predicates.add(cb.and(
                             cb.equal(root.get("status"), ApplicationStatus.APPROVED),
                             cb.isNull(root.get("processingSubStatus"))));
@@ -1327,6 +1357,9 @@ public class ApplicationServiceImpl implements ApplicationService {
                             ApplicationStatus.ACKNOWLEDGMENT_UPLOADED,
                             ApplicationStatus.QR_CODE_DOWNLOADED));
                 }
+            } else if (filter.isLegacyPendingAuthorizationFilter()) {
+                predicates.add(root.get("status").in(
+                        ApplicationStatus.SUBMITTED, ApplicationStatus.AUTHORIZED_BY_BRANCH));
             } else {
                 ApplicationStatus legacyStatus = filter.resolveLegacyStatus();
                 if (legacyStatus != null) {
@@ -1393,14 +1426,14 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void authorizeByBranch(Long id, User currentUser) {
         Application application = getApplicationEntity(id, currentUser);
 
-        // Role Restriction: CD Admin cannot perform Branch Authorization
-        if (currentUser.isCdAdmin() && !currentUser.isAdmin()) {
+        // Role Restriction: POS Admin / CD Admin cannot perform Branch Authorization
+        if (currentUser != null && currentUser.isCdAdmin() && !currentUser.isAdmin()) {
             throw new BusinessException(
-                    "Role Restriction: Card Division cannot authorize at the branch stage. Authorization is for Branch Checkers only.");
+                    "Role Restriction: POS Admin / Card Division cannot authorize at the branch stage. Authorization is for Branch Checkers only.");
         }
 
         // Maker-Checker Separation Rule (Dual Control)
-        if (application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
+        if (currentUser != null && application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
             throw new BusinessException(
                     "Maker-Checker Violation: You cannot authorize an application created by yourself.");
         }
@@ -1408,7 +1441,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         workflowService.authorizeByBranch(application, currentUser);
         applicationRepository.save(application);
         auditService.log(currentUser.getUsername(), "BRANCH_AUTHORIZE_APPLICATION", "Application",
-                application.getApplicationNo(), "Branch checker authorized application (pending CD final approval)");
+                application.getApplicationNo(), "Branch checker authorized application (pending POS Admin final approval)");
     }
 
     @Override
@@ -1416,8 +1449,17 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void approveApplication(Long id, User currentUser) {
         Application application = getApplicationEntity(id, currentUser);
 
+        // Role Restriction: Branch Checker cannot perform POS Admin final approval
+        if (currentUser != null && currentUser.isBranchChecker()
+                && !currentUser.hasPermission("APP_APPROVE")
+                && !currentUser.isCdAdmin()
+                && !currentUser.isAdmin()) {
+            throw new BusinessException(
+                    "Role Restriction: Branch Checker cannot perform POS Admin final approval. Only POS Admin / Card Division can approve.");
+        }
+
         // Maker-Checker Separation Rule (Dual Control)
-        if (application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
+        if (currentUser != null && application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
             throw new BusinessException(
                     "Maker-Checker Violation: You cannot approve an application created by yourself.");
         }
@@ -1433,8 +1475,23 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void rejectApplication(Long id, String reason, User currentUser) {
         Application application = getApplicationEntity(id, currentUser);
 
+        // Role & Stage Separation Rule
+        if (currentUser != null && !currentUser.isAdmin()) {
+            if (application.getStatus() == ApplicationStatus.SUBMITTED && currentUser.isCdAdmin()) {
+                throw new BusinessException(
+                        "Role Restriction: POS Admin / Card Division cannot reject at the branch authorization stage.");
+            }
+            if (application.getStatus() == ApplicationStatus.AUTHORIZED_BY_BRANCH
+                    && currentUser.isBranchChecker()
+                    && !currentUser.hasPermission("APP_APPROVE")
+                    && !currentUser.isCdAdmin()) {
+                throw new BusinessException(
+                        "Role Restriction: Branch Checker cannot reject an application already authorized by branch.");
+            }
+        }
+
         // Maker-Checker Separation Rule (Dual Control)
-        if (application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
+        if (currentUser != null && application.getCreatedBy() != null && application.getCreatedBy().getId().equals(currentUser.getId())) {
             throw new BusinessException(
                     "Maker-Checker Violation: You cannot reject an application created by yourself.");
         }
@@ -1519,6 +1576,8 @@ public class ApplicationServiceImpl implements ApplicationService {
         Map<String, Long> stats = new HashMap<>();
         STATUS_STAT_KEYS.values().forEach(key -> stats.put(key, 0L));
         stats.put("pendingAuthorization", 0L);
+        stats.put("pendingBranchAuthorization", 0L);
+        stats.put("pendingAdminAuthorization", 0L);
         stats.put("declined", 0L);
         stats.put("processing", 0L);
         stats.put("completed", 0L);
@@ -1568,6 +1627,8 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         stats.put("approved", approvedPure);
         stats.put("pendingAuthorization", pendingAuthCount);
+        stats.put("pendingBranchAuthorization", submittedCount);
+        stats.put("pendingAdminAuthorization", authorizedCount);
         stats.put("awaitingChecker", submittedCount);
         stats.put("awaitingPosAdmin", authorizedCount);
         stats.put("declined", declinedCount);
@@ -1820,7 +1881,8 @@ public class ApplicationServiceImpl implements ApplicationService {
                         ? app.getMainStatusDisplayName()
                         : (app.getResolvedMainStatus() != null ? app.getResolvedMainStatus().getDisplayName() : "");
                 if (app.getSubStatusDisplayName() != null && !app.getSubStatusDisplayName().isBlank()
-                        && (app.getResolvedMainStatus() == MainApplicationStatus.PENDING_AUTHORIZATION
+                        && (app.getResolvedMainStatus() == MainApplicationStatus.PENDING_BRANCH_AUTHORIZATION
+                            || app.getResolvedMainStatus() == MainApplicationStatus.PENDING_ADMIN_AUTHORIZATION
                             || app.getResolvedMainStatus() == MainApplicationStatus.PROCESSING)) {
                     exportStatus = exportStatus + " (" + app.getSubStatusDisplayName() + ")";
                 }

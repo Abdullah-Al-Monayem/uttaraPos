@@ -2114,10 +2114,18 @@ function resetSubmittingState() {
     const submitBtn = document.getElementById('submitBtn') || document.getElementById('editSubmitBtn');
     const draftBtn = document.getElementById('draftBtn') || document.getElementById('editDraftBtn');
     if (submitBtn) {
-        submitBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Submit';
+        if (!submitBtn.dataset.originalHtml) {
+            submitBtn.dataset.originalHtml = submitBtn.innerHTML;
+        } else {
+            submitBtn.innerHTML = submitBtn.dataset.originalHtml;
+        }
     }
     if (draftBtn) {
-        draftBtn.innerHTML = '<i class="bi bi-file-earmark-text me-1"></i> Draft Application';
+        if (!draftBtn.dataset.originalHtml) {
+            draftBtn.dataset.originalHtml = draftBtn.innerHTML;
+        } else {
+            draftBtn.innerHTML = draftBtn.dataset.originalHtml;
+        }
     }
 }
 

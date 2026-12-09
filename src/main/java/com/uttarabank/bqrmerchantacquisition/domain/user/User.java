@@ -134,7 +134,9 @@ public class User {
     }
 
     public boolean isBranchChecker() {
-        return hasPermission("APP_CHECK");
+        return (role != null && ("BRANCH_CHECKER".equalsIgnoreCase(role.getName())
+                || "ROLE_BRANCH_CHECKER".equalsIgnoreCase(role.getName())))
+                || hasPermission("APP_CHECK");
     }
 
     public boolean hasPermission(String permissionCode) {

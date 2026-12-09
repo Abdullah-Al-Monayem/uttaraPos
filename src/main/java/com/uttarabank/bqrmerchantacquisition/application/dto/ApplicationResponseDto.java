@@ -33,6 +33,8 @@ public class ApplicationResponseDto {
     private String updatedByFullName;
     private String authorizedByFullName;
     private String approvedByFullName;
+    private String rejectedByFullName;
+    private String rejectedByStage;
 
     // 1. Business Information
     private String merchantName; // Legal Name

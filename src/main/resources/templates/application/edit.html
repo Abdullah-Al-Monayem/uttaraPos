@@ -573,7 +573,7 @@
                     </div>
 
                     <!-- Rejection Alert Banner (if application was rejected) -->
-                    <div th:if="${appStatus != null and appStatus.name() == 'REJECTED' and rejectionReason != null and !rejectionReason.isBlank()}"
+                    <div th:if="${appStatus != null and appStatus.name() == 'REJECTED'}"
                         class="alert alert-danger rounded-3 shadow-sm p-3 mb-3 border-danger">
                         <div class="d-flex align-items-start gap-3">
                             <div class="p-2 bg-danger text-white rounded-circle d-flex align-items-center justify-content-center"
@@ -581,8 +581,8 @@
                                 <i class="bi bi-x-circle-fill fs-4"></i>
                             </div>
                             <div>
-                                <h5 class="fw-bold text-danger mb-1">Rejection Reason</h5>
-                                <p class="mb-0 text-dark fs-6" th:text="${rejectionReason}">Reason not specified.</p>
+                                <h5 class="fw-bold text-danger mb-1">Returned to Maker — Rejection Reason</h5>
+                                <p class="mb-0 text-dark fs-6" th:text="${rejectionReason != null and !rejectionReason.isBlank() ? rejectionReason : 'Reason not specified.'}">Reason not specified.</p>
                             </div>
                         </div>
                     </div>

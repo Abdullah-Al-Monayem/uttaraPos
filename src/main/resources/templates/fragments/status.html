@@ -114,11 +114,18 @@
             <span>Draft</span>
         </span>
 
-        <!-- 2. PENDING_AUTHORIZATION -->
-        <span th:case="'PENDING_AUTHORIZATION'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
+        <!-- 2. PENDING_BRANCH_AUTHORIZATION -->
+        <span th:case="'PENDING_BRANCH_AUTHORIZATION'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
               style="background-color: #EEF2FF !important; color: #4338CA !important; border: 1px solid #C7D2FE !important; font-size: 0.78rem !important;">
-            <i class="bi bi-hourglass-split me-1.5" style="font-size: 0.88em; color: #4338CA;"></i>
-            <span>Pending Authorization</span>
+            <i class="bi bi-shield-check me-1.5" style="font-size: 0.88em; color: #4338CA;"></i>
+            <span>Branch Authorization</span>
+        </span>
+
+        <!-- 3. PENDING_ADMIN_AUTHORIZATION -->
+        <span th:case="'PENDING_ADMIN_AUTHORIZATION'" class="badge px-2.5 py-1 rounded-pill fw-semibold shadow-none d-inline-flex align-items-center text-nowrap"
+              style="background-color: #F3E8FF !important; color: #7E22CE !important; border: 1px solid #D8B4FE !important; font-size: 0.78rem !important;">
+            <i class="bi bi-hourglass-split me-1.5" style="font-size: 0.88em; color: #7E22CE;"></i>
+            <span>POS Admin Authorization</span>
         </span>
 
         <!-- 3. APPROVED -->

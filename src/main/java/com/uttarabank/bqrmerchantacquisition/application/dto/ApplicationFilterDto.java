@@ -44,4 +44,8 @@ public class ApplicationFilterDto {
             return null;
         }
     }
+
+    public boolean isLegacyPendingAuthorizationFilter() {
+        return status != null && "PENDING_AUTHORIZATION".equalsIgnoreCase(status.trim());
+    }
 }

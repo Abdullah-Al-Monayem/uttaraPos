@@ -155,9 +155,17 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/applications/*/terminals", "/applications/*/terminals/*/edit", "/applications/*/terminals/*/delete").hasAnyAuthority("APP_EDIT", "APP_CREATE", "APP_DELETE", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")
                 .requestMatchers(HttpMethod.POST, "/applications/*/terminals/*/reject").hasAnyAuthority("APP_APPROVE", "APP_CHECK", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_CHECKER", "ROLE_BRANCH_CHECKER")
 
-                // Application Approval & Rejection
-                .requestMatchers(HttpMethod.POST, "/applications/*/approve", "/applications/*/reject", "/applications/*/authorize-branch")
-                    .hasAnyAuthority("APP_APPROVE", "APP_CHECK", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_CHECKER", "ROLE_BRANCH_CHECKER")
+                // Stage 1: Branch Checker Authorization
+                .requestMatchers(HttpMethod.POST, "/applications/*/authorize-branch")
+                    .hasAnyAuthority("APP_CHECK", "BRANCH_CHECKER", "ROLE_BRANCH_CHECKER", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
+
+                // Stage 2: POS Admin / Card Division Final Approval
+                .requestMatchers(HttpMethod.POST, "/applications/*/approve")
+                    .hasAnyAuthority("APP_APPROVE", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
+
+                // Rejection (Branch Checker at SUBMITTED or POS Admin at AUTHORIZED_BY_BRANCH)
+                .requestMatchers(HttpMethod.POST, "/applications/*/reject")
+                    .hasAnyAuthority("APP_CHECK", "BRANCH_CHECKER", "ROLE_BRANCH_CHECKER", "APP_APPROVE", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN")
 
                 // Application Deletion
                 .requestMatchers(HttpMethod.POST, "/applications/*/delete").hasAnyAuthority("APP_DELETE", "ADMIN", "ROLE_ADMIN", "SUPER_ADMIN", "ROLE_SUPER_ADMIN", "POS_ADMIN", "ROLE_POS_ADMIN", "CD_ADMIN", "ROLE_CD_ADMIN", "BRANCH_MAKER", "ROLE_BRANCH_MAKER")

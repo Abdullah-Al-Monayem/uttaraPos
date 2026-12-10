@@ -95,32 +95,36 @@ public class ApplicationWorkflowService {
                 "Authorized " + authorizedCount + " pending terminal(s) by branch checker", checker);
     }
 
-    // Card Division / CD Admin final approval step:
-    // Moves terminals from AUTHORIZED_BY_BRANCH (or PENDING_APPROVAL for direct admin override) -> APPROVED
+    // Card Division / POS Admin final approval step:
+    // Strictly requires Branch Authorization first: moves terminals from AUTHORIZED_BY_BRANCH -> APPROVED
     public void approve(Application application, User approvedBy) {
         if (application.getStatus() == ApplicationStatus.REJECTED || application.getStatus() == ApplicationStatus.DRAFT) {
             throw new BusinessException("Cannot approve an application in " + application.getStatus() + " status. The application must be resubmitted by the maker first.");
         }
 
         boolean hasApprovableTerminals = application.getTerminals() != null && application.getTerminals().stream()
-                .anyMatch(t -> t.getStatus() == TerminalStatus.AUTHORIZED_BY_BRANCH || t.getStatus() == TerminalStatus.PENDING_APPROVAL);
+                .anyMatch(t -> t.getStatus() == TerminalStatus.AUTHORIZED_BY_BRANCH);
 
-        if (application.getStatus() != ApplicationStatus.AUTHORIZED_BY_BRANCH && application.getStatus() != ApplicationStatus.SUBMITTED && !hasApprovableTerminals) {
-            throw new BusinessException("No applications or terminals awaiting approval found.");
+        if (application.getStatus() == ApplicationStatus.SUBMITTED && !hasApprovableTerminals) {
+            throw new BusinessException("Application must be authorized by Branch Checker before POS Admin approval.");
+        }
+
+        if (application.getStatus() != ApplicationStatus.AUTHORIZED_BY_BRANCH && !hasApprovableTerminals) {
+            throw new BusinessException("No branch-authorized applications or terminals awaiting POS Admin approval found.");
         }
         ApplicationStatus fromStatus = application.getStatus();
 
         int approvedCount = 0;
         if (application.getTerminals() != null) {
             for (Terminal terminal : application.getTerminals()) {
-                if (terminal.getStatus() == TerminalStatus.AUTHORIZED_BY_BRANCH || terminal.getStatus() == TerminalStatus.PENDING_APPROVAL) {
+                if (terminal.getStatus() == TerminalStatus.AUTHORIZED_BY_BRANCH) {
                     terminal.setStatus(TerminalStatus.APPROVED);
                     approvedCount++;
                 }
             }
         }
         if (approvedCount == 0) {
-            throw new BusinessException("No pending/authorized terminals found to approve.");
+            throw new BusinessException("No branch-authorized terminals found to approve.");
         }
 
         application.setUpdatedBy(approvedBy);
@@ -132,7 +136,7 @@ public class ApplicationWorkflowService {
     }
 
     // A rejection applies to the application and returns it to the Branch Maker with reasons.
-    // Can be performed by either Branch Checker or Card Division.
+    // Can be performed by either Branch Checker (at SUBMITTED) or POS Admin / Card Division (at AUTHORIZED_BY_BRANCH).
     public void reject(Application application, String reason, User rejectedBy) {
         if (application.getStatus() != ApplicationStatus.SUBMITTED && application.getStatus() != ApplicationStatus.AUTHORIZED_BY_BRANCH) {
             throw new BusinessException("Only applications in 'Submitted' or 'Authorized By Branch' status can be rejected.");
@@ -155,7 +159,9 @@ public class ApplicationWorkflowService {
             }
         }
 
-        logHistory(application, fromStatus.name(), ApplicationStatus.REJECTED.name(), "REJECT", reason.trim(), rejectedBy);
+        String actorStage = (fromStatus == ApplicationStatus.AUTHORIZED_BY_BRANCH) ? "POS Admin" : "Branch Checker";
+        logHistory(application, fromStatus.name(), ApplicationStatus.REJECTED.name(), "REJECT",
+                "[" + actorStage + "] " + reason.trim(), rejectedBy);
     }
 
     public void resubmit(Application application, User maker) {
@@ -164,6 +170,7 @@ public class ApplicationWorkflowService {
         }
         ApplicationStatus fromStatus = application.getStatus();
         application.setStatus(ApplicationStatus.SUBMITTED);
+        application.setRejectionReason(null);
         application.setProcessingSubStatus(null);
         application.setProcessingSubStatusAt(null);
         application.setProcessingSubStatusBy(null);
@@ -182,7 +189,7 @@ public class ApplicationWorkflowService {
             }
         }
 
-        logHistory(application, fromStatus.name(), application.getStatus().name(), "RESUBMIT", "Application resubmitted by maker for branch authorization", maker);
+        logHistory(application, fromStatus.name(), application.getStatus().name(), "RESUBMIT", "Application edited and resubmitted by maker for branch authorization", maker);
     }
 
     // Sends only the given (already-approved, not-yet-exported) terminals to the

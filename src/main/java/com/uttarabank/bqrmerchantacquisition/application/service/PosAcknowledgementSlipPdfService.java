@@ -50,10 +50,18 @@ public class PosAcknowledgementSlipPdfService {
             cachedBankLogoUri = tryLoadDataUri("static/images/logo.png");
         }
 
+        LocalDate today = LocalDate.now();
+        String posDeviceDisplay = buildPosDeviceDisplay(machine);
+        String simDisplay = buildSimDisplay(sim);
+
         Context context = new Context(Locale.ENGLISH);
         context.setVariable("bankLogoUri", cachedBankLogoUri);
         context.setVariable("applicationNo", safe(application.getApplicationNo()));
-        context.setVariable("generatedDate", LocalDate.now().format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")));
+        context.setVariable("terminalId", terminal.getId() != null ? terminal.getId().toString() : "-");
+        context.setVariable("generatedDate", today.format(DateTimeFormatter.ofPattern("dd-MMM-yyyy")));
+        context.setVariable("formattedDate", today.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        context.setVariable("currentYear", String.valueOf(today.getYear()));
+        context.setVariable("docRefNo", "UBL/HO/CD/" + today.getYear() + "/" + safe(application.getApplicationNo()));
         context.setVariable("branchName", application.getBranch() != null ? safe(application.getBranch().getBranchName()) : "Head Office");
         context.setVariable("branchCode", application.getBranch() != null ? safe(application.getBranch().getBranchCode()) : "-");
         context.setVariable("merchantName", safe(application.getMerchantName()));
@@ -72,9 +80,11 @@ public class PosAcknowledgementSlipPdfService {
         context.setVariable("posBrand", safe(machine.getBrand()));
         context.setVariable("posModel", safe(machine.getModelName()));
         context.setVariable("posType", safe(machine.getPosType()));
+        context.setVariable("posDeviceDisplay", posDeviceDisplay);
         context.setVariable("simNumber", sim != null ? safe(sim.getMobileNumber()) : "N/A");
         context.setVariable("simOperator", sim != null ? safe(sim.getOperator()) : "N/A");
         context.setVariable("simIccid", sim != null ? safe(sim.getIccid()) : "N/A");
+        context.setVariable("simDisplay", simDisplay);
 
         String html = templateEngine.process("export/pos-acknowledgement-slip-pdf", context);
 
@@ -96,6 +106,37 @@ public class PosAcknowledgementSlipPdfService {
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    private String buildPosDeviceDisplay(PosMachine machine) {
+        StringBuilder sb = new StringBuilder();
+        if (machine.getBrand() != null && !machine.getBrand().isBlank()) {
+            sb.append(machine.getBrand().trim());
+        }
+        if (machine.getModelName() != null && !machine.getModelName().isBlank()) {
+            if (sb.length() > 0) sb.append(" ");
+            sb.append(machine.getModelName().trim());
+        }
+        if (machine.getPosType() != null && !machine.getPosType().isBlank()) {
+            if (sb.length() > 0) sb.append(" (").append(machine.getPosType().trim()).append(")");
+            else sb.append(machine.getPosType().trim());
+        }
+        return sb.length() > 0 ? sb.toString() : "-";
+    }
+
+    private String buildSimDisplay(SimCard sim) {
+        if (sim == null) {
+            return "N/A";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (sim.getMobileNumber() != null && !sim.getMobileNumber().isBlank()) {
+            sb.append(sim.getMobileNumber().trim());
+        }
+        if (sim.getOperator() != null && !sim.getOperator().isBlank()) {
+            if (sb.length() > 0) sb.append(" (").append(sim.getOperator().trim()).append(")");
+            else sb.append(sim.getOperator().trim());
+        }
+        return sb.length() > 0 ? sb.toString() : "N/A";
     }
 
     private String safe(String value) {

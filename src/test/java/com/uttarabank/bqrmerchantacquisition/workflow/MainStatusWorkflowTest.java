@@ -129,16 +129,16 @@ class MainStatusWorkflowTest {
     }
 
     @Test
-    @DisplayName("1. MainApplicationStatus.resolve & resolveSubStatusLabel map all 11 legacy statuses into 6 main statuses")
+    @DisplayName("1. MainApplicationStatus.resolve & resolveSubStatusLabel map all 11 legacy statuses into 7 main statuses")
     void testResolveAllLegacyStatuses() {
         assertEquals(MainApplicationStatus.DRAFT, MainApplicationStatus.resolve(null, null));
         assertEquals(MainApplicationStatus.DRAFT, MainApplicationStatus.resolve(ApplicationStatus.DRAFT, null));
         assertEquals("Saved as Draft", MainApplicationStatus.resolveSubStatusLabel(ApplicationStatus.DRAFT, null));
 
-        assertEquals(MainApplicationStatus.PENDING_AUTHORIZATION, MainApplicationStatus.resolve(ApplicationStatus.SUBMITTED, null));
+        assertEquals(MainApplicationStatus.PENDING_BRANCH_AUTHORIZATION, MainApplicationStatus.resolve(ApplicationStatus.SUBMITTED, null));
         assertEquals("Awaiting Branch Checker", MainApplicationStatus.resolveSubStatusLabel(ApplicationStatus.SUBMITTED, null));
 
-        assertEquals(MainApplicationStatus.PENDING_AUTHORIZATION, MainApplicationStatus.resolve(ApplicationStatus.AUTHORIZED_BY_BRANCH, null));
+        assertEquals(MainApplicationStatus.PENDING_ADMIN_AUTHORIZATION, MainApplicationStatus.resolve(ApplicationStatus.AUTHORIZED_BY_BRANCH, null));
         assertEquals("Authorized by Branch · Awaiting POS Admin",
                 MainApplicationStatus.resolveSubStatusLabel(ApplicationStatus.AUTHORIZED_BY_BRANCH, null));
 
@@ -151,7 +151,7 @@ class MainStatusWorkflowTest {
                 MainApplicationStatus.resolveSubStatusLabel(ApplicationStatus.APPROVED, ProcessingSubStatus.ITCL_FORM_GENERATED));
 
         assertEquals(MainApplicationStatus.DECLINED, MainApplicationStatus.resolve(ApplicationStatus.REJECTED, null));
-        assertEquals("Declined · Needs Correction", MainApplicationStatus.resolveSubStatusLabel(ApplicationStatus.REJECTED, null));
+        assertEquals("Returned to Maker · Edit & Resubmit", MainApplicationStatus.resolveSubStatusLabel(ApplicationStatus.REJECTED, null));
 
         assertEquals(MainApplicationStatus.PROCESSING, MainApplicationStatus.resolve(ApplicationStatus.SENT_TO_VENDOR, null));
         assertEquals("Step 2/6 · Request Sent to ITCL", MainApplicationStatus.resolveSubStatusLabel(ApplicationStatus.SENT_TO_VENDOR, null));
@@ -197,19 +197,19 @@ class MainStatusWorkflowTest {
     }
 
     @Test
-    @DisplayName("3. Full 6-status + 6 processing sub-status lifecycle end-to-end")
+    @DisplayName("3. Full 7-status + 6 processing sub-status lifecycle end-to-end")
     void testEndToEndSixStatusAndSubStatusLifecycle() {
         assertEquals(MainApplicationStatus.DRAFT, application.getMainStatus());
 
-        // Step 1: Maker submits draft -> PENDING_AUTHORIZATION (Awaiting Branch Checker)
+        // Step 1: Maker submits draft -> PENDING_BRANCH_AUTHORIZATION (Awaiting Branch Checker)
         workflowService.submitDraft(application, maker);
         assertEquals(ApplicationStatus.SUBMITTED, application.getStatus());
-        assertEquals(MainApplicationStatus.PENDING_AUTHORIZATION, application.getMainStatus());
+        assertEquals(MainApplicationStatus.PENDING_BRANCH_AUTHORIZATION, application.getMainStatus());
 
-        // Step 2: Branch Checker authorizes -> still PENDING_AUTHORIZATION (Awaiting POS Admin)
+        // Step 2: Branch Checker authorizes -> PENDING_ADMIN_AUTHORIZATION (Awaiting POS Admin)
         workflowService.authorizeByBranch(application, checker);
         assertEquals(ApplicationStatus.AUTHORIZED_BY_BRANCH, application.getStatus());
-        assertEquals(MainApplicationStatus.PENDING_AUTHORIZATION, application.getMainStatus());
+        assertEquals(MainApplicationStatus.PENDING_ADMIN_AUTHORIZATION, application.getMainStatus());
 
         // Step 3: POS Admin approves -> APPROVED (no sub-status yet)
         workflowService.approve(application, posAdmin);
@@ -269,7 +269,7 @@ class MainStatusWorkflowTest {
     }
 
     @Test
-    @DisplayName("4. Processing step cannot be set before approval and is cleared on Declined -> Resubmit")
+    @DisplayName("4. Processing step cannot be set before approval and rejectionReason/sub-status clear on Declined -> Resubmit")
     void testProcessingGuardAndDeclineResubmitReset() {
         application.setStatus(ApplicationStatus.SUBMITTED);
         assertFalse(workflowService.advanceProcessingSubStatusIfEligible(
@@ -282,27 +282,38 @@ class MainStatusWorkflowTest {
         workflowService.authorizeByBranch(application, checker);
         workflowService.reject(application, "Missing trade license copy", posAdmin);
         assertEquals(ApplicationStatus.REJECTED, application.getStatus());
+        assertEquals("Missing trade license copy", application.getRejectionReason());
         assertEquals(MainApplicationStatus.DECLINED, application.getMainStatus());
 
-        // Simulate stale sub-status before resubmit and ensure resubmit clears it
+        // Simulate stale sub-status before resubmit and ensure resubmit clears it and rejectionReason
         application.setProcessingSubStatus(ProcessingSubStatus.ITCL_FORM_GENERATED);
         application.setProcessingSubStatusAt(LocalDateTime.now());
         application.setProcessingSubStatusBy("Admin");
 
         workflowService.resubmit(application, maker);
         assertEquals(ApplicationStatus.SUBMITTED, application.getStatus());
-        assertEquals(MainApplicationStatus.PENDING_AUTHORIZATION, application.getMainStatus());
+        assertEquals(MainApplicationStatus.PENDING_BRANCH_AUTHORIZATION, application.getMainStatus());
+        assertNull(application.getRejectionReason());
         assertNull(application.getProcessingSubStatus());
         assertNull(application.getProcessingSubStatusAt());
         assertNull(application.getProcessingSubStatusBy());
     }
 
     @Test
-    @DisplayName("5. ApplicationFilterDto resolves both 6-status and 11-legacy status values")
+    @DisplayName("5. ApplicationFilterDto resolves split auth statuses, legacy PENDING_AUTHORIZATION, and legacy statuses")
     void testApplicationFilterResolution() {
-        ApplicationFilterDto mainFilter = ApplicationFilterDto.builder().status("pending_authorization").build();
-        assertEquals(MainApplicationStatus.PENDING_AUTHORIZATION, mainFilter.resolveMainStatus());
-        assertNull(mainFilter.resolveLegacyStatus());
+        ApplicationFilterDto branchAuthFilter = ApplicationFilterDto.builder().status("pending_branch_authorization").build();
+        assertEquals(MainApplicationStatus.PENDING_BRANCH_AUTHORIZATION, branchAuthFilter.resolveMainStatus());
+        assertNull(branchAuthFilter.resolveLegacyStatus());
+
+        ApplicationFilterDto adminAuthFilter = ApplicationFilterDto.builder().status("pending_admin_authorization").build();
+        assertEquals(MainApplicationStatus.PENDING_ADMIN_AUTHORIZATION, adminAuthFilter.resolveMainStatus());
+        assertNull(adminAuthFilter.resolveLegacyStatus());
+
+        ApplicationFilterDto legacyCombinedFilter = ApplicationFilterDto.builder().status("pending_authorization").build();
+        assertTrue(legacyCombinedFilter.isLegacyPendingAuthorizationFilter());
+        assertNull(legacyCombinedFilter.resolveMainStatus());
+        assertNull(legacyCombinedFilter.resolveLegacyStatus());
 
         ApplicationFilterDto sharedNameFilter = ApplicationFilterDto.builder().status("APPROVED").build();
         assertEquals(MainApplicationStatus.APPROVED, sharedNameFilter.resolveMainStatus());
@@ -318,7 +329,7 @@ class MainStatusWorkflowTest {
     }
 
     @Test
-    @DisplayName("6. ApplicationServiceImpl.getStatistics computes 6-status buckets accurately for branch & HO users")
+    @DisplayName("6. ApplicationServiceImpl.getStatistics computes split branch & admin auth buckets accurately")
     void testGetStatisticsSixBuckets() {
         List<Object[]> sampleRows = List.of(
                 new Object[]{ApplicationStatus.DRAFT, false, 2L},
@@ -339,6 +350,8 @@ class MainStatusWorkflowTest {
         Map<String, Long> branchStats = applicationService.getStatistics(maker);
         assertEquals(2L, branchStats.get("draft"));
         assertEquals(7L, branchStats.get("pendingAuthorization"));
+        assertEquals(3L, branchStats.get("pendingBranchAuthorization"));
+        assertEquals(4L, branchStats.get("pendingAdminAuthorization"));
         assertEquals(3L, branchStats.get("awaitingChecker"));
         assertEquals(4L, branchStats.get("awaitingPosAdmin"));
         assertEquals(5L, branchStats.get("approved"));
@@ -352,6 +365,8 @@ class MainStatusWorkflowTest {
         Map<String, Long> hoStats = applicationService.getStatistics(posAdmin);
         assertEquals(0L, hoStats.get("draft"));
         assertEquals(4L, hoStats.get("pendingAuthorization")); // only AUTHORIZED_BY_BRANCH
+        assertEquals(0L, hoStats.get("pendingBranchAuthorization"));
+        assertEquals(4L, hoStats.get("pendingAdminAuthorization"));
         assertEquals(0L, hoStats.get("awaitingChecker"));
         assertEquals(4L, hoStats.get("awaitingPosAdmin"));
         assertEquals(5L, hoStats.get("approved"));
@@ -507,6 +522,57 @@ class MainStatusWorkflowTest {
         assertTrue(preAuth.value().contains("BRANCH_MAKER"));
         assertTrue(preAuth.value().contains("BRANCH_CHECKER"));
         assertTrue(preAuth.value().contains("POS_ADMIN"));
+    }
+
+    @Test
+    @DisplayName("10. Branch & POS Admin authorization/rejection roles are strictly separated and POS Admin rejection details populate for Maker")
+    void testStageSeparationAndPosAdminRejectionAttribution() {
+        when(applicationRepository.findById(application.getId())).thenReturn(Optional.of(application));
+
+        // At SUBMITTED: POS Admin cannot authorize branch stage or reject at branch stage
+        application.setStatus(ApplicationStatus.SUBMITTED);
+        assertThrows(BusinessException.class, () -> applicationService.authorizeByBranch(application.getId(), posAdmin));
+        assertThrows(BusinessException.class, () -> applicationService.rejectApplication(application.getId(), "Cannot reject here", posAdmin));
+        assertThrows(BusinessException.class, () -> applicationService.approveApplication(application.getId(), posAdmin));
+
+        // Branch Checker authorizes SUBMITTED -> AUTHORIZED_BY_BRANCH
+        applicationService.authorizeByBranch(application.getId(), checker);
+        assertEquals(ApplicationStatus.AUTHORIZED_BY_BRANCH, application.getStatus());
+
+        // At AUTHORIZED_BY_BRANCH: Branch Checker cannot approve or reject at POS Admin stage
+        assertThrows(BusinessException.class, () -> applicationService.approveApplication(application.getId(), checker));
+        assertThrows(BusinessException.class, () -> applicationService.rejectApplication(application.getId(), "Too late for checker", checker));
+
+        // POS Admin rejects at AUTHORIZED_BY_BRANCH -> REJECTED (returned to Maker)
+        applicationService.rejectApplication(application.getId(), "TIN certificate mismatch", posAdmin);
+        assertEquals(ApplicationStatus.REJECTED, application.getStatus());
+        assertEquals("TIN certificate mismatch", application.getRejectionReason());
+
+        BqrApplicationStatusHistory rejectHistory = BqrApplicationStatusHistory.builder()
+                .application(application)
+                .fromStatus(ApplicationStatus.AUTHORIZED_BY_BRANCH.name())
+                .toStatus(ApplicationStatus.REJECTED.name())
+                .action("REJECT")
+                .remarks("[POS Admin] TIN certificate mismatch")
+                .changedBy(posAdmin)
+                .changedAt(LocalDateTime.now())
+                .build();
+
+        when(statusHistoryRepository.findFirstByApplicationIdAndActionOrderByChangedAtDesc(application.getId(), "AUTHORIZE_BRANCH"))
+                .thenReturn(null);
+        when(statusHistoryRepository.findFirstByApplicationIdAndActionOrderByChangedAtDesc(application.getId(), "APPROVE"))
+                .thenReturn(null);
+        when(statusHistoryRepository.findFirstByApplicationIdAndActionOrderByChangedAtDesc(application.getId(), "REJECT"))
+                .thenReturn(rejectHistory);
+        when(statusHistoryRepository.findByApplicationIdOrderByChangedAtDesc(application.getId()))
+                .thenReturn(List.of(rejectHistory));
+        when(applicationFormRepository.findByApplicationId(application.getId())).thenReturn(Optional.empty());
+
+        ApplicationResponseDto rejectedDto = applicationService.getApplicationById(application.getId(), maker);
+        assertEquals(MainApplicationStatus.DECLINED, rejectedDto.getResolvedMainStatus());
+        assertEquals("POS Admin HO", rejectedDto.getRejectedByFullName());
+        assertEquals("POS Admin", rejectedDto.getRejectedByStage());
+        assertEquals("Rejected by POS Admin (Returned to Maker)", rejectedDto.getActivityLogs().get(0).getTitle());
     }
 }
 

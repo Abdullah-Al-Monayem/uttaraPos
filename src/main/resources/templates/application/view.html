@@ -595,7 +595,7 @@
                         <!-- 2-Stage Approval Controls: Branch Checker & CD Admin -->
                         <div class="d-flex align-items-center gap-2">
                             <!-- Stage 1: Branch Checker / Manager Authorization for SUBMITTED applications or pending additional terminals -->
-                            <th:block sec:authorize="hasAnyAuthority('APP_CHECK') and !hasAnyAuthority('APP_APPROVE')">
+                            <th:block sec:authorize="hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER') and !hasAnyAuthority('APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN')">
                                 <button th:if="${app.status.name() == 'SUBMITTED' or (app.hasTerminalsPendingBranchAuth and app.status.name() != 'REJECTED' and app.status.name() != 'DRAFT')}"
                                     type="button" class="btn btn-brand-primary rounded-pill px-4 shadow-sm d-flex align-items-center gap-2 fw-semibold"
                                     data-bs-toggle="modal" data-bs-target="#authorizeBranchModal">
@@ -610,7 +610,7 @@
                             </th:block>
 
                             <!-- Stage 2: POS Admin Final Approval for AUTHORIZED_BY_BRANCH applications or pending additional terminals -->
-                            <th:block sec:authorize="hasAnyAuthority('APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')">
+                            <th:block sec:authorize="hasAnyAuthority('APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')">
                                 <button th:if="${app.status.name() == 'AUTHORIZED_BY_BRANCH' or (app.hasTerminalsPendingCdApproval and app.status.name() != 'REJECTED' and app.status.name() != 'DRAFT')}"
                                     type="button" class="btn btn-success rounded-pill px-4 shadow-sm d-flex align-items-center gap-2 fw-semibold"
                                     data-bs-toggle="modal" data-bs-target="#approveModal">
@@ -648,19 +648,27 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
 
-                    <!-- Rejection Alert Banner (if declined/rejected) -->
+                    <!-- Rejection Alert Banner (if declined/returned to maker) -->
                     <div th:if="${app.status.name() == 'REJECTED'}" class="alert alert-danger rounded-3 shadow-sm p-4 mb-3 border-danger">
                         <div class="d-flex align-items-start gap-3">
                             <div class="flex-grow-1">
-                                <h4 class="fw-bold text-danger mb-1">Application Declined / Returned</h4>
+                                <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                                    <h4 class="fw-bold text-danger mb-0"
+                                        th:text="${'Application Returned to Maker' + (app.rejectedByStage != null and !app.rejectedByStage.isBlank() ? ' by ' + app.rejectedByStage : '')}">
+                                        Application Returned to Maker
+                                    </h4>
+                                    <span th:if="${app.rejectedByFullName != null and !app.rejectedByFullName.isBlank()}"
+                                          class="badge bg-danger-lt text-danger border border-danger-subtle rounded-pill px-2.5 py-1 fw-semibold"
+                                          th:text="${'Rejected by: ' + app.rejectedByFullName}">Rejected by: POS Admin</span>
+                                </div>
                                 <p class="mb-2 text-dark fs-5" th:text="${app.rejectionReason != null and !app.rejectionReason.isBlank() ? app.rejectionReason : (app.remarks != null ? app.remarks : 'Reason not specified.')}">Reason not specified.</p>
                                 <div class="d-flex align-items-center gap-2 mt-2">
                                     <a th:href="@{/applications/{id}/edit(id=${app.id})}"
-                                        sec:authorize="hasAnyAuthority('APP_EDIT') and !hasAnyAuthority('APP_CHECK')"
+                                        sec:authorize="hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER') and !hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')"
                                         class="btn btn-sm btn-danger px-3 shadow-sm">
                                         Edit &amp; Resubmit Application
                                     </a>
-                                    <button sec:authorize="hasAnyAuthority('APP_DELETE') and !hasAnyAuthority('APP_CHECK')"
+                                    <button sec:authorize="hasAnyAuthority('APP_DELETE') and !hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')"
                                         type="button" class="btn btn-sm btn-outline-danger px-3 shadow-sm"
                                         data-bs-toggle="modal" data-bs-target="#deleteDraftModal">
                                         Delete Application
@@ -695,7 +703,7 @@
                                             <i class="bi bi-clipboard"></i> <span>Copy</span>
                                         </button>
                                         <div th:replace="~{fragments/status :: mainBadge(${app.resolvedMainStatus})}"></div>
-                                        <span th:if="${app.subStatusDisplayName != null and !app.subStatusDisplayName.isBlank() and (app.resolvedMainStatus.name() == 'PENDING_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PROCESSING')}"
+                                        <span th:if="${app.subStatusDisplayName != null and !app.subStatusDisplayName.isBlank() and (app.resolvedMainStatus.name() == 'PENDING_BRANCH_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PENDING_ADMIN_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PROCESSING')}"
                                               class="badge bg-light text-dark border rounded-pill px-2.5 py-1 fw-semibold" style="font-size: 0.78rem;"
                                               th:text="${app.subStatusDisplayName}">Awaiting Branch Checker</span>
                                         <span th:if="${app.additionalTerminalRequest}" class="badge bg-azure-lt text-azure border border-azure-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.8rem;" th:text="${app.newTerminalBadgeText}">+1 New Terminal</span>
@@ -725,14 +733,14 @@
                                         </th:block>
 
                                         <a th:if="${app.status.name() == 'REJECTED' or app.status.name() == 'SUBMITTED' or app.status.name() == 'DRAFT'}"
-                                            sec:authorize="hasAnyAuthority('APP_EDIT') and !hasAnyAuthority('APP_CHECK')"
+                                            sec:authorize="hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER') and !hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')"
                                             th:href="@{/applications/{id}/edit(id=${app.id})}"
                                             class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1.5 shadow-sm px-3 py-1.5 fw-semibold">
                                             <i class="bi bi-pencil-square"></i> <span>Edit Details</span>
                                         </a>
 
                                         <form th:if="${app.status.name() == 'DRAFT'}"
-                                            sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT') and !hasAnyAuthority('APP_CHECK')"
+                                            sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT') and !hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')"
                                             th:action="@{/applications/{id}/submit-draft(id=${app.id})}"
                                             method="post" class="d-inline">
                                             <button type="submit" class="btn btn-sm btn-brand-primary shadow-sm px-3 py-1.5 fw-semibold">
@@ -741,7 +749,7 @@
                                         </form>
 
                                         <button th:if="${app.status.name() == 'DRAFT' or app.status.name() == 'REJECTED'}"
-                                            sec:authorize="hasAnyAuthority('APP_DELETE') and !hasAnyAuthority('APP_CHECK')"
+                                            sec:authorize="hasAnyAuthority('APP_DELETE') and !hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')"
                                             type="button" class="btn btn-outline-danger btn-sm px-3 py-1.5 shadow-sm fw-semibold"
                                             data-bs-toggle="modal" data-bs-target="#deleteDraftModal">
                                             <i class="bi bi-trash3 me-1"></i> Delete
@@ -774,15 +782,17 @@
                                 </div>
                             </div>
 
-                            <!-- Application Status Lifecycle (6-Status Business Flow + Processing Activities) -->
+                            <!-- Application Status Lifecycle (Separated Branch & Admin Authorization + Processing Activities) -->
                             <div class="lifecycle-track-card"
                                  th:with="mainSt=${app.resolvedMainStatus != null ? app.resolvedMainStatus.name() : 'DRAFT'},
                                           isDraft=${mainSt == 'DRAFT'},
-                                          isPending=${mainSt == 'PENDING_AUTHORIZATION'},
+                                          isBranchAuth=${mainSt == 'PENDING_BRANCH_AUTHORIZATION'},
+                                          isAdminAuth=${mainSt == 'PENDING_ADMIN_AUTHORIZATION'},
                                           isApproved=${mainSt == 'APPROVED'},
                                           isDeclined=${mainSt == 'DECLINED'},
                                           isProcessing=${mainSt == 'PROCESSING'},
-                                          isCompleted=${mainSt == 'COMPLETED'}">
+                                          isCompleted=${mainSt == 'COMPLETED'},
+                                          rejectedAtAdmin=${isDeclined and 'POS Admin'.equals(app.rejectedByStage)}">
                                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                                     <div class="d-flex align-items-center gap-2">
                                         <i class="bi bi-diagram-3-fill fs-5" style="color: #006A4E;"></i>
@@ -805,21 +815,37 @@
                                         </div>
                                     </div>
 
-                                    <!-- Stage 2: Pending Authorization -->
+                                    <!-- Stage 2: Branch Authorization -->
                                     <div class="lifecycle-node"
-                                         th:classappend="${isPending ? 'is-current' : (!isDraft ? 'is-done' : '')}">
+                                         th:classappend="${isBranchAuth ? 'is-current' : ((isAdminAuth or isApproved or isProcessing or isCompleted or rejectedAtAdmin) ? 'is-done' : (isDeclined ? 'is-declined' : ''))}">
                                         <span class="lifecycle-node-icon"
-                                              th:classappend="${isPending ? 'bg-primary text-white' : (!isDraft ? 'bg-success text-white' : 'bg-light text-muted border')}">
-                                            <i class="bi" th:classappend="${isPending ? 'bi-hourglass-split' : (!isDraft ? 'bi-check2' : 'bi-shield-check')}"></i>
+                                              th:classappend="${isBranchAuth ? 'bg-primary text-white' : ((isAdminAuth or isApproved or isProcessing or isCompleted or rejectedAtAdmin) ? 'bg-success text-white' : (isDeclined ? 'bg-danger text-white' : 'bg-light text-muted border'))}">
+                                            <i class="bi" th:classappend="${isBranchAuth ? 'bi-shield-check' : ((isAdminAuth or isApproved or isProcessing or isCompleted or rejectedAtAdmin) ? 'bi-check2' : (isDeclined ? 'bi-x-lg' : 'bi-shield-check'))}"></i>
                                         </span>
                                         <div class="min-w-0">
-                                            <div class="fw-bold text-dark small">2. Pending Authorization</div>
-                                            <div class="text-muted text-wrap" style="font-size: 0.74rem;"
-                                                 th:text="${isPending and app.subStatusDisplayName != null ? app.subStatusDisplayName : 'Checker → POS Admin'}">Checker → POS Admin</div>
+                                            <div class="fw-bold small" th:classappend="${isDeclined and !rejectedAtAdmin ? 'text-danger' : 'text-dark'}">2. Branch Authorization</div>
+                                            <div class="text-wrap" style="font-size: 0.74rem;"
+                                                 th:classappend="${isDeclined and !rejectedAtAdmin ? 'text-danger' : 'text-muted'}"
+                                                 th:text="${(isDeclined and !rejectedAtAdmin) ? 'Returned by Branch Checker' : ((isAdminAuth or isApproved or isProcessing or isCompleted or rejectedAtAdmin) and app.authorizedByFullName != null ? 'By ' + app.authorizedByFullName : 'Action: Branch Checker')}">Action: Branch Checker</div>
                                         </div>
                                     </div>
 
-                                    <!-- Stage 3: Approved OR Declined -->
+                                    <!-- Stage 3: POS Admin Authorization -->
+                                    <div class="lifecycle-node"
+                                         th:classappend="${isAdminAuth ? 'is-current' : ((isApproved or isProcessing or isCompleted) ? 'is-done' : (rejectedAtAdmin ? 'is-declined' : ''))}">
+                                        <span class="lifecycle-node-icon"
+                                              th:classappend="${isAdminAuth ? 'bg-primary text-white' : ((isApproved or isProcessing or isCompleted) ? 'bg-success text-white' : (rejectedAtAdmin ? 'bg-danger text-white' : 'bg-light text-muted border'))}">
+                                            <i class="bi" th:classappend="${isAdminAuth ? 'bi-hourglass-split' : ((isApproved or isProcessing or isCompleted) ? 'bi-check2' : (rejectedAtAdmin ? 'bi-x-lg' : 'bi-hourglass-split'))}"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="fw-bold small" th:classappend="${rejectedAtAdmin ? 'text-danger' : 'text-dark'}">3. POS Admin Authorization</div>
+                                            <div class="text-wrap" style="font-size: 0.74rem;"
+                                                 th:classappend="${rejectedAtAdmin ? 'text-danger' : 'text-muted'}"
+                                                 th:text="${rejectedAtAdmin ? 'Returned by POS Admin' : 'Action: POS Admin (HO)'}">Action: POS Admin (HO)</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Stage 4: Approved OR Declined -->
                                     <div th:if="${!isDeclined}" class="lifecycle-node"
                                          th:classappend="${isApproved ? 'is-current' : ((isProcessing or isCompleted) ? 'is-done' : '')}">
                                         <span class="lifecycle-node-icon"
@@ -827,21 +853,21 @@
                                             <i class="bi" th:classappend="${(isProcessing or isCompleted) ? 'bi-check2' : 'bi-check-circle'}"></i>
                                         </span>
                                         <div class="min-w-0">
-                                            <div class="fw-bold text-dark small">3. Approved</div>
+                                            <div class="fw-bold text-dark small">4. Approved</div>
                                             <div class="text-muted" style="font-size: 0.74rem;">Action: POS Admin (HO)</div>
                                         </div>
                                     </div>
                                     <div th:if="${isDeclined}" class="lifecycle-node is-declined">
                                         <span class="lifecycle-node-icon bg-danger text-white">
-                                            <i class="bi bi-x-lg"></i>
+                                            <i class="bi bi-arrow-return-left"></i>
                                         </span>
                                         <div class="min-w-0">
-                                            <div class="fw-bold text-danger small">3. Declined</div>
-                                            <div class="text-danger" style="font-size: 0.74rem;">Needs correction &amp; resubmit</div>
+                                            <div class="fw-bold text-danger small">4. Returned to Maker</div>
+                                            <div class="text-danger" style="font-size: 0.74rem;">Edit &amp; resubmit to Branch</div>
                                         </div>
                                     </div>
 
-                                    <!-- Stage 4: Processing -->
+                                    <!-- Stage 5: Processing -->
                                     <div class="lifecycle-node"
                                          th:classappend="${isProcessing ? 'is-current-processing' : (isCompleted ? 'is-done' : '')}">
                                         <span class="lifecycle-node-icon"
@@ -850,13 +876,13 @@
                                             <i class="bi" th:classappend="${isCompleted ? 'bi-check2' : 'bi-gear-wide-connected'}"></i>
                                         </span>
                                         <div class="min-w-0">
-                                            <div class="fw-bold text-dark small">4. Processing</div>
+                                            <div class="fw-bold text-dark small">5. Processing</div>
                                             <div class="text-muted text-wrap" style="font-size: 0.74rem;"
                                                  th:text="${isProcessing and app.subStatusDisplayName != null ? app.subStatusDisplayName : 'POS Team / ITCL (6 steps)'}">POS Team / ITCL (6 steps)</div>
                                         </div>
                                     </div>
 
-                                    <!-- Stage 5: Completed -->
+                                    <!-- Stage 6: Completed -->
                                     <div class="lifecycle-node"
                                          th:classappend="${isCompleted ? 'is-current-completed' : ''}">
                                         <span class="lifecycle-node-icon"
@@ -865,7 +891,7 @@
                                             <i class="bi bi-check2-all"></i>
                                         </span>
                                         <div class="min-w-0">
-                                            <div class="fw-bold small" th:classappend="${isCompleted ? 'text-success' : 'text-dark'}">5. Completed</div>
+                                            <div class="fw-bold small" th:classappend="${isCompleted ? 'text-success' : 'text-dark'}">6. Completed</div>
                                             <div class="text-muted" style="font-size: 0.74rem;">Signed Acknowledgement</div>
                                         </div>
                                     </div>

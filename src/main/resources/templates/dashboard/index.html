@@ -208,9 +208,9 @@
 
                         <!-- SCENARIO 2: HEAD OFFICE / CD ADMIN / OPERATIONS -->
                         <th:block th:if="${!isSuperAdmin and isCdAdmin}">
-                            <!-- 1. Pending Authorization (Awaiting POS Admin) -->
+                            <!-- 1. POS Admin Authorization (Awaiting POS Admin) -->
                             <div class="col-6 col-md-3 col-xl-3">
-                                <a th:href="@{/applications(status='PENDING_AUTHORIZATION')}" class="text-decoration-none d-block h-100">
+                                <a th:href="@{/applications(status='PENDING_ADMIN_AUTHORIZATION')}" class="text-decoration-none d-block h-100">
                                     <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden metric-card h-100"
                                          style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
                                         <div class="position-absolute bottom-0 end-0 pe-2.5 pb-1" style="opacity: 0.12;">
@@ -219,9 +219,9 @@
                                         <div class="card-body p-3 p-xl-4 position-relative z-1">
                                             <div class="d-flex align-items-center mb-2">
                                                 <span class="avatar rounded-circle text-white shadow-sm" style="width: 26px; height: 26px; min-width: 26px; background-color: #4338CA;"><i class="bi bi-hourglass-split" style="font-size: 0.78rem;"></i></span>
-                                                <span class="ms-2 fw-semibold text-muted text-uppercase tracking-wide text-truncate" style="font-size: 0.72rem;">Pending Authorization</span>
+                                                <span class="ms-2 fw-semibold text-muted text-uppercase tracking-wide text-truncate" style="font-size: 0.72rem;">POS Admin Auth</span>
                                             </div>
-                                            <div class="metric-number fw-bolder mb-0" style="color: #4338CA;" th:text="${stats != null and stats['awaitingPosAdmin'] != null ? stats['awaitingPosAdmin'] : (stats != null and stats['pendingAuthorization'] != null ? stats['pendingAuthorization'] : 0)}">0</div>
+                                            <div class="metric-number fw-bolder mb-0" style="color: #4338CA;" th:text="${stats != null and stats['awaitingPosAdmin'] != null ? stats['awaitingPosAdmin'] : (stats != null and stats['pendingAdminAuthorization'] != null ? stats['pendingAdminAuthorization'] : 0)}">0</div>
                                             <div class="text-muted small mt-1" style="font-size: 0.72rem;">Awaiting POS Admin review</div>
                                         </div>
                                     </div>
@@ -289,10 +289,10 @@
                             </div>
                         </th:block>
 
-                        <!-- SCENARIO 3: BRANCH USER (MAKER / CHECKER) - 5 CARDS: Draft, Pending Auth, Processing, Declined, Completed -->
+                        <!-- SCENARIO 3: BRANCH USER (MAKER / CHECKER) - 6 CARDS: Draft, Branch Auth, Admin Auth, Processing, Declined, Completed -->
                         <th:block th:if="${!isSuperAdmin and !isCdAdmin}">
                             <!-- 1. Draft -->
-                            <div class="col-6 col-md-4 col-xl" style="min-width: 195px;">
+                            <div class="col-6 col-md-4 col-xl" style="min-width: 170px;">
                                 <a th:href="@{/applications(status='DRAFT')}" class="text-decoration-none d-block h-100">
                                     <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden metric-card h-100"
                                          style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
@@ -310,9 +310,28 @@
                                 </a>
                             </div>
 
-                            <!-- 2. Pending Authorization -->
-                            <div class="col-6 col-md-4 col-xl" style="min-width: 195px;">
-                                <a th:href="@{/applications(status='PENDING_AUTHORIZATION')}" class="text-decoration-none d-block h-100">
+                            <!-- 2. Branch Authorization -->
+                            <div class="col-6 col-md-4 col-xl" style="min-width: 170px;">
+                                <a th:href="@{/applications(status='PENDING_BRANCH_AUTHORIZATION')}" class="text-decoration-none d-block h-100">
+                                    <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden metric-card h-100"
+                                         style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
+                                        <div class="position-absolute bottom-0 end-0 pe-2.5 pb-1" style="opacity: 0.12;">
+                                            <i class="bi bi-shield-check" style="font-size: 3.2rem; line-height: 1; color: #7C3AED;"></i>
+                                        </div>
+                                        <div class="card-body p-3 p-xl-3.5 position-relative z-1">
+                                            <div class="d-flex align-items-center mb-2">
+                                                <span class="avatar rounded-circle text-white shadow-sm" style="width: 26px; height: 26px; min-width: 26px; background-color: #7C3AED;"><i class="bi bi-shield-check" style="font-size: 0.78rem;"></i></span>
+                                                <span class="ms-2 fw-semibold text-muted text-uppercase tracking-wide text-truncate" style="font-size: 0.72rem;">Branch Auth</span>
+                                            </div>
+                                            <div class="metric-number fw-bolder mb-0" style="color: #7C3AED;" th:text="${stats != null and stats['awaitingChecker'] != null ? stats['awaitingChecker'] : 0}">0</div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- 3. POS Admin Authorization -->
+                            <div class="col-6 col-md-4 col-xl" style="min-width: 170px;">
+                                <a th:href="@{/applications(status='PENDING_ADMIN_AUTHORIZATION')}" class="text-decoration-none d-block h-100">
                                     <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden metric-card h-100"
                                          style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
                                         <div class="position-absolute bottom-0 end-0 pe-2.5 pb-1" style="opacity: 0.12;">
@@ -321,16 +340,16 @@
                                         <div class="card-body p-3 p-xl-3.5 position-relative z-1">
                                             <div class="d-flex align-items-center mb-2">
                                                 <span class="avatar rounded-circle text-white shadow-sm" style="width: 26px; height: 26px; min-width: 26px; background-color: #4338CA;"><i class="bi bi-hourglass-split" style="font-size: 0.78rem;"></i></span>
-                                                <span class="ms-2 fw-semibold text-muted text-uppercase tracking-wide text-truncate" style="font-size: 0.72rem;">Pending Auth</span>
+                                                <span class="ms-2 fw-semibold text-muted text-uppercase tracking-wide text-truncate" style="font-size: 0.72rem;">Admin Auth</span>
                                             </div>
-                                            <div class="metric-number fw-bolder mb-0" style="color: #4338CA;" th:text="${stats != null and stats['pendingAuthorization'] != null ? stats['pendingAuthorization'] : 0}">0</div>
+                                            <div class="metric-number fw-bolder mb-0" style="color: #4338CA;" th:text="${stats != null and stats['awaitingPosAdmin'] != null ? stats['awaitingPosAdmin'] : 0}">0</div>
                                         </div>
                                     </div>
                                 </a>
                             </div>
 
-                            <!-- 3. Processing -->
-                            <div class="col-6 col-md-4 col-xl" style="min-width: 195px;">
+                            <!-- 4. Processing -->
+                            <div class="col-6 col-md-4 col-xl" style="min-width: 170px;">
                                 <a th:href="@{/applications(status='PROCESSING')}" class="text-decoration-none d-block h-100">
                                     <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden metric-card h-100"
                                          style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
@@ -348,8 +367,8 @@
                                 </a>
                             </div>
 
-                            <!-- 4. Declined -->
-                            <div class="col-6 col-md-4 col-xl" style="min-width: 195px;">
+                            <!-- 5. Declined -->
+                            <div class="col-6 col-md-4 col-xl" style="min-width: 170px;">
                                 <a th:href="@{/applications(status='DECLINED')}" class="text-decoration-none d-block h-100">
                                     <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden metric-card h-100"
                                          style="background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);">
@@ -367,8 +386,8 @@
                                 </a>
                             </div>
 
-                            <!-- 5. Completed -->
-                            <div class="col-6 col-md-4 col-xl" style="min-width: 195px;">
+                            <!-- 6. Completed -->
+                            <div class="col-6 col-md-4 col-xl" style="min-width: 170px;">
                                 <a th:href="@{/applications(status='COMPLETED')}" class="text-decoration-none d-block h-100">
                                     <div class="card card-sm shadow-sm rounded-4 border-0 position-relative overflow-hidden metric-card h-100"
                                          style="background: linear-gradient(135deg, #006A4E 0%, #004D3A 100%); color: white;">
@@ -456,7 +475,7 @@
                                                                 <i class="bi bi-x-circle-fill me-1" style="font-size: 0.75rem;"></i><span th:text="${app.rejectedTerminalBadgeText}">1 Terminal Rejected</span>
                                                             </span>
                                                         </div>
-                                                        <div th:if="${app.subStatusDisplayName != null and !app.subStatusDisplayName.isBlank() and (app.resolvedMainStatus.name() == 'PENDING_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PROCESSING')}"
+                                                        <div th:if="${app.subStatusDisplayName != null and !app.subStatusDisplayName.isBlank() and (app.resolvedMainStatus.name() == 'PENDING_BRANCH_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PENDING_ADMIN_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PROCESSING')}"
                                                              class="text-muted fw-medium text-truncate" style="font-size: 0.72rem; max-width: 100%;"
                                                              th:title="${app.subStatusDisplayName}" th:text="${app.subStatusDisplayName}">Step 1/6 · ITCL Form Generated</div>
                                                     </div>
@@ -472,12 +491,14 @@
                                                                     <i class="bi bi-eye me-2 text-primary"></i> View Details
                                                                 </a>
                                                             </li>
-                                                            <li th:if="${app.status != null and app.status.name() == 'SUBMITTED'}" sec:authorize="hasAuthority('APP_AUTHORIZE')">
+                                                            <li th:if="${app.status != null and app.status.name() == 'SUBMITTED'}"
+                                                                sec:authorize="hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER') and !hasAnyAuthority('APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN')">
                                                                 <a class="dropdown-item py-2 text-info fw-semibold" th:href="@{/applications/{id}(id=${app.id})}">
                                                                     <i class="bi bi-patch-check-fill me-2 text-info"></i> Review &amp; Authorize
                                                                 </a>
                                                             </li>
-                                                            <li th:if="${app.status != null and app.status.name() == 'REJECTED'}" sec:authorize="hasAnyAuthority('APP_EDIT')">
+                                                            <li th:if="${app.status != null and app.status.name() == 'REJECTED'}"
+                                                                sec:authorize="hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER') and !hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')">
                                                                 <a class="dropdown-item py-2 text-danger fw-semibold" th:href="@{/applications/{id}/edit(id=${app.id})}">
                                                                     <i class="bi bi-arrow-repeat me-2"></i> Fix &amp; Resubmit
                                                                 </a>

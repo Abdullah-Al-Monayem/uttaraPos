@@ -166,10 +166,10 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
 
-                    <!-- Status Filter Cards (6 Main Lifecycle Statuses) -->
+                    <!-- Status Filter Cards (7 Main Lifecycle Statuses) -->
                     <div class="mb-4" th:if="${statistics != null}"
                          th:with="activeMainStatus=${filter != null ? filter.resolveMainStatus() : null}">
-                        <div class="row g-2.5 row-cols-2 row-cols-sm-3 row-cols-lg-6">
+                        <div class="row g-2.5 row-cols-2 row-cols-sm-4 row-cols-xl">
 
                             <!-- 1. DRAFT -->
                             <div class="col">
@@ -190,18 +190,37 @@
                                 </a>
                             </div>
 
-                            <!-- 2. PENDING AUTHORIZATION -->
+                            <!-- 2. BRANCH AUTHORIZATION -->
                             <div class="col">
-                                <a th:href="@{/applications(status='PENDING_AUTHORIZATION', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                <a th:href="@{/applications(status='PENDING_BRANCH_AUTHORIZATION', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
                                     <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
-                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'PENDING_AUTHORIZATION' ? 'border: 2px solid #4338CA !important; box-shadow: 0 4px 16px rgba(67,56,202,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'PENDING_BRANCH_AUTHORIZATION' ? 'border: 2px solid #7C3AED !important; box-shadow: 0 4px 16px rgba(124,58,237,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="status-icon-wrap text-white" style="background-color: #7C3AED;">
+                                                <i class="bi bi-shield-check" style="font-size: 13px;"></i>
+                                            </span>
+                                            <span class="status-title text-secondary text-truncate">BRANCH AUTH</span>
+                                        </div>
+                                        <div class="status-count" style="color: #7C3AED;" th:text="${statistics['awaitingChecker'] != null ? statistics['awaitingChecker'] : 0}">0</div>
+                                        <div class="status-watermark">
+                                            <i class="bi bi-shield-check" style="color: #7C3AED;"></i>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+
+                            <!-- 3. POS ADMIN AUTHORIZATION -->
+                            <div class="col">
+                                <a th:href="@{/applications(status='PENDING_ADMIN_AUTHORIZATION', size=${pageSize}, search=${filter != null ? filter.search : null}, zoneName=${filter != null ? filter.zoneName : null}, branchId=${filter != null ? filter.branchId : null}, date=${filter != null ? filter.date : null}, sortOrder=${filter != null ? filter.sortOrder : null})}" class="text-decoration-none d-block h-100">
+                                    <div class="card app-status-card shadow-sm rounded-4 h-100 border position-relative overflow-hidden transition-all bg-white"
+                                         th:style="${activeMainStatus != null and activeMainStatus.name() == 'PENDING_ADMIN_AUTHORIZATION' ? 'border: 2px solid #4338CA !important; box-shadow: 0 4px 16px rgba(67,56,202,0.18) !important;' : 'border: 1px solid #e2e8f0;'}">
                                         <div class="d-flex align-items-center gap-2 mb-2">
                                             <span class="status-icon-wrap text-white" style="background-color: #4338CA;">
                                                 <i class="bi bi-hourglass-split" style="font-size: 13px;"></i>
                                             </span>
-                                            <span class="status-title text-secondary text-truncate">PENDING AUTH</span>
+                                            <span class="status-title text-secondary text-truncate">ADMIN AUTH</span>
                                         </div>
-                                        <div class="status-count" style="color: #4338CA;" th:text="${statistics['pendingAuthorization'] != null ? statistics['pendingAuthorization'] : 0}">0</div>
+                                        <div class="status-count" style="color: #4338CA;" th:text="${statistics['awaitingPosAdmin'] != null ? statistics['awaitingPosAdmin'] : 0}">0</div>
                                         <div class="status-watermark">
                                             <i class="bi bi-hourglass-split" style="color: #4338CA;"></i>
                                         </div>
@@ -465,7 +484,7 @@
                                         <td class="py-2.5 text-center">
                                             <div class="d-flex flex-column align-items-center gap-1">
                                                 <div th:replace="~{fragments/status :: mainBadge(${app.resolvedMainStatus})}"></div>
-                                                <div th:if="${app.subStatusDisplayName != null and !app.subStatusDisplayName.isBlank() and (app.resolvedMainStatus.name() == 'PENDING_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PROCESSING')}"
+                                                <div th:if="${app.subStatusDisplayName != null and !app.subStatusDisplayName.isBlank() and (app.resolvedMainStatus.name() == 'PENDING_BRANCH_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PENDING_ADMIN_AUTHORIZATION' or app.resolvedMainStatus.name() == 'PROCESSING')}"
                                                      class="text-muted fw-medium text-wrap" style="font-size: 0.71rem; max-width: 190px; line-height: 1.2;"
                                                      th:text="${app.subStatusDisplayName}">Step 1/6 · ITCL Form Generated</div>
                                                 <span th:if="${app.additionalTerminalRequest}" class="badge bg-azure-lt text-azure border border-azure-subtle rounded-pill px-2 py-0.5 fw-bold d-inline-flex align-items-center" style="font-size: 0.70rem;" th:title="${app.newTerminalBadgeText + ' waiting for authorization'}">
@@ -495,7 +514,8 @@
                                                     </li>
 
                                                     <!-- 2. For Branch Checker: Review & Authorize -->
-                                                    <li th:if="${app.status != null and app.status.name() == 'SUBMITTED'}" sec:authorize="hasAuthority('APP_AUTHORIZE')">
+                                                    <li th:if="${app.status != null and app.status.name() == 'SUBMITTED'}"
+                                                        sec:authorize="hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER') and !hasAnyAuthority('APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN')">
                                                         <a class="dropdown-item py-2 fw-semibold text-info" th:href="@{/applications/{id}(id=${app.id})}">
                                                             <i class="bi bi-patch-check-fill me-2 text-info"></i> Review &amp; Authorize
                                                         </a>
@@ -503,7 +523,7 @@
 
                                                     <!-- 3. For Branch Maker / Admin: Edit & Fix Application -->
                                                     <li th:if="${app.status != null and (app.status.name() == 'DRAFT' or app.status.name() == 'REJECTED' or app.status.name() == 'SUBMITTED')}"
-                                                        sec:authorize="hasAuthority('APP_EDIT')">
+                                                        sec:authorize="hasAnyAuthority('APP_EDIT', 'BRANCH_MAKER', 'ROLE_BRANCH_MAKER') and !hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')">
                                                         <a class="dropdown-item py-2" th:href="@{/applications/{id}/edit(id=${app.id})}"
                                                            th:classappend="${app.status.name() == 'REJECTED' ? 'text-danger fw-semibold' : 'text-primary'}">
                                                             <i class="bi me-2" th:classappend="${app.status.name() == 'REJECTED' ? 'bi-arrow-repeat text-danger' : 'bi-pencil-square text-primary'}"></i>
@@ -512,7 +532,8 @@
                                                     </li>
 
                                                     <!-- 4. For Branch Maker / Admin: Submit Draft -->
-                                                    <li th:if="${app.status != null and app.status.name() == 'DRAFT'}" sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT')">
+                                                    <li th:if="${app.status != null and app.status.name() == 'DRAFT'}"
+                                                        sec:authorize="hasAnyAuthority('APP_CREATE', 'APP_EDIT') and !hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')">
                                                         <form th:action="@{/applications/{id}/submit-draft(id=${app.id})}" method="post" class="m-0 p-0">
                                                             <button type="submit" class="dropdown-item py-2 text-success fw-semibold">
                                                                 <i class="bi bi-send-fill me-2 text-success"></i> Submit for Approval

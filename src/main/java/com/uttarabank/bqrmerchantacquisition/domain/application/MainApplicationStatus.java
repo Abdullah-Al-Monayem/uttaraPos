@@ -7,10 +7,16 @@ public enum MainApplicationStatus {
             "Maker",
             "bi-pencil-square"
     ),
-    PENDING_AUTHORIZATION(
-            "Pending Authorization",
-            "Application has been submitted and is awaiting Checker / POS Admin review and authorization.",
-            "Checker / POS Admin",
+    PENDING_BRANCH_AUTHORIZATION(
+            "Branch Authorization",
+            "Application has been submitted by Maker and is awaiting Branch Checker review and authorization.",
+            "Branch Checker",
+            "bi-shield-check"
+    ),
+    PENDING_ADMIN_AUTHORIZATION(
+            "POS Admin Authorization",
+            "Application has been authorized by Branch Checker and is awaiting POS Admin approval.",
+            "POS Admin",
             "bi-hourglass-split"
     ),
     APPROVED(
@@ -21,8 +27,8 @@ public enum MainApplicationStatus {
     ),
     DECLINED(
             "Declined",
-            "Application has been declined/rejected. The process ends unless edited and resubmitted.",
-            "Checker / POS Admin",
+            "Application has been declined/returned to Maker. Maker can edit and resubmit it.",
+            "Maker",
             "bi-x-circle-fill"
     ),
     PROCESSING(
@@ -71,7 +77,8 @@ public enum MainApplicationStatus {
             return DRAFT;
         }
         return switch (status) {
-            case SUBMITTED, AUTHORIZED_BY_BRANCH -> PENDING_AUTHORIZATION;
+            case SUBMITTED -> PENDING_BRANCH_AUTHORIZATION;
+            case AUTHORIZED_BY_BRANCH -> PENDING_ADMIN_AUTHORIZATION;
             case REJECTED -> DECLINED;
             case APPROVED -> processingSubStatus != null ? PROCESSING : APPROVED;
             case SENT_TO_VENDOR, DISPATCHED, RECEIVED_BY_BRANCH, QR_CODE_UPLOADED -> PROCESSING;
@@ -97,7 +104,7 @@ public enum MainApplicationStatus {
             }
             case ACKNOWLEDGMENT_UPLOADED -> "Signed Acknowledgement Uploaded · Pending Activation";
             case QR_CODE_DOWNLOADED -> "Signed Acknowledgement Verified · Active";
-            case REJECTED -> "Declined · Needs Correction";
+            case REJECTED -> "Returned to Maker · Edit & Resubmit";
             default -> status.getDisplayName();
         };
     }

@@ -254,4 +254,43 @@ class ApplicationWorkflowServiceTest {
             workflowService.approve(application, cdAdmin);
         });
     }
+
+    @Test
+    @DisplayName("12. POS Admin cannot approve SUBMITTED application directly without Branch Checker authorization")
+    void testCannotBypassBranchAuthorization() {
+        application.setStatus(ApplicationStatus.SUBMITTED);
+        terminal.setStatus(TerminalStatus.PENDING_APPROVAL);
+
+        assertThrows(BusinessException.class, () -> workflowService.approve(application, cdAdmin));
+    }
+
+    @Test
+    @DisplayName("13. POS Admin rejects -> Maker resubmits (clears reason) -> Branch Checker authorizes -> POS Admin approves")
+    void testPosAdminRejectBackToMakerEditAndResubmitFlow() {
+        application.setStatus(ApplicationStatus.AUTHORIZED_BY_BRANCH);
+        terminal.setStatus(TerminalStatus.AUTHORIZED_BY_BRANCH);
+
+        workflowService.reject(application, "Invalid NID scan", cdAdmin);
+        assertEquals(ApplicationStatus.REJECTED, application.getStatus());
+        assertEquals("Invalid NID scan", application.getRejectionReason());
+        assertEquals(TerminalStatus.REJECTED, terminal.getStatus());
+        assertEquals("Invalid NID scan", terminal.getRejectionReason());
+
+        // Maker edits & resubmits -> returns to Branch Checker stage and clears rejection reason
+        workflowService.resubmit(application, maker);
+        assertEquals(ApplicationStatus.SUBMITTED, application.getStatus());
+        assertNull(application.getRejectionReason());
+        assertEquals(TerminalStatus.PENDING_APPROVAL, terminal.getStatus());
+        assertNull(terminal.getRejectionReason());
+
+        // Branch Checker re-verifies and authorizes
+        workflowService.authorizeByBranch(application, branchChecker);
+        assertEquals(ApplicationStatus.AUTHORIZED_BY_BRANCH, application.getStatus());
+        assertEquals(TerminalStatus.AUTHORIZED_BY_BRANCH, terminal.getStatus());
+
+        // POS Admin finally approves
+        workflowService.approve(application, cdAdmin);
+        assertEquals(ApplicationStatus.APPROVED, application.getStatus());
+        assertEquals(TerminalStatus.APPROVED, terminal.getStatus());
+    }
 }

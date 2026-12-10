@@ -782,7 +782,12 @@ public class ApplicationController {
             model.addAttribute("terminalTypes", terminalTypeRepository.findAll());
             model.addAttribute("paymentModes", getAvailablePaymentModes());
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
-            applicationRepository.findById(id).ifPresent(a -> model.addAttribute("appStatus", a.getStatus()));
+            applicationRepository.findById(id).ifPresent(a -> {
+                model.addAttribute("appStatus", a.getStatus());
+                model.addAttribute("rejectionReason",
+                        a.getRejectionReason() != null ? a.getRejectionReason()
+                                : (a.getStatus() == ApplicationStatus.REJECTED ? a.getRemarks() : null));
+            });
             model.addAttribute("activeMenu", "applications");
             return "application/edit";
         }
@@ -805,7 +810,12 @@ public class ApplicationController {
             model.addAttribute("terminalTypes", terminalTypeRepository.findAll());
             model.addAttribute("paymentModes", getAvailablePaymentModes());
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
-            applicationRepository.findById(id).ifPresent(a -> model.addAttribute("appStatus", a.getStatus()));
+            applicationRepository.findById(id).ifPresent(a -> {
+                model.addAttribute("appStatus", a.getStatus());
+                model.addAttribute("rejectionReason",
+                        a.getRejectionReason() != null ? a.getRejectionReason()
+                                : (a.getStatus() == ApplicationStatus.REJECTED ? a.getRemarks() : null));
+            });
             model.addAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
             model.addAttribute("activeMenu", "applications");
             return "application/edit";
@@ -901,6 +911,8 @@ public class ApplicationController {
             model.addAttribute("paymentModes", getAvailablePaymentModes());
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
             model.addAttribute("appStatus", ApplicationStatus.REJECTED);
+            applicationRepository.findById(id).ifPresent(a -> model.addAttribute("rejectionReason",
+                    a.getRejectionReason() != null ? a.getRejectionReason() : a.getRemarks()));
             model.addAttribute("activeMenu", "applications");
             return "application/edit";
         }
@@ -921,6 +933,8 @@ public class ApplicationController {
             model.addAttribute("paymentModes", getAvailablePaymentModes());
             model.addAttribute("mccCodes", mccCodeRepository.findAllByOrderByCodeAsc());
             model.addAttribute("appStatus", ApplicationStatus.REJECTED);
+            applicationRepository.findById(id).ifPresent(a -> model.addAttribute("rejectionReason",
+                    a.getRejectionReason() != null ? a.getRejectionReason() : a.getRemarks()));
             model.addAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
             model.addAttribute("activeMenu", "applications");
             return "application/edit";
@@ -1024,7 +1038,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/approve")
-    @PreAuthorize("hasAnyAuthority('APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN') and !hasAnyAuthority('BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER')")
     public String approveApplication(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
         try {
             User currentUser = dashboardService.getCurrentUser();
@@ -1038,7 +1052,7 @@ public class ApplicationController {
     }
 
     @PostMapping("/{id}/reject")
-    @PreAuthorize("hasAnyAuthority('APP_CHECK', 'APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('APP_CHECK', 'BRANCH_CHECKER', 'ROLE_BRANCH_CHECKER', 'APP_APPROVE', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String rejectApplication(@PathVariable("id") Long id,
             @RequestParam("reason") String reason,
             RedirectAttributes redirectAttributes) {

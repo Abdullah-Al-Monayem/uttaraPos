@@ -268,7 +268,7 @@ class PosAcknowledgementSlipWorkflowTest {
     }
 
     @Test
-    void printableAcknowledgementSlipPdfGeneratesValidPdf() {
+    void printableAcknowledgementSlipPdfGeneratesValidPdf() throws Exception {
         Application app = Application.builder()
                 .id(4L)
                 .applicationNo("UBPOS-261202-4")
@@ -315,5 +315,18 @@ class PosAcknowledgementSlipWorkflowTest {
 
         assertThat(new String(out, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
         assertThat(out.length).isGreaterThan(1500);
+
+        try (org.apache.pdfbox.pdmodel.PDDocument pdfDoc = org.apache.pdfbox.pdmodel.PDDocument.load(out)) {
+            assertThat(pdfDoc.getNumberOfPages()).isEqualTo(1);
+            String extracted = new org.apache.pdfbox.text.PDFTextStripper().getText(pdfDoc);
+            assertThat(extracted).contains("UTTARA BANK PLC.");
+            assertThat(extracted).contains("TEST MERCHANT LTD");
+            assertThat(extracted).contains("PAX-999");
+            assertThat(extracted).contains("127112100000001");
+            assertThat(extracted).contains("Help Desk Contact No: 01991144048, +88029578345");
+            assertThat(extracted).contains("Acknowledgement Receipt.");
+            assertThat(extracted).contains("Card Department, ICT Division");
+            assertThat(extracted).contains("Signature of Branch Manager");
+        }
     }
 }

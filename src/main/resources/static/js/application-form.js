@@ -22,6 +22,73 @@ let SPACE_OWNERSHIPS = [{ name: 'Owned' }, { name: 'Rented' }];
 let OTHER_BANK_POS_OPTIONS = [{ name: 'No' }, { name: 'Yes' }];
 let terminals = [];
 let isFormSubmitting = false;
+let lastSyncedBusinessMcc = '';
+let bulkMccManuallyEdited = false;
+
+function normalizeMccCode(raw) {
+    if (!raw) return '';
+    const trimmed = String(raw).trim();
+    if (!trimmed) return '';
+    const candidate = trimmed.includes(' - ') ? trimmed.split(' - ')[0].trim() : trimmed;
+    return /^\d{4}$/.test(candidate) ? candidate : '';
+}
+
+function formatMccDisplay(code) {
+    const clean = normalizeMccCode(code);
+    if (!clean) return '';
+    return MCC_MAP[clean] ? clean + ' - ' + MCC_MAP[clean] : clean;
+}
+
+function getSelectedBusinessMcc() {
+    const busHidden = document.getElementById('merchantCategoryCodeHidden');
+    const busInput = document.getElementById('businessMccInput');
+    const fromHidden = busHidden ? normalizeMccCode(busHidden.value) : '';
+    if (fromHidden) return fromHidden;
+    if (busInput && busInput.value) {
+        const val = busInput.value.trim();
+        if (/^\d{4}/.test(val)) {
+            const candidate = val.slice(0, 4);
+            if (MCC_MAP[candidate]) return candidate;
+        }
+    }
+    return '';
+}
+
+function syncBulkMccInput(newCode, prevCode) {
+    const cleanNew = normalizeMccCode(newCode);
+    const bulkInput = document.getElementById('bulkTerminalMccInput');
+    if (!bulkInput || !cleanNew) return;
+    const currentBulk = normalizeMccCode(bulkInput.value);
+    const shouldSync = !currentBulk || (!bulkMccManuallyEdited && (currentBulk === prevCode || !prevCode));
+    if (shouldSync) {
+        bulkInput.value = formatMccDisplay(cleanNew) || cleanNew;
+        bulkMccManuallyEdited = false;
+    }
+}
+
+function syncBusinessMccToTerminals(newCode, prevCode) {
+    const cleanNew = normalizeMccCode(newCode);
+    if (!cleanNew) return;
+
+    syncBulkMccInput(cleanNew, prevCode);
+
+    terminals.forEach((term, index) => {
+        if (!term) return;
+        const currentMcc = normalizeMccCode(term.mcc);
+        const shouldSync = !currentMcc || (!term._mccManuallyEdited && (currentMcc === prevCode || !prevCode));
+        if (shouldSync) {
+            term.mcc = cleanNew;
+            term._mccManuallyEdited = false;
+            const termInput = document.getElementById('mccInput_' + index);
+            if (termInput) {
+                termInput.value = formatMccDisplay(cleanNew);
+                if (typeof validateField === 'function') {
+                    validateField(termInput);
+                }
+            }
+        }
+    });
+}
 
 /**
  * Initializes form dependencies from server configuration
@@ -43,6 +110,7 @@ function initApplicationForm(config) {
     MERCHANT_TYPES = config.terminalTypes || [];
     DISTRICTS = config.districts || [];
     PAYMENT_MODES = config.paymentModes || [];
+    lastSyncedBusinessMcc = '';
 
     // Initialize Business MCC display from hidden input
     const busHidden = document.getElementById('merchantCategoryCodeHidden');
@@ -50,20 +118,25 @@ function initApplicationForm(config) {
     if (busHidden && busInput) {
         if (busHidden.value) {
             const raw = busHidden.value.trim();
-            const code = raw.includes(' - ') ? raw.split(' - ')[0].trim() : raw;
+            const code = normalizeMccCode(raw) || (raw.includes(' - ') ? raw.split(' - ')[0].trim() : raw);
             busHidden.value = code;
-            busInput.value = code + (MCC_MAP[code] ? ' - ' + MCC_MAP[code] : '');
+            busInput.value = formatMccDisplay(code) || (code + (MCC_MAP[code] ? ' - ' + MCC_MAP[code] : ''));
+            lastSyncedBusinessMcc = normalizeMccCode(code);
         }
         busInput.addEventListener('blur', function() {
+            const prevCode = lastSyncedBusinessMcc;
             const val = this.value.trim();
             if (/^\d{4}/.test(val)) {
                 const code = val.slice(0, 4);
                 busHidden.value = code;
                 if (MCC_MAP[code]) {
-                    this.value = code + ' - ' + MCC_MAP[code];
+                    this.value = formatMccDisplay(code);
+                    syncBusinessMccToTerminals(code, prevCode);
+                    lastSyncedBusinessMcc = code;
                 }
             } else if (!val) {
                 busHidden.value = '';
+                lastSyncedBusinessMcc = '';
             }
         });
     }
@@ -74,12 +147,28 @@ function initApplicationForm(config) {
         displayName: (b.branchName || '') + (b.branchCode ? ' (' + b.branchCode + ')' : '')
     }));
 
-    // 2. Initialize Terminals List
+    // 2. Initialize Terminals List (defaulting empty MCCs from Business Merchant Category Code)
+    const initialBusinessMcc = getSelectedBusinessMcc();
     if (config.terminals && Array.isArray(config.terminals) && config.terminals.length > 0) {
-        terminals = config.terminals;
+        terminals = config.terminals.map(t => {
+            const existingMcc = normalizeMccCode(t && t.mcc);
+            const resolvedMcc = existingMcc || initialBusinessMcc;
+            return {
+                ...t,
+                mcc: resolvedMcc,
+                _mccManuallyEdited: Boolean(existingMcc && initialBusinessMcc && existingMcc !== initialBusinessMcc)
+            };
+        });
     } else {
         terminals = [
-            { id: null, terminalName: '', mcc: '', terminalMobileNo: '', location: '' }
+            {
+                id: null,
+                terminalName: '',
+                mcc: initialBusinessMcc,
+                terminalMobileNo: '',
+                location: '',
+                _mccManuallyEdited: false
+            }
         ];
     }
 
@@ -90,7 +179,11 @@ function initApplicationForm(config) {
         dateInput.value = today;
     }
 
-    // 4. Render terminals
+    // 4. Render terminals & pre-populate bulk MCC input
+    bulkMccManuallyEdited = false;
+    if (initialBusinessMcc) {
+        syncBulkMccInput(initialBusinessMcc, '');
+    }
     renderTerminals();
 
     // 5. Setup Branch Code Addon
@@ -541,13 +634,16 @@ function filterMccOptions(index, query) {
 }
 
 function selectMcc(index, code) {
+    const cleanCode = normalizeMccCode(code) || code;
     if (terminals[index]) {
-        terminals[index].mcc = code;
+        terminals[index].mcc = cleanCode;
+        const businessMcc = getSelectedBusinessMcc();
+        terminals[index]._mccManuallyEdited = Boolean(cleanCode && cleanCode !== businessMcc);
     }
     const input = document.getElementById('mccInput_' + index);
     const list = document.getElementById('mccList_' + index);
     if (input) {
-        input.value = code + ' - ' + (MCC_MAP[code] || '');
+        input.value = formatMccDisplay(cleanCode) || (cleanCode + ' - ' + (MCC_MAP[cleanCode] || ''));
         validateField(input);
     }
     if (list) list.style.display = 'none';
@@ -653,17 +749,23 @@ function filterBusinessMcc(query) {
 }
 
 function selectBusinessMcc(code) {
+    const cleanCode = normalizeMccCode(code) || code;
+    const prevCode = lastSyncedBusinessMcc || getSelectedBusinessMcc();
     const hidden = document.getElementById('merchantCategoryCodeHidden');
     const input = document.getElementById('businessMccInput');
     const list = document.getElementById('businessMccList');
-    if (hidden) hidden.value = code;
+    if (hidden) hidden.value = cleanCode;
     if (input) {
-        input.value = code + ' - ' + (MCC_MAP[code] || '');
+        input.value = formatMccDisplay(cleanCode) || (cleanCode + ' - ' + (MCC_MAP[cleanCode] || ''));
         if (typeof validateField === 'function') {
             validateField(input);
         }
     }
     if (list) list.style.display = 'none';
+    if (normalizeMccCode(cleanCode)) {
+        syncBusinessMccToTerminals(cleanCode, prevCode);
+        lastSyncedBusinessMcc = normalizeMccCode(cleanCode);
+    }
 }
 
 function handleBusinessMccKeydown(e) {
@@ -927,7 +1029,7 @@ function renderTerminals() {
             <div class="row g-2">
                 <div class="col-12">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="f-label mb-0">MCC<span class="req">*</span></label>
+                        <label class="f-label mb-0">Terminal #${index + 1} &mdash; MCC<span class="req">*</span></label>
                         ${terminals.length > 1 ? `
                             <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:0.75rem;" onclick="removeTerminal(${index})">
                                 <i class="bi bi-trash me-1"></i> Remove
@@ -936,7 +1038,6 @@ function renderTerminals() {
                     </div>
                     <div class="mcc-search-wrap">
                         <input type="text" class="f-input" id="mccInput_${index}"
-                            value="${term.mcc ? term.mcc + ' - ' + (MCC_MAP[term.mcc] || '') : ''}"
                             placeholder="Search by code or category (e.g. 5411 or grocery)"
                             autocomplete="off"
                             oninput="filterMccOptions(${index}, this.value)"
@@ -949,6 +1050,15 @@ function renderTerminals() {
                 </div>
             </div>
         `;
+        const mccInput = card.querySelector('#mccInput_' + index);
+        if (mccInput) {
+            const displayVal = formatMccDisplay(term.mcc);
+            if (displayVal) {
+                mccInput.value = displayVal;
+            } else if (term.mcc) {
+                mccInput.value = String(term.mcc);
+            }
+        }
         container.appendChild(card);
     });
 
@@ -1099,13 +1209,189 @@ function validateAllTerminalMobiles() {
     return isValid;
 }
 
+function filterBulkMccOptions(query) {
+    const list = document.getElementById('bulkTerminalMccList');
+    if (!list) return;
+
+    const q = (query || '').trim().toLowerCase();
+    const bulkInput = document.getElementById('bulkTerminalMccInput');
+    const currentMcc = normalizeMccCode(bulkInput ? bulkInput.value : '');
+
+    const matches = MCC_CODES.filter(m => {
+        if (!m) return false;
+        if (!q) return true;
+        const code = (m.code || '').toLowerCase();
+        const cat = (m.categoryName || '').toLowerCase();
+        const combined = (code + ' - ' + cat).toLowerCase();
+        return code.includes(q) || cat.includes(q) || combined.includes(q);
+    });
+
+    if (matches.length === 0) {
+        list.innerHTML = '<div class="mcc-search-empty">No matching MCC found</div>';
+    } else {
+        list.innerHTML = matches.map(m => {
+            const isSelected = m.code === currentMcc;
+            const itemClass = isSelected ? 'mcc-search-item active' : 'mcc-search-item';
+            const checkIcon = isSelected ? '<i class="bi bi-check2 text-success ms-auto"></i>' : '';
+            return '<div class="' + itemClass + '" data-code="' + m.code + '" onmousedown="selectBulkMcc(\'' + m.code + '\')">' +
+                '<span>' + m.code + ' - ' + (m.categoryName || '') + '</span>' + checkIcon + '</div>';
+        }).join('');
+    }
+    list.style.display = 'block';
+}
+
+function selectBulkMcc(code) {
+    const cleanCode = normalizeMccCode(code) || code;
+    const input = document.getElementById('bulkTerminalMccInput');
+    const list = document.getElementById('bulkTerminalMccList');
+    const errDiv = document.getElementById('bulkTerminalError');
+    if (input) {
+        input.value = formatMccDisplay(cleanCode) || (cleanCode + ' - ' + (MCC_MAP[cleanCode] || ''));
+        input.classList.remove('is-invalid');
+    }
+    bulkMccManuallyEdited = Boolean(cleanCode && cleanCode !== getSelectedBusinessMcc());
+    if (errDiv) errDiv.style.display = 'none';
+    if (list) list.style.display = 'none';
+}
+
+function handleBulkMccKeydown(e) {
+    const list = document.getElementById('bulkTerminalMccList');
+    if (!list) return;
+
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && list.style.display === 'none') {
+        filterBulkMccOptions('');
+        return;
+    }
+    if (list.style.display === 'none') return;
+
+    const items = list.querySelectorAll('.mcc-search-item');
+    if (items.length === 0) return;
+
+    let activeIndex = -1;
+    for (let i = 0; i < items.length; i++) {
+        if (items[i].classList.contains('kb-highlight')) {
+            activeIndex = i;
+            break;
+        }
+    }
+
+    const highlightItem = (item, isHighlight) => {
+        if (isHighlight) {
+            item.classList.add('kb-highlight');
+            item.scrollIntoView({ block: 'nearest' });
+        } else {
+            item.classList.remove('kb-highlight');
+        }
+    };
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (activeIndex > -1) highlightItem(items[activeIndex], false);
+        activeIndex = (activeIndex + 1) % items.length;
+        highlightItem(items[activeIndex], true);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (activeIndex > -1) highlightItem(items[activeIndex], false);
+        activeIndex = (activeIndex - 1 + items.length) % items.length;
+        highlightItem(items[activeIndex], true);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (activeIndex > -1) {
+            const code = items[activeIndex].getAttribute('data-code');
+            if (code) selectBulkMcc(code);
+        } else if (items.length > 0) {
+            const selectedOpt = list.querySelector('.mcc-search-item.active') || items[0];
+            const code = selectedOpt.getAttribute('data-code');
+            if (code) selectBulkMcc(code);
+        }
+    } else if (e.key === 'Escape') {
+        list.style.display = 'none';
+    }
+}
+
+function createTerminalsByMcc() {
+    const bulkInput = document.getElementById('bulkTerminalMccInput');
+    const qtyInput = document.getElementById('bulkTerminalQtyInput');
+    const errDiv = document.getElementById('bulkTerminalError');
+
+    const rawMcc = bulkInput ? bulkInput.value : '';
+    const resolvedMcc = normalizeMccCode(rawMcc) || getSelectedBusinessMcc();
+    const qty = qtyInput ? parseInt(qtyInput.value, 10) : 1;
+
+    if (errDiv) {
+        errDiv.innerText = '';
+        errDiv.style.display = 'none';
+    }
+    if (bulkInput) bulkInput.classList.remove('is-invalid');
+    if (qtyInput) qtyInput.classList.remove('is-invalid');
+
+    if (!resolvedMcc) {
+        if (errDiv) {
+            errDiv.innerText = 'Please select a valid MCC before creating terminals.';
+            errDiv.style.display = 'block';
+        }
+        if (bulkInput) {
+            bulkInput.classList.add('is-invalid');
+            bulkInput.focus();
+        }
+        return;
+    }
+
+    if (isNaN(qty) || qty < 1 || qty > 100) {
+        if (errDiv) {
+            errDiv.innerText = 'Please enter a valid number of terminals (1 to 100).';
+            errDiv.style.display = 'block';
+        }
+        if (qtyInput) {
+            qtyInput.classList.add('is-invalid');
+            qtyInput.focus();
+        }
+        return;
+    }
+
+    // Ensure bulk MCC input displays the formatted MCC
+    if (bulkInput) {
+        bulkInput.value = formatMccDisplay(resolvedMcc) || resolvedMcc;
+    }
+
+    const businessMcc = getSelectedBusinessMcc();
+    const isManuallyEdited = Boolean(businessMcc && resolvedMcc !== businessMcc);
+
+    // If there is only 1 untouched placeholder terminal, replace it so entering N creates N terminals total
+    const isSingleUntouchedPlaceholder = terminals.length === 1
+        && !terminals[0].id
+        && !terminals[0].terminalName
+        && !terminals[0].terminalMobileNo
+        && !terminals[0].location
+        && !terminals[0]._mccManuallyEdited;
+
+    if (isSingleUntouchedPlaceholder) {
+        terminals = [];
+    }
+
+    for (let i = 0; i < qty; i++) {
+        terminals.push({
+            id: null,
+            terminalName: '',
+            mcc: resolvedMcc,
+            terminalMobileNo: '',
+            location: '',
+            _mccManuallyEdited: isManuallyEdited
+        });
+    }
+
+    renderTerminals();
+}
+
 function addNewTerminal() {
+    const defaultMcc = getSelectedBusinessMcc();
     terminals.push({
         id: null,
         terminalName: '',
-        mcc: '',
+        mcc: defaultMcc,
         terminalMobileNo: '',
-        location: ''
+        location: '',
+        _mccManuallyEdited: false
     });
 
     renderTerminals();
@@ -1691,6 +1977,11 @@ function validateField(field) {
 
     // If optional and untouched/empty, clear state
     if (isOptional && val === '') {
+        if (field.id === 'businessMccInput') {
+            const busHidden = document.getElementById('merchantCategoryCodeHidden');
+            if (busHidden) busHidden.value = '';
+            lastSyncedBusinessMcc = '';
+        }
         field.classList.remove('is-invalid', 'is-valid');
         clearFieldFeedback(field);
         return true;
@@ -1707,6 +1998,13 @@ function validateField(field) {
     }
     // 1. Required Check
     else if (field.hasAttribute('required') && val === '') {
+        if (field.id && field.id.startsWith('mccInput_')) {
+            const idx = parseInt(field.id.replace('mccInput_', ''), 10);
+            if (terminals[idx]) {
+                terminals[idx].mcc = '';
+                terminals[idx]._mccManuallyEdited = true;
+            }
+        }
         isValid = false;
         const labelText = getFieldLabel(field);
         errorMsg = labelText ? `${labelText} is required` : 'This field is required';
@@ -1822,6 +2120,29 @@ function validateField(field) {
             if (branchHidden) branchHidden.value = found.id;
         }
     }
+    // 6.5 Business Merchant Category Code Validation & Sync
+    else if (field.id === 'businessMccInput') {
+        const busHidden = document.getElementById('merchantCategoryCodeHidden');
+        const prevCode = lastSyncedBusinessMcc || getSelectedBusinessMcc();
+        const q = val.toLowerCase();
+        const found = (MCC_CODES || []).find(m => {
+            const code = (m.code || '').trim().toLowerCase();
+            const cat = (m.categoryName || '').trim().toLowerCase();
+            const full = (code + ' - ' + cat).toLowerCase();
+            return code === q || full === q || (q.startsWith(code) && code.length === 4);
+        });
+        if (!found) {
+            if (busHidden) busHidden.value = '';
+            lastSyncedBusinessMcc = '';
+            isValid = false;
+            errorMsg = 'Please select a valid Merchant Category Code from the dropdown list';
+        } else {
+            if (busHidden) busHidden.value = found.code;
+            field.value = formatMccDisplay(found.code) || (found.code + ' - ' + (found.categoryName || ''));
+            syncBusinessMccToTerminals(found.code, prevCode);
+            lastSyncedBusinessMcc = found.code;
+        }
+    }
     // 7. Terminal MCC Dropdown Validation (Must strictly match an entry in MCC_CODES)
     else if (field.id && field.id.startsWith('mccInput_')) {
         const idx = parseInt(field.id.replace('mccInput_', ''), 10);
@@ -1833,12 +2154,18 @@ function validateField(field) {
             return code === q || full === q || (q.startsWith(code) && code.length === 4);
         });
         if (!found) {
-            if (terminals[idx]) terminals[idx].mcc = '';
+            if (terminals[idx]) {
+                terminals[idx].mcc = '';
+                terminals[idx]._mccManuallyEdited = true;
+            }
             isValid = false;
             errorMsg = 'Please select a valid MCC from the dropdown list';
         } else {
-            if (terminals[idx]) terminals[idx].mcc = found.code;
-            field.value = found.code + ' - ' + (found.categoryName || '');
+            if (terminals[idx]) {
+                terminals[idx].mcc = found.code;
+                terminals[idx]._mccManuallyEdited = (found.code !== getSelectedBusinessMcc());
+            }
+            field.value = formatMccDisplay(found.code) || (found.code + ' - ' + (found.categoryName || ''));
         }
     }
     // 8. Email Validation
@@ -2029,7 +2356,7 @@ function prepareFormSubmission() {
             <input type="hidden" name="terminals[${i}].terminalName" value="${(t.terminalName || '').trim()}">
             <input type="hidden" name="terminals[${i}].location" value="${(t.location || '').trim()}">
             <input type="hidden" name="terminals[${i}].terminalMobileNo" value="${(t.terminalMobileNo || '').trim()}">
-            <input type="hidden" name="terminals[${i}].mcc" value="${(t.mcc || '').trim()}">
+            <input type="hidden" name="terminals[${i}].mcc" value="${normalizeMccCode(t.mcc) || (t.mcc || '').trim()}">
         `).join('');
     }
 

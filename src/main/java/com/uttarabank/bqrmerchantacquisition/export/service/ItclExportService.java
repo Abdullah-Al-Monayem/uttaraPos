@@ -30,6 +30,10 @@ public interface ItclExportService {
 
     com.uttarabank.bqrmerchantacquisition.export.dto.ItclConfigurationFormDto getItclConfigurationFormData(Long applicationId);
 
+    void saveItclConfigurationFormEdits(Long applicationId,
+                                        com.uttarabank.bqrmerchantacquisition.export.dto.ItclConfigurationFormDto formDto,
+                                        User currentUser);
+
     ByteArrayInputStream generateItclConfigurationFormPdf(Long applicationId);
 }
 

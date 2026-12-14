@@ -20,9 +20,11 @@ import com.uttarabank.bqrmerchantacquisition.domain.user.User;
 import com.uttarabank.bqrmerchantacquisition.exception.BusinessException;
 import com.uttarabank.bqrmerchantacquisition.export.domain.ItclExportBatch;
 import com.uttarabank.bqrmerchantacquisition.export.domain.ItclExportBatchItem;
+import com.uttarabank.bqrmerchantacquisition.export.domain.ItclFormOverride;
 import com.uttarabank.bqrmerchantacquisition.export.dto.BatchItemResponseDto;
 import com.uttarabank.bqrmerchantacquisition.export.dto.ItclConfigurationFormDto;
 import com.uttarabank.bqrmerchantacquisition.export.repository.ItclExportBatchRepository;
+import com.uttarabank.bqrmerchantacquisition.export.repository.ItclFormOverrideRepository;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
@@ -78,6 +80,7 @@ public class ItclExportServiceImpl implements ItclExportService {
     private final AuditService auditService;
     private final TemplateEngine templateEngine;
     private final BqrApplicationStatusHistoryRepository statusHistoryRepository;
+    private final ItclFormOverrideRepository itclFormOverrideRepository;
 
     private volatile String cachedItclLogoUri;
     private volatile String cachedQcashLogoUri;
@@ -92,7 +95,8 @@ public class ItclExportServiceImpl implements ItclExportService {
                                   ApplicationWorkflowService workflowService,
                                   AuditService auditService,
                                   TemplateEngine templateEngine,
-                                  BqrApplicationStatusHistoryRepository statusHistoryRepository) {
+                                  BqrApplicationStatusHistoryRepository statusHistoryRepository,
+                                  ItclFormOverrideRepository itclFormOverrideRepository) {
         this.applicationRepository = applicationRepository;
         this.businessTypeRepository = businessTypeRepository;
         this.paymentModeRepository = paymentModeRepository;
@@ -102,6 +106,7 @@ public class ItclExportServiceImpl implements ItclExportService {
         this.auditService = auditService;
         this.templateEngine = templateEngine;
         this.statusHistoryRepository = statusHistoryRepository;
+        this.itclFormOverrideRepository = itclFormOverrideRepository;
     }
 
     @Override
@@ -580,7 +585,7 @@ public class ItclExportServiceImpl implements ItclExportService {
                 ? app.getMerchantCategoryCode()
                 : (primaryTerminal != null ? primaryTerminal.getMcc() : "");
 
-        return ItclConfigurationFormDto.builder()
+        ItclConfigurationFormDto dto = ItclConfigurationFormDto.builder()
                 .applicationId(app.getId())
                 .applicationNo(app.getApplicationNo())
                 .status(app.getStatus().name())
@@ -637,6 +642,107 @@ public class ItclExportServiceImpl implements ItclExportService {
                 .approverDepartment(approverDept)
                 .approverDate(approverDate)
                 .build();
+
+        ItclFormOverride override = itclFormOverrideRepository.findByApplicationId(applicationId).orElse(null);
+        if (override != null) {
+            applyItclFormOverride(dto, override);
+        }
+        return dto;
+    }
+
+    @Override
+    @Transactional
+    public void saveItclConfigurationFormEdits(Long applicationId, ItclConfigurationFormDto formDto, User currentUser) {
+        Application app = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new BusinessException("Application not found with id: " + applicationId));
+
+        ItclFormOverride override = itclFormOverrideRepository.findByApplicationId(applicationId)
+                .orElseGet(() -> ItclFormOverride.builder().applicationId(app.getId()).build());
+
+        // NOTE: Merchant Info (Sl. No 1-10) and Terminal Info (Sl. No 7-9) are read-only and intentionally NOT persisted.
+        override.setMid(trimToNull(formDto.getMid()));
+        override.setTid(trimToNull(formDto.getTid()));
+        override.setNumberOfTerminals(formDto.getNumberOfTerminals() != null && formDto.getNumberOfTerminals() > 0
+                ? formDto.getNumberOfTerminals() : 1);
+        override.setMccCode(trimToNull(formDto.getMccCode()));
+        override.setMdrPercent(trimToNull(formDto.getMdrPercent()));
+        override.setTerminalTypeBdt(formDto.isTerminalTypeBdt());
+        override.setTerminalTypeUsd(formDto.isTerminalTypeUsd());
+
+        override.setSimGp(formDto.isSimGp());
+        override.setSimBlink(formDto.isSimBlink());
+        override.setSimRobi(formDto.isSimRobi());
+        override.setSimAirtel(formDto.isSimAirtel());
+        override.setSimTeletalk(formDto.isSimTeletalk());
+        override.setTerminalBrand(trimToNull(formDto.getTerminalBrand()));
+        override.setTerminalSerialNo(trimToNull(formDto.getTerminalSerialNo()));
+
+        override.setNetworkOnus(formDto.isNetworkOnus());
+        override.setNetworkQcash(formDto.isNetworkQcash());
+        override.setNetworkVisa(formDto.isNetworkVisa());
+        override.setNetworkMc(formDto.isNetworkMc());
+        override.setNetworkNpsb(formDto.isNetworkNpsb());
+
+        override.setCapMagneticStripe(formDto.isCapMagneticStripe());
+        override.setCapChipReader(formDto.isCapChipReader());
+        override.setCapContactless(formDto.isCapContactless());
+
+        override.setPinMandatory(formDto.isPinMandatory());
+        override.setPinAndWithoutPin(formDto.isPinAndWithoutPin());
+        override.setDeploymentDate(trimToNull(formDto.getDeploymentDate()));
+
+        override.setUpdatedAt(LocalDateTime.now());
+        override.setUpdatedBy(currentUser != null ? currentUser.getUsername() : "SYSTEM");
+
+        itclFormOverrideRepository.save(override);
+
+        if (currentUser != null) {
+            auditService.log(
+                    currentUser.getUsername(),
+                    "UPDATE_ITCL_FORM",
+                    "Application",
+                    String.valueOf(app.getId()),
+                    "Updated ITCL Configuration Form for application " + app.getApplicationNo()
+            );
+        }
+    }
+
+    private void applyItclFormOverride(ItclConfigurationFormDto dto, ItclFormOverride override) {
+        if (override.getMid() != null) dto.setMid(override.getMid());
+        if (override.getTid() != null) dto.setTid(override.getTid());
+        if (override.getNumberOfTerminals() != null) dto.setNumberOfTerminals(override.getNumberOfTerminals());
+        if (override.getMccCode() != null) dto.setMccCode(override.getMccCode());
+        if (override.getMdrPercent() != null) dto.setMdrPercent(override.getMdrPercent());
+        if (override.getTerminalTypeBdt() != null) dto.setTerminalTypeBdt(override.getTerminalTypeBdt());
+        if (override.getTerminalTypeUsd() != null) dto.setTerminalTypeUsd(override.getTerminalTypeUsd());
+
+        if (override.getSimGp() != null) dto.setSimGp(override.getSimGp());
+        if (override.getSimBlink() != null) dto.setSimBlink(override.getSimBlink());
+        if (override.getSimRobi() != null) dto.setSimRobi(override.getSimRobi());
+        if (override.getSimAirtel() != null) dto.setSimAirtel(override.getSimAirtel());
+        if (override.getSimTeletalk() != null) dto.setSimTeletalk(override.getSimTeletalk());
+        if (override.getTerminalBrand() != null) dto.setTerminalBrand(override.getTerminalBrand());
+        if (override.getTerminalSerialNo() != null) dto.setTerminalSerialNo(override.getTerminalSerialNo());
+
+        if (override.getNetworkOnus() != null) dto.setNetworkOnus(override.getNetworkOnus());
+        if (override.getNetworkQcash() != null) dto.setNetworkQcash(override.getNetworkQcash());
+        if (override.getNetworkVisa() != null) dto.setNetworkVisa(override.getNetworkVisa());
+        if (override.getNetworkMc() != null) dto.setNetworkMc(override.getNetworkMc());
+        if (override.getNetworkNpsb() != null) dto.setNetworkNpsb(override.getNetworkNpsb());
+
+        if (override.getCapMagneticStripe() != null) dto.setCapMagneticStripe(override.getCapMagneticStripe());
+        if (override.getCapChipReader() != null) dto.setCapChipReader(override.getCapChipReader());
+        if (override.getCapContactless() != null) dto.setCapContactless(override.getCapContactless());
+
+        if (override.getPinMandatory() != null) dto.setPinMandatory(override.getPinMandatory());
+        if (override.getPinAndWithoutPin() != null) dto.setPinAndWithoutPin(override.getPinAndWithoutPin());
+        if (override.getDeploymentDate() != null) dto.setDeploymentDate(override.getDeploymentDate());
+    }
+
+    private String trimToNull(String val) {
+        if (val == null) return null;
+        String trimmed = val.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @Override

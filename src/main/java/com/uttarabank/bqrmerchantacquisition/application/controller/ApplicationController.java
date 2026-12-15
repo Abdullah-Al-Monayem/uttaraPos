@@ -1184,6 +1184,26 @@ public class ApplicationController {
         return ResponseEntity.ok(itclExportService.getItclConfigurationFormData(id));
     }
 
+    @GetMapping("/{id}/itcl-form/edit")
+    @PreAuthorize("hasAnyAuthority('ITCL_EXPORT', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    public String editItclConfigurationFormPage(
+            @PathVariable("id") Long id,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = dashboardService.getCurrentUser();
+            // Validates branch access and existence
+            ApplicationResponseDto application = applicationService.getApplicationById(id, currentUser);
+            model.addAttribute("app", application);
+            model.addAttribute("itcl", itclExportService.getItclConfigurationFormData(id));
+            model.addAttribute("activeMenu", "applications");
+            return "application/itcl-edit";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
+            return "redirect:/applications/" + id;
+        }
+    }
+
     @PostMapping("/{id}/itcl-form")
     @PreAuthorize("hasAnyAuthority('ITCL_EXPORT', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
     public String updateItclConfigurationForm(
@@ -1195,6 +1215,11 @@ public class ApplicationController {
             applicationService.getApplicationById(id, currentUser);
             itclExportService.saveItclConfigurationFormEdits(id, formDto, currentUser);
             redirectAttributes.addFlashAttribute("successMessage", "ITCL Configuration Form updated successfully.");
+            return "redirect:/applications/" + id;
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
+            return "redirect:/applications/" + id + "/itcl-form/edit";
+        }
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
         }

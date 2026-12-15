@@ -1174,6 +1174,54 @@ public class ApplicationController {
                 .body(new org.springframework.core.io.InputStreamResource(stream));
     }
 
+    @GetMapping("/{id}/itcl-form/data")
+    @PreAuthorize("hasAnyAuthority('ITCL_EXPORT', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public ResponseEntity<com.uttarabank.bqrmerchantacquisition.export.dto.ItclConfigurationFormDto> getItclConfigurationFormData(
+            @PathVariable("id") Long id) {
+        User currentUser = dashboardService.getCurrentUser();
+        applicationService.getApplicationById(id, currentUser);
+        return ResponseEntity.ok(itclExportService.getItclConfigurationFormData(id));
+    }
+
+    @GetMapping("/{id}/itcl-form/edit")
+    @PreAuthorize("hasAnyAuthority('ITCL_EXPORT', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    public String editItclConfigurationFormPage(
+            @PathVariable("id") Long id,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = dashboardService.getCurrentUser();
+            // Validates branch access and existence
+            ApplicationResponseDto application = applicationService.getApplicationById(id, currentUser);
+            model.addAttribute("app", application);
+            model.addAttribute("itcl", itclExportService.getItclConfigurationFormData(id));
+            model.addAttribute("activeMenu", "applications");
+            return "application/itcl-edit";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
+            return "redirect:/applications/" + id;
+        }
+    }
+
+    @PostMapping("/{id}/itcl-form")
+    @PreAuthorize("hasAnyAuthority('ITCL_EXPORT', 'POS_ADMIN', 'ROLE_POS_ADMIN', 'CD_ADMIN', 'ROLE_CD_ADMIN', 'ADMIN', 'ROLE_ADMIN', 'SUPER_ADMIN', 'ROLE_SUPER_ADMIN')")
+    public String updateItclConfigurationForm(
+            @PathVariable("id") Long id,
+            @ModelAttribute com.uttarabank.bqrmerchantacquisition.export.dto.ItclConfigurationFormDto formDto,
+            RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = dashboardService.getCurrentUser();
+            applicationService.getApplicationById(id, currentUser);
+            itclExportService.saveItclConfigurationFormEdits(id, formDto, currentUser);
+            redirectAttributes.addFlashAttribute("successMessage", "ITCL Configuration Form updated successfully.");
+            return "redirect:/applications/" + id;
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
+            return "redirect:/applications/" + id + "/itcl-form/edit";
+        }
+    }
+
     @GetMapping("/{id}/terminals/{terminalId}/acknowledgement-slip/pdf")
     public Object downloadAcknowledgementSlipTemplatePdf(
             @PathVariable("id") Long id,

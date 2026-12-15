@@ -915,8 +915,8 @@
                                                     th:classappend="${#fields.hasErrors('merchantCategoryCode') ? 'is-invalid' : ''}"
                                                     placeholder="Search by code or category" autocomplete="off"
                                                     oninput="filterBusinessMcc(this.value)"
-                                                    onfocus="this.select(); filterBusinessMcc(this.value)"
-                                                    onclick="this.select(); filterBusinessMcc(this.value)"
+                                                    onfocus="this.select(); filterBusinessMcc('')"
+                                                    onclick="this.select(); filterBusinessMcc('')"
                                                     onkeydown="handleBusinessMccKeydown(event)">
                                                 <div class="mcc-search-list" id="businessMccList"></div>
                                             </div>
@@ -1099,6 +1099,44 @@
                                     <!-- Terminal Information (Supports Multiple Dynamic Terminals) -->
                                     <div class="col-lg-6">
                                         <div class="section-box h-100 mb-0">
+                                            <div class="section-title d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                                <span><i class="bi bi-pc-display me-2"></i> Terminal Information</span>
+                                                <span class="badge bg-white text-success fw-bold rounded-pill px-2 py-1" style="font-size: 0.72rem;" id="termCountBadge">1 Terminal</span>
+                                            </div>
+
+                                            <!-- Bulk Create Multiple Terminals under same MCC -->
+                                            <div class="p-2 mb-3 rounded-3 border bg-light-subtle">
+                                                <div class="row g-2 align-items-end">
+                                                    <div class="col-12 col-sm-6">
+                                                        <label class="f-label mb-1">MCC <span class="text-muted fw-normal" style="font-size: 0.72rem;">(Auto-populated)</span></label>
+                                                        <div class="mcc-search-wrap">
+                                                            <input type="text" id="bulkTerminalMccInput" class="f-input"
+                                                                placeholder="Select or search MCC" autocomplete="off"
+                                                                oninput="filterBulkMccOptions(this.value)"
+                                                                onfocus="this.select(); filterBulkMccOptions('')"
+                                                                onclick="this.select(); filterBulkMccOptions('')"
+                                                                onkeydown="handleBulkMccKeydown(event)">
+                                                            <div class="mcc-search-list" id="bulkTerminalMccList"></div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-6 col-sm-3">
+                                                        <label class="f-label mb-1">No. of Terminals</label>
+                                                        <input type="number" id="bulkTerminalQtyInput" class="f-input"
+                                                            min="1" max="100" value="1" inputmode="numeric"
+                                                            placeholder="Qty"
+                                                            onkeydown="if(event.key === 'Enter'){ event.preventDefault(); createTerminalsByMcc(); }">
+                                                    </div>
+                                                    <div class="col-6 col-sm-3">
+                                                        <button type="button" id="createTerminalsBtn"
+                                                            class="btn btn-success btn-sm w-100 py-2 fw-bold"
+                                                            onclick="createTerminalsByMcc()">
+                                                            <i class="bi bi-plus-square me-1"></i> Create
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div id="bulkTerminalError" class="text-danger small mt-1" style="display: none;"></div>
+                                            </div>
+
                                             <!-- Hidden inputs (terminals[i].*) generated dynamically before submit -->
                                             <div id="terminalsHiddenInputsContainer"></div>
 

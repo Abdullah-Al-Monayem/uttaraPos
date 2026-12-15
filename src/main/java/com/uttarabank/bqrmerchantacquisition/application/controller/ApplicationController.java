@@ -1220,6 +1220,10 @@ public class ApplicationController {
             redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
             return "redirect:/applications/" + id + "/itcl-form/edit";
         }
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", ErrorMessageUtil.toUserFriendlyMessage(e));
+        }
+        return "redirect:/applications/" + id;
     }
 
     @GetMapping("/{id}/terminals/{terminalId}/acknowledgement-slip/pdf")
